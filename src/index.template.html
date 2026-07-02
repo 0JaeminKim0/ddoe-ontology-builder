@@ -224,31 +224,32 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
 <header><div class="wrap">
 <div class="docsbar"><a href="/docs/ddoe-playbook.html" target="_blank" rel="noopener">📘 DDOE 플레이북</a><a href="/docs/ddoe-whitepaper.html" target="_blank" rel="noopener">📄 Whitepaper</a></div>
 <div class="eb">Full Cycle · Live</div>
-<h1>기존 E2E·KPI 또는 업계 표준 → 온톨로지 → Foundry, 끝까지</h1>
-<p>Aim에서 입력하면 각 단계가 실제로 Claude를 호출해 산출을 만들고 다음으로 흘려보냅니다. 마지막 Prove에서 Core를 Foundry 템플릿(.xlsx)으로 내려받습니다.</p>
+<h1>비즈니스 질문에서 Foundry 적재본까지</h1>
+<p>하나의 대표 업무 흐름을 선택하고, 해당 흐름의 의사결정·KPI·필요 입력값을 정의합니다. 이후 온톨로지 초안을 생성하고, 실제 데이터 공급 가능성과 정합한 뒤, 실데이터 검증을 통과한 구조만 Foundry 템플릿(.xlsx)으로 내보냅니다.</p>
 <div class="projbar" id="projbar" style="display:none"><span class="pn">프로젝트 <b id="projname">—</b></span><button class="pbtn" onclick="showHome()">↔ 프로젝트 전환 · 목록</button></div>
 </div></header>
 
 <div class="wrap">
 <div class="stepper" id="stepper">
-<div class="step b reach active" data-i="0" onclick="go(0)"><div class="sn">00 입구</div><div class="st">Aim <span class="ck" id="ck0"></span></div></div>
-<div class="step b" data-i="1" onclick="go(1)"><div class="sn">01 상단</div><div class="st">Frame <span class="ck" id="ck1"></span></div></div>
-<div class="step b" data-i="2" onclick="go(2)"><div class="sn">02 상단</div><div class="st">Build <span class="ck" id="ck2"></span></div></div>
-<div class="step n" data-i="3" onclick="go(3)"><div class="sn">03 목</div><div class="st">Merge <span class="ck" id="ck3"></span></div></div>
-<div class="step n" data-i="4" onclick="go(4)"><div class="sn">04 관통</div><div class="st">Prove <span class="ck" id="ck4"></span></div></div>
-<div class="step t" data-i="5" onclick="go(5)"><div class="sn">05 반복</div><div class="st">Scale <span class="ck" id="ck5"></span></div></div>
+<div class="step b reach active" data-i="0" onclick="go(0)"><div class="sn">00 흐름 선정</div><div class="st">Aim <span class="ck" id="ck0"></span></div></div>
+<div class="step b" data-i="1" onclick="go(1)"><div class="sn">01 의사결정 정의</div><div class="st">Frame <span class="ck" id="ck1"></span></div></div>
+<div class="step b" data-i="2" onclick="go(2)"><div class="sn">02 온톨로지 초안</div><div class="st">Build <span class="ck" id="ck2"></span></div></div>
+<div class="step n" data-i="3" onclick="go(3)"><div class="sn">03 Biz-Tech 정합</div><div class="st">Merge <span class="ck" id="ck3"></span></div></div>
+<div class="step n" data-i="4" onclick="go(4)"><div class="sn">04 실데이터 검증</div><div class="st">Prove <span class="ck" id="ck4"></span></div></div>
+<div class="step t" data-i="5" onclick="go(5)"><div class="sn">05 다음 흐름 확장</div><div class="st">Scale <span class="ck" id="ck5"></span></div></div>
 </div>
 
 
 <!-- ===== AIM ===== -->
 <section class="panel active" id="p0">
 <div class="eyb"><span>Stage 00</span><span class="sep"></span><i>Biz Track</i></div>
-<div class="phead"><h2>Aim · 조준</h2><span class="pos">입구</span><span class="gate">Gate: 깃발 선택</span></div>
-<div class="iostrip"><span class="in">입력</span> 산업 + rough BQ <span style="opacity:.6">(또는 기존 E2E·KPI 카탈로그 ⬆ — E2E·BQ·KPI 채택)</span> <span class="ar">→</span> <span class="out">산출</span> 깃발 E2E + 현업 조합(who) + 의사결정·KPI 후보 <span style="opacity:.6">(전부 가설 · 캡처 워크북 6시트 골격 시드)</span></div>
-<details class="pbook"><summary>📋 이 단계 행동강령 — 상황별 분기</summary><div class="pb"><div class="row"><div class="k">목표</div><div class="v">깃발 E2E 1개 선택 + 현업 조합(who_combo) 가설 확정. <b>온톨로지 뼈대의 출발점.</b></div></div><div class="row"><div class="k">시작조건</div><div class="v">산업 + rough BQ (최소). 고객 자료 있으면 업로드.</div></div><div class="row"><div class="k">분기 · 성숙도</div><div class="v"><span class="br"><span class="y">高 정리·매핑</span> — E2E·KPI·업무분류체계·용어집 다 있음 → <b>① 불러오기</b>, Agent 생성 안 함, 서로 어긋난 것만 정합</span><span class="br"><span class="y">中 부분생성</span> — E2E·KPI는 있고 조직/매핑 없음 → 불러오기 + 빈칸만 생성 <span style="opacity:.6">(P2S 케이스)</span></span><span class="br"><span class="y">低 표준생성</span> — 산업+BQ만 → <b>② 업계 표준 기반 생성</b> (기본값, 검증 부담 최대)</span></div></div><div class="row"><div class="k">받을 자료<br>(있으면 채택)</div><div class="v"><span class="br">· <b>E2E 시나리오</b> → 그대로 채택</span><span class="br">· <b>KPI 카탈로그</b>(산식 포함) → 채택 <span style="opacity:.6">(★산식이 Build 속성 역산 입력)</span></span><span class="br">· <b>업무분류체계 L1~L5</b> → <b>who_combo 도출 근거</b> <span style="opacity:.6">(★C-Level 편향 회피)</span></span><span class="br">· <b>조직도</b> → 부서 구조 확정 · <b>용어집</b> → 객체·속성 후보</span><span class="br"><span class="n">※ T-Code·SAP 테이블·실제 담당자는 여기 없음 — Frame 이후 Tech가 캠</span></span></div></div><div class="row"><div class="k">Agent가</div><div class="v"><span class="ag">고객이 준 건 재생성 안 함(provenance=client). 안 준 빈칸만 표준(APQC·PMBOK…)에서 생성(provenance=standard)</span></div></div><div class="row"><div class="k">FDE가</div><div class="v"><span class="fde">깃발 E2E 선택 · who_combo 검증(업무분류체계 기반이면 신뢰↑, 표준 추론이면 확인 필요)</span></div></div><div class="row"><div class="k">완료 기준</div><div class="v"><span class="gate">깃발 E2E 확정 + who_combo 가설</span> → Frame 잠금해제</div></div></div></details>
+<div class="phead"><h2>Aim · 대표 업무 흐름 선정</h2><span class="pos">선정</span><span class="gate">Gate: 대표 업무 흐름 선택</span></div>
+<div class="hint" style="margin-bottom:10px" title="대표 업무 흐름: 이번 사이클에서 끝까지 검증할 하나의 업무 흐름"><b>대표 업무 흐름</b>은 이번 사이클에서 Aim부터 Prove까지 끝까지 검증할 하나의 업무 흐름입니다. 전사 전체를 한 번에 모델링하지 않고, 핵심 비즈니스 질문과 연결된 대표 업무 흐름 하나를 먼저 검증한 뒤 점진적으로 확장합니다.</div>
+<div class="iostrip"><span class="in">입력</span> 산업 + rough BQ <span style="opacity:.6">(또는 기존 E2E·KPI 카탈로그 ⬆ — E2E·BQ·KPI 채택)</span> <span class="ar">→</span> <span class="out">산출</span> 대표 업무 흐름 + 현업 조합(who) + 의사결정·KPI 후보 <span style="opacity:.6">(전부 가설 · 캡처 워크북 6시트 골격 시드)</span></div>
+<details class="pbook"><summary>📋 이 단계 행동강령 — 상황별 분기</summary><div class="pb"><div class="row"><div class="k">목표</div><div class="v">대표 업무 흐름 1개 선택 + 현업 조합(who_combo) 가설 확정. <b>온톨로지 뼈대의 출발점.</b></div></div><div class="row"><div class="k">시작조건</div><div class="v">산업 + rough BQ (최소). 고객 자료 있으면 업로드.</div></div><div class="row"><div class="k">분기 · 성숙도</div><div class="v"><span class="br"><span class="y">高 정리·매핑</span> — E2E·KPI·업무분류체계·용어집 다 있음 → <b>① 불러오기</b>, Agent 생성 안 함, 서로 어긋난 것만 정합</span><span class="br"><span class="y">中 부분생성</span> — E2E·KPI는 있고 조직/매핑 없음 → 불러오기 + 빈칸만 생성 <span style="opacity:.6">(P2S 케이스)</span></span><span class="br"><span class="y">低 표준생성</span> — 산업+BQ만 → <b>② 업계 표준 기반 생성</b> (기본값, 검증 부담 최대)</span></div></div><div class="row"><div class="k">받을 자료<br>(있으면 채택)</div><div class="v"><span class="br">· <b>E2E 시나리오</b> → 그대로 채택</span><span class="br">· <b>KPI 카탈로그</b>(산식 포함) → 채택 <span style="opacity:.6">(★산식이 Build 속성 역산 입력)</span></span><span class="br">· <b>업무분류체계 L1~L5</b> → <b>who_combo 도출 근거</b> <span style="opacity:.6">(★C-Level 편향 회피)</span></span><span class="br">· <b>조직도</b> → 부서 구조 확정 · <b>용어집</b> → 객체·속성 후보</span><span class="br"><span class="n">※ T-Code·SAP 테이블·실제 담당자는 여기 없음 — Frame 이후 Tech가 데이터 확인 착수</span></span></div></div><div class="row"><div class="k">Agent가</div><div class="v"><span class="ag">고객이 준 건 재생성 안 함(provenance=client). 안 준 빈칸만 표준(APQC·PMBOK…)에서 생성(provenance=standard)</span></div></div><div class="row"><div class="k">FDE가</div><div class="v"><span class="fde">대표 업무 흐름 선택 · who_combo 검증(업무분류체계 기반이면 신뢰↑, 표준 추론이면 확인 필요)</span></div></div><div class="row"><div class="k">완료 기준</div><div class="v"><span class="gate">대표 업무 흐름 확정 + who_combo 가설</span> → Frame 이동</div></div></div></details>
 <div class="modetabs">
 <div class="mtab on" id="mt-imp" onclick="mode('imp')">① 기존 E2E·KPI 불러오기</div>
-<div class="mtab" id="mt-gen" onclick="mode('gen')">② 업계 표준 기반 신규 생성</div>
+<div class="mtab" id="mt-gen" onclick="mode('gen')">② 표준 기반 후보 생성</div>
 </div>
 
 <div class="card" id="genmode" style="display:none">
@@ -260,7 +261,7 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
       <b onclick="ex('반도체 (Fab)','수율 저하 원인을 어느 공정·설비까지 추적하고 무엇을 조정해야 하나?')">반도체·수율</b> ·
       <b onclick="ex('리테일 은행','연체 위험이 높아지는 고객을 어느 시점에 식별해 어떤 조치를 해야 하나?')">은행·연체</b></div></div>
   </div>
-  <div style="margin-top:15px"><button class="btnp" id="genbtn" onclick="generate()">▶ 업계 표준 기반 생성</button></div>
+  <div style="margin-top:15px"><button class="btnp" id="genbtn" onclick="generate()">▶ 표준 기반 후보 생성</button></div>
 </div>
 
 <div class="card" id="impmode">
@@ -268,7 +269,7 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
   <input type="file" id="xlfile" accept=".xlsx,.xls" onchange="loadXlsx(event)" style="font-size:13px">
   <details style="margin-top:12px;border:1px dashed var(--line);border-radius:9px;padding:9px 12px">
     <summary style="cursor:pointer;font-weight:700;font-size:12px">보조 자료 — 있으면 who·용어를 문서 기반으로 (항목별 업로드)</summary>
-    <div class="hint" style="margin:7px 0">아래는 <b>Biz 문서</b>. 특히 <b>업무분류체계</b>가 있으면 who_combo를 표준 추론이 아니라 문서에서 도출해 C-Level 편향을 막습니다. (T-Code·SAP는 여기 없음 — Frame 이후 Tech가 캠)</div>
+    <div class="hint" style="margin:7px 0">아래는 <b>Biz 문서</b>. 특히 <b>업무분류체계</b>가 있으면 who_combo를 표준 추론이 아니라 문서에서 도출해 C-Level 편향을 막습니다. (T-Code·SAP는 여기 없음 — Frame 이후 Tech가 데이터 확인 착수)</div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
       <label class="nbtn up" style="cursor:pointer">⬆ 업무분류체계 L1~L5<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="loadAimDoc('taxonomy',event)" style="display:none"></label><span class="hint" id="aim-taxonomy">미첨부</span>
       <label class="nbtn up" style="cursor:pointer">⬆ 조직도<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="loadAimDoc('orgchart',event)" style="display:none"></label><span class="hint" id="aim-orgchart">미첨부</span>
@@ -289,7 +290,7 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
           <div class="hint">예시 → <b onclick="document.getElementById('impBq').value='공정 지연이 후행 공정과 납기 마일스톤에 주는 영향과 최적 재배치는?'">공정지연·납기</b> · <b onclick="document.getElementById('impBq').value='자재 조달 지연과 재고가 생산 일정·원가에 주는 영향은?'">자재·조달</b></div>
         </div>
       </div>
-      <div style="margin-top:13px"><button class="btnp" id="filterbtn" onclick="filterE2E()">▶ 관련 E2E 찾기</button>
+      <div style="margin-top:13px"><button class="btnp" id="filterbtn" onclick="filterE2E()">▶ 초기 질문과 관련된 업무 흐름 찾기</button>
         <span class="hint" style="margin-left:8px">전체 채택 안 함 — BQ에 닿는 것만 추려 의사결정을 보충합니다</span></div>
     </div>
   </div>
@@ -304,35 +305,35 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
 <div class="next" id="aimnext" style="display:none">
   <div class="ngrp"><div class="ngl">산출물 내려받기 (선택)</div><div class="ngb"><button class="nbtn down" onclick="serverFill('capture','Aim')">⬇ Biz 온톨로지 정의서 · Aim</button></div></div>
   <span class="hint" id="picked" style="align-self:center"></span>
-  <button class="nbtn go" id="toFrame" onclick="go(1)" disabled>선택한 깃발로 Frame ▶</button></div>
+  <button class="nbtn go" id="toFrame" onclick="go(1)" disabled>선택한 대표 업무 흐름으로 Frame ▶</button></div>
 </section>
 
 <!-- ===== FRAME ===== -->
 <section class="panel" id="p1">
 <div class="eyb"><span>Stage 01</span><span class="sep"></span><i>Biz Track</i></div>
-<div class="phead"><h2>Frame · 틀잡기</h2><span class="pos">상단</span><span class="gate">Gate [B]: 스폰서 서명</span></div>
+<div class="phead"><h2>Frame · 의사결정 정의</h2><span class="pos">정의</span><span class="gate">Gate [B]: 의사결정 주체 승인</span></div>
 <div class="iostrip"><span class="in">입력</span> 검증된 캡처 워크북 <span class="ar">→</span> <span class="out">산출 ①</span> 캡처 덧칠(앵커·의사결정·정지조건) <span class="ar">+</span> <span class="out">②</span> Tech 시드(현업 조합 → 인터뷰 착수)</div>
-<details class="pbook"><summary>📋 이 단계 행동강령 — 상황별 분기</summary><div class="pb"><div class="row"><div class="k">목표</div><div class="v">앵커·핵심 의사결정·정지조건 확정 + <b>Tech 착수 신호 발사.</b></div></div><div class="row"><div class="k">시작조건</div><div class="v">검증된 캡처 워크북 (깃발·who_combo 확정본).</div></div><div class="row"><div class="k">분기 · who 확정</div><div class="v"><span class="br"><span class="y">업무분류체계·조직도 있음</span> → who_combo를 <b>문서에서 확정</b> (C-Level 편향 회피)</span><span class="br"><span class="y">없음</span> → 현업 인터뷰로 who 처음 확정 (Frame이 who의 출발)</span></div></div><div class="row"><div class="k">산출 2개</div><div class="v"><span class="br">① <b>캡처 덧칠</b> — 03 심화(필요입력·트리거·승인자) · 11 정지조건 · 07 앵커</span><span class="br">② <b>Tech 시드 A</b> — who_operates → "이 부서 인터뷰하라" <span style="opacity:.6">(시트B는 Build 후)</span></span></div></div><div class="row"><div class="k">Agent가</div><div class="v"><span class="ag">앵커·의사결정-동인 맵·BQ 정교화 초안 + 근거 제시</span></div></div><div class="row"><div class="k">FDE가</div><div class="v"><span class="fde">who 확정 · 정지조건 판단 · 스폰서 서명 [B]</span></div></div><div class="row"><div class="k">완료 기준</div><div class="v"><span class="gate">앵커·의사결정·정지조건 확정 + [B] 서명</span> → Build 잠금해제 · Tech 시트A 착수</div></div></div></details>
+<details class="pbook"><summary>📋 이 단계 행동강령 — 상황별 분기</summary><div class="pb"><div class="row"><div class="k">목표</div><div class="v">앵커·핵심 의사결정·정지조건 확정 + <b>Tech 착수 신호 발사.</b></div></div><div class="row"><div class="k">시작조건</div><div class="v">검증된 캡처 워크북 (대표 업무 흐름·who_combo 확정본).</div></div><div class="row"><div class="k">분기 · who 확정</div><div class="v"><span class="br"><span class="y">업무분류체계·조직도 있음</span> → who_combo를 <b>문서에서 확정</b> (C-Level 편향 회피)</span><span class="br"><span class="y">없음</span> → 현업 인터뷰로 who 처음 확정 (Frame이 who의 출발)</span></div></div><div class="row"><div class="k">산출 2개</div><div class="v"><span class="br">① <b>캡처 덧칠</b> — 03 심화(필요입력·트리거·승인자) · 11 정지조건 · 07 앵커</span><span class="br">② <b>Tech 시드 A</b> — who_operates → "이 부서 인터뷰하라" <span style="opacity:.6">(시트B는 Build 후)</span></span></div></div><div class="row"><div class="k">Agent가</div><div class="v"><span class="ag">앵커·의사결정-동인 맵·BQ 정교화 초안 + 근거 제시</span></div></div><div class="row"><div class="k">FDE가</div><div class="v"><span class="fde">who 확정 · 정지조건 판단 · 스폰서 서명 [B]</span></div></div><div class="row"><div class="k">완료 기준</div><div class="v"><span class="gate">앵커·의사결정·정지조건 확정 + [B] 승인</span> → Build 이동 · Tech 데이터 확인 착수</div></div></div></details>
 <div id="frameCtx" class="hint" style="margin-bottom:12px"></div>
 <div id="frameCand" style="margin-bottom:12px"></div>
 <div style="margin-bottom:12px"><label class="nbtn up" style="cursor:pointer">⬆ AIM 검증한 13시트 반영<input type="file" accept=".xlsx,.xls" onchange="loadCaptureSheet(event)" style="display:none"></label> <span class="hint" id="capin-1" style="margin-left:6px">AIM에서 받은 13시트 골격을 검증(인터뷰·확정)한 뒤 올리면 그 값으로 Frame 진행</span></div>
-<button class="btnp" id="runFrame" onclick="runFrame()">▶ Frame 생성 (앵커·BQ·정지조건·동인맵)</button>
+<button class="btnp" id="runFrame" onclick="runFrame()">▶ 의사결정 정의 생성 (앵커·BQ·정지조건·동인맵)</button>
 <div class="statline" id="s1"></div>
 <div class="out" id="frameout"></div>
 <div class="next" id="framenext" style="display:none">
   <div class="ngrp"><div class="ngl">산출물 내려받기 (선택)</div><div class="ngb"><button class="nbtn down" onclick="serverFill('capture','Frame')">⬇ Biz 온톨로지 정의서 · Frame</button><button class="nbtn down" onclick="serverFill('tech','Frame')">⬇ Tech 데이터 정의서 · Frame</button></div></div>
   <div class="ndiv"></div>
-  <div class="ngrp"><div class="ngl">검증본 올리기 (선택)</div><div class="ngb"><label class="nbtn up" style="cursor:pointer">⬆ 채운 시트 반영<input type="file" accept=".xlsx,.xls" onchange="loadFrameSheet(event)" style="display:none"></label></div></div>
+  <div class="ngrp"><div class="ngl">검증본 올리기 (선택)</div><div class="ngb"><label class="nbtn up" style="cursor:pointer">⬆ 검증본 반영<input type="file" accept=".xlsx,.xls" onchange="loadFrameSheet(event)" style="display:none"></label></div></div>
   <button class="nbtn go" onclick="go(2)">Build ▶</button></div>
 </section>
 
 <!-- ===== BUILD ===== -->
 <section class="panel" id="p2">
 <div class="eyb"><span>Stage 02</span><span class="sep"></span><i>Biz Track</i></div>
-<div class="phead"><h2>Build · 뼈대</h2><span class="pos">상단</span><span class="gate">Gate: 현업 검증→확정</span></div>
+<div class="phead"><h2>Build · 온톨로지 초안 생성</h2><span class="pos">초안</span><span class="gate">Gate: 온톨로지 초안 생성 완료</span></div>
 <div class="iostrip"><span class="in">입력</span> 확정 Frame + <b>13시트</b> <span style="opacity:.6">(옵셔널: SAP ERD·Z정의서 ⬆)</span> <span class="ar">→</span> <span class="out">산출</span> 객체·속성·링크·액션 <span style="opacity:.6">(속성=수요, 표준 초벌 부착 → Tech·Foundry)</span></div>
-<details class="pbook"><summary>📋 이 단계 행동강령 — 상황별 분기</summary><div class="pb"><div class="row"><div class="k">목표</div><div class="v">객체·속성·링크·액션 생성 = <b>온톨로지 수요 확정.</b></div></div><div class="row"><div class="k">시작조건</div><div class="v">확정 Frame + 13시트 검증본.</div></div><div class="row"><div class="k">분기 · Tech 명세</div><div class="v"><span class="br"><span class="y">SAP ERD·Z-Table 정의서 있음</span> → 옵셔널 ①② 업로드 → std_table <b>확정</b>(추측 아님)</span><span class="br"><span class="y">없음</span> → 표준 초벌만 부착 → Tech가 시트B에서 확인·발굴</span></div></div><div class="row"><div class="k">속성 역산 3필수</div><div class="v"><span class="br">① <b>KPI 산식</b> 변수 → 속성 <span style="opacity:.6">(★없으면 속성 대량 누락)</span></span><span class="br">② <b>의사결정 필요입력</b> → 속성</span><span class="br">③ <b>앵커 + 공정단계</b> → 객체·status·상태전이 액션</span></div></div><div class="row"><div class="k">Agent가</div><div class="v"><span class="ag">4요소 생성 + 각 속성에 표준 SAP 초벌(AFKO.GLTRP 등) 부착. Z-Table은 절대 안 지어냄</span></div></div><div class="row"><div class="k">FDE가</div><div class="v"><span class="fde">확정 칸 검증(안 덮임) · needs_review 판단 · 용어 교정</span></div></div><div class="row"><div class="k">완료 기준</div><div class="v"><span class="gate">객체·속성·링크·액션 확정</span> → Merge 잠금해제 · Tech 시트B(프로파일) 착수</div></div></div></details>
-<div class="hint" style="margin-bottom:12px">표준→객체 · KPI 산식 변수→속성(역산) · 의사결정→Action. 출처 없는 요소는 <span class="flag">needs_review</span>로 플래그됩니다.</div>
+<details class="pbook"><summary>📋 이 단계 행동강령 — 상황별 분기</summary><div class="pb"><div class="row"><div class="k">목표</div><div class="v">객체·속성·링크·액션 생성 = <b>온톨로지 수요 초안 생성.</b></div></div><div class="row"><div class="k">시작조건</div><div class="v">확정 Frame + 13시트 검증본.</div></div><div class="row"><div class="k">분기 · Tech 명세</div><div class="v"><span class="br"><span class="y">SAP ERD·Z-Table 정의서 있음</span> → 옵셔널 ①② 업로드 → std_table <b>확정</b>(추측 아님)</span><span class="br"><span class="y">없음</span> → 표준 초벌만 부착 → Tech가 시트B에서 확인·발굴</span></div></div><div class="row"><div class="k">속성 역산 3필수</div><div class="v"><span class="br">① <b>KPI 산식</b> 변수 → 속성 <span style="opacity:.6">(★없으면 속성 대량 누락)</span></span><span class="br">② <b>의사결정 필요입력</b> → 속성</span><span class="br">③ <b>앵커 + 공정단계</b> → 객체·status·상태전이 액션</span></div></div><div class="row"><div class="k">Agent가</div><div class="v"><span class="ag">4요소 생성 + 각 속성에 표준 SAP 초벌(AFKO.GLTRP 등) 부착. Z-Table은 절대 안 지어냄</span></div></div><div class="row"><div class="k">FDE가</div><div class="v"><span class="fde">확정 칸 검증(안 덮임) · needs_review 판단 · 용어 교정</span></div></div><div class="row"><div class="k">완료 기준</div><div class="v"><span class="gate">객체·속성·링크·액션 초안 생성</span> → Merge 이동 · Tech 시트B(프로파일) 착수</div></div></div></details>
+<div class="hint" style="margin-bottom:12px">표준→객체 · KPI 산식 변수→속성(역산) · 의사결정→Action. 출처 없는 요소는 <span class="flag">needs_review</span>로 플래그됩니다. <b>Build 결과는 확정본이 아닙니다</b> — Merge에서 실제 데이터 공급 가능성이 확인된 요소만 최종 온톨로지에 남습니다.</div>
 <details style="margin-bottom:12px;border:1px dashed var(--line);border-radius:10px;padding:10px 12px">
   <summary style="cursor:pointer;font-weight:700;font-size:13px">옵셔널 입력 — 있으면 속성이 추측 → 확정 (항목별 업로드)</summary>
   <div class="hint" style="margin:8px 0">Biz는 검증된 <b>13시트 캡처 워크북</b>으로 들어옵니다 — KPI 산식(08)·용어/SAP컬럼(07)·현행산출물(04)은 거기 포함되므로 별도 업로드 불필요. 아래 <b>①② SAP 물리 스키마</b>만 13시트 바깥이라 옵셔널입니다 — 있으면 Build이 std_table·std_column을 추측이 아니라 정의서 기준으로 확정합니다.</div>
@@ -342,22 +343,22 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
   </div>
 </details>
 <div style="margin-bottom:12px"><label class="nbtn up" style="cursor:pointer">⬆ Frame 검증한 13시트 반영<input type="file" accept=".xlsx,.xls" onchange="loadCaptureSheet(event)" style="display:none"></label> <span class="hint" id="capin-2" style="margin-left:6px">Frame 덧칠·검증한 13시트(용어집·산식 포함)를 올리면 그 값으로 Build 진행</span></div>
-<button class="btnp" id="runBuild" onclick="runBuild()">⚙ Build 생성 (CoreOntology)</button>
+<button class="btnp" id="runBuild" onclick="runBuild()">⚙ 온톨로지 초안 생성 (CoreOntology)</button>
 <div class="statline" id="s2"></div>
 <div class="out" id="buildout"></div>
 <div class="next" id="buildnext" style="display:none">
   <div class="ngrp"><div class="ngl">산출물 내려받기 (선택)</div><div class="ngb"><button class="nbtn down" onclick="serverFill('capture','Build')">⬇ Biz 온톨로지 정의서 · Build</button><button class="nbtn down" onclick="serverFill('tech','Build')">⬇ Tech 데이터 정의서 · Build</button></div></div>
   <div class="ndiv"></div>
-  <div class="ngrp"><div class="ngl">검증본 올리기 (선택)</div><div class="ngb"><label class="nbtn up" style="cursor:pointer">⬆ 채운 Core 반영<input type="file" accept=".xlsx,.xls" onchange="loadCoreSheet(event)" style="display:none"></label></div></div>
+  <div class="ngrp"><div class="ngl">검증본 올리기 (선택)</div><div class="ngb"><label class="nbtn up" style="cursor:pointer">⬆ 검증된 Core 반영<input type="file" accept=".xlsx,.xls" onchange="loadCoreSheet(event)" style="display:none"></label></div></div>
   <button class="nbtn go" onclick="go(3)">Merge ▶</button></div>
 </section>
 
 <!-- ===== MERGE ===== -->
 <section class="panel" id="p3">
 <div class="eyb"><span>Stage 03</span><span class="sep"></span><i>Pivot Track</i></div>
-<div class="phead"><h2>Merge · 정합</h2><span class="pos n">목</span><span class="gate">Gate [B]: Gap·Conflict 공동 서명</span></div>
-<div class="iostrip"><span class="in">입력</span> Biz 속성(수요) + Tech 시트B(공급) <span class="ar">→</span> <span class="out">산출</span> 조인 판정 + <b>후속 조치 큐</b>(Gap→넥·파생→빅 루프)</div>
-<details class="pbook"><summary>📋 이 단계 행동강령 — 상황별 분기</summary><div class="pb"><div class="row"><div class="k">목표</div><div class="v">Biz 수요 ↔ Tech 공급 판정 + <b>후속 조치 도출.</b></div></div><div class="row"><div class="k">시작조건</div><div class="v">Build 완료 (Core 온톨로지).</div></div><div class="row"><div class="k">분기1 · 데이터</div><div class="v"><span class="br"><span class="y">Tech 시트B(실데이터) 왔음</span> → <b>조인 모드</b> (실제 프로파일 판정)</span><span class="br"><span class="y">안 옴</span> → <b>추정 모드</b> (Core 기반 초안, 나중 확정)</span></div></div><div class="row"><div class="k">분기2 · 판정→루프</div><div class="v"><span class="br"><span class="fde">Gap</span> (Biz 필요·Tech 없음) → <b>넥 루프</b>: Build·Tech 재진입</span><span class="br"><span class="y">파생</span> (Tech 있음·Biz 미사용) → <b>빅 루프</b>: Frame 재진입(새 의사결정)</span><span class="br">Match → Prove 진행</span></div></div><div class="row"><div class="k">Agent가</div><div class="v"><span class="ag">조인 자동 판정 + 파생 의사결정 초벌 제안</span></div></div><div class="row"><div class="k">FDE가</div><div class="v"><span class="fde">Gap 보강 판단 · 파생 채택/폐기 · 공동 서명 [B](루프 방아쇠)</span></div></div><div class="row"><div class="k">완료 기준</div><div class="v"><span class="gate">후속 조치 큐 처리 + [B] 서명</span> → Prove 잠금해제</div></div></div></details>
+<div class="phead"><h2>Merge · Biz-Tech 정합</h2><span class="pos n">정합</span><span class="gate">Gate [B]: Biz-Tech 공동 승인</span></div>
+<div class="iostrip"><span class="in">입력</span> Biz 속성(수요) + Tech 시트B(공급) <span class="ar">→</span> <span class="out">산출</span> 정합 판정 + <b>후속 조치 큐</b>(Gap→데이터 보강 루프 · 파생→의사결정 재정의 루프)</div>
+<details class="pbook"><summary>📋 이 단계 행동강령 — 상황별 분기</summary><div class="pb"><div class="row"><div class="k">목표</div><div class="v">Biz 수요 ↔ Tech 공급 판정 + <b>후속 조치 도출.</b></div></div><div class="row"><div class="k">시작조건</div><div class="v">Build 완료 (Core 온톨로지).</div></div><div class="row"><div class="k">분기1 · 데이터</div><div class="v"><span class="br"><span class="y">Tech 시트B(실데이터) 왔음</span> → <b>조인 모드</b> (실제 프로파일 판정)</span><span class="br"><span class="y">안 옴</span> → <b>추정 모드</b> (Core 기반 초안, 나중 확정)</span></div></div><div class="row"><div class="k">분기2 · 판정→루프</div><div class="v"><span class="br"><span class="fde">Gap</span> (Biz 필요·Tech 없음) → <b>데이터 보강 루프</b>: Build·Tech 재진입</span><span class="br"><span class="y">파생</span> (Tech 있음·Biz 미사용) → <b>의사결정 재정의 루프</b>: Frame 재진입(새 의사결정)</span><span class="br">Match → Prove 진행</span></div></div><div class="row"><div class="k">Agent가</div><div class="v"><span class="ag">조인 자동 판정 + 파생 의사결정 초벌 제안</span></div></div><div class="row"><div class="k">FDE가</div><div class="v"><span class="fde">Gap 보강 판단 · 파생 채택/폐기 · 공동 서명 [B](후속 실행 조건)</span></div></div><div class="row"><div class="k">완료 기준</div><div class="v"><span class="gate">후속 조치 큐 처리 + [B] 승인</span> → Prove 이동</div></div></div></details>
 <div class="hint" style="margin-bottom:10px">흐름: <b>❶ 판정</b>(조인/추정) → <b>❷ 합의</b>(공동 리뷰 · 정합서 왕복) → <b>❸ 해소</b>(Rebuild 라운드 · Tech 발굴 · Frame 파생) → <b>❶로 재판정</b> — Gap이 0에 수렴하면 Prove.</div>
 <div class="modetabs">
  <div class="mtab on" id="mg-up" onclick="mgmode('up')">❶-A Tech 시트 B 업로드 (실조인)</div>
@@ -367,10 +368,10 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
  <div class="lbl">Tech 시트 B 업로드 (.xlsx · B_데이터정합)</div>
  <input type="file" id="bfile" accept=".xlsx,.xls" onchange="loadSheetB(event)" style="font-size:13px">
  <div id="bprev" class="hint" style="margin-top:8px"></div>
- <div style="margin-top:12px"><button class="btnp" id="joinbtn" onclick="runJoin()" disabled>▶ 조인 + 판정</button></div>
+ <div style="margin-top:12px"><button class="btnp" id="joinbtn" onclick="runJoin()" disabled>▶ Biz-Tech 정합 판정</button></div>
 </div>
 <div class="card" id="mgllm" style="display:none">
- <button class="btnp" id="runMerge" onclick="runMerge()">▶ Merge 초안 생성 (추정)</button>
+ <button class="btnp" id="runMerge" onclick="runMerge()">▶ 정합 초안 생성 (추정)</button>
 </div>
 <div class="statline" id="s3"></div>
 <div class="out" id="mergeout"></div>
@@ -385,13 +386,13 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
 <!-- ===== PROVE ===== -->
 <section class="panel" id="p4">
 <div class="eyb"><span>Stage 04</span><span class="sep"></span><i>Pivot Track</i></div>
-<div class="phead"><h2>Prove · 관통</h2><span class="pos n">관통</span><span class="gate">Gate [B]: write-back 승인</span></div>
+<div class="phead"><h2>Prove · 실데이터 검증</h2><span class="pos n">검증</span><span class="gate">Gate [B]: 정지조건 충족 및 적재 승인</span></div>
 <div class="iostrip"><span class="in">입력</span> 확정 온톨로지 + 정지조건 <span class="ar">→</span> <span class="out">산출</span> Foundry 적재본 + run.json <span style="opacity:.6">(→ fill_templates.py 폴리시드 채움)</span></div>
-<details class="pbook"><summary>📋 이 단계 행동강령 — 상황별 분기</summary><div class="pb"><div class="row"><div class="k">목표</div><div class="v">Foundry 적재 + 폴리시드 채움본 생성.</div></div><div class="row"><div class="k">시작조건</div><div class="v">확정 온톨로지 + 정지조건.</div></div><div class="row"><div class="k">분기 · 정지조건</div><div class="v"><span class="br"><span class="y">충족</span> (BQ가 실데이터 관통) → 완주, 다음 슬라이스로</span><span class="br"><span class="fde">미충족</span> → 부족 데이터 보강 (넥 루프)</span></div></div><div class="row"><div class="k">Agent가</div><div class="v"><span class="ag">Core → Foundry(Entities·Properties·Links·Actions) 결정론 변환 + run.json</span></div></div><div class="row"><div class="k">FDE가</div><div class="v"><span class="fde">write-back 승인 [B]</span></div></div><div class="row"><div class="k">완료 기준</div><div class="v"><span class="gate">Foundry 적재본 + [B] 승인</span> → Scale</div></div></div></details>
+<details class="pbook"><summary>📋 이 단계 행동강령 — 상황별 분기</summary><div class="pb"><div class="row"><div class="k">목표</div><div class="v">실데이터 검증 + Foundry 템플릿 생성.</div></div><div class="row"><div class="k">시작조건</div><div class="v">확정 온톨로지 + 정지조건.</div></div><div class="row"><div class="k">분기 · 정지조건</div><div class="v"><span class="br"><span class="y">충족</span> (BQ가 실데이터로 검증됨) → 완료, 다음 대표 업무 흐름으로</span><span class="br"><span class="fde">미충족</span> → 부족 데이터 보강 루프</span></div></div><div class="row"><div class="k">Agent가</div><div class="v"><span class="ag">Core → Foundry(Entities·Properties·Links·Actions) 결정론 변환 + run.json</span></div></div><div class="row"><div class="k">FDE가</div><div class="v"><span class="fde">write-back 승인 [B]</span></div></div><div class="row"><div class="k">완료 기준</div><div class="v"><span class="gate">Foundry 적재본 + [B] 승인</span> → Scale</div></div></div></details>
 <div class="hint" style="margin-bottom:12px">CoreOntology를 Foundry 템플릿(Entities·Properties·Links·Actions)으로 결정론적 변환 + 검증 3단.</div>
-<button class="btnp" id="runProve" onclick="runProve()">🎯 Foundry 변환 + 검증</button>
+<button class="btnp" id="runProve" onclick="runProve()">🎯 실데이터 검증 및 Foundry 변환</button>
 <div class="out" id="mapout">
- <div class="maphead"><span class="rh" style="margin:0">온톨로지 맵</span><span class="hint">빨간 ○(백킹 미확정)이 없어지면 슬라이스가 닫힌다 · 드래그로 배치 · 휠로 줌</span>
+ <div class="maphead"><span class="rh" style="margin:0">온톨로지 맵</span><span class="hint">빨간 ○(백킹 미확정)이 없어지면 이 대표 업무 흐름의 검증이 완료됩니다 · 드래그로 배치 · 휠로 줌</span>
   <span class="maplg"><i class="dk" style="background:#1B7F4D"></i>백킹 확정 <i class="dk" style="background:#B96A00"></i>유도·근거 <i class="dk hollow"></i>미확정 <b style="color:#D04A02">⚓</b>앵커 <b>⚑</b>검증전</span>
   <span style="flex:1"></span>
   <button class="nbtn down" onclick="downloadMapSVG()">⬇ SVG</button><button class="nbtn" onclick="resetMapLayout()">↺ 자동 배치</button></div>
@@ -400,7 +401,7 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
 <div class="out" id="qualout"></div>
 <div class="out" id="cqout">
  <div class="rh">③ 행동 검증 — CQ 심문</div>
- <div class="hint" style="margin-bottom:8px">컨텍스트 팩만 물려받은 에이전트에게 질문을 던집니다. <b>답변 불가 = 온톨로지의 구멍.</b> 깃발 BQ·핵심결정 입력·KPI에서 자동 생성 — 한 줄에 하나, 수정·추가 가능.</div>
+ <div class="hint" style="margin-bottom:8px">컨텍스트 팩만 물려받은 에이전트에게 질문을 던집니다. <b>답변 불가 = 온톨로지의 구멍.</b> 대표 업무 흐름 BQ·핵심결정 입력·KPI에서 자동 생성 — 한 줄에 하나, 수정·추가 가능.</div>
  <textarea id="cqlist" spellcheck="false" style="width:100%;min-height:120px;border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-family:var(--sans);font-size:12.5px;line-height:1.7;resize:vertical;box-sizing:border-box"></textarea>
  <div style="display:flex;gap:9px;margin-top:9px;align-items:center;flex-wrap:wrap">
   <button class="nbtn" id="runCQBtn" onclick="runCQ()">🕵 에이전트 심문 실행</button>
@@ -421,9 +422,9 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
 <!-- ===== SCALE ===== -->
 <section class="panel" id="p5">
 <div class="eyb"><span>Stage 05</span><span class="sep"></span><i>Tech Track</i></div>
-<div class="phead"><h2>Scale · 넓히기</h2><span class="pos t">반복</span><span class="gate">Gate [B]: 정합 의식</span></div>
-<div class="iostrip"><span class="in">입력</span> 완주한 깃발 슬라이스 <span class="ar">→</span> <span class="out">산출</span> 다음 E2E 슬라이스로 반복 <span style="opacity:.6">(walking skeleton 확장)</span></div>
-<details class="pbook"><summary>📋 이 단계 행동강령 — 상황별 분기</summary><div class="pb"><div class="row"><div class="k">목표</div><div class="v">다음 E2E 슬라이스로 반복 (walking skeleton 확장).</div></div><div class="row"><div class="k">시작조건</div><div class="v">깃발 슬라이스 완주.</div></div><div class="row"><div class="k">분기 · 다음 선택</div><div class="v"><span class="br"><span class="y">KPI 인과맵 기준</span> → 인과로 연결된 downstream E2E 우선</span><span class="br">독립 E2E → 우선순위·가치 순</span></div></div><div class="row"><div class="k">Agent가</div><div class="v"><span class="ag">인과 기반 다음 후보 제안</span></div></div><div class="row"><div class="k">FDE가</div><div class="v"><span class="fde">다음 깃발 선택 · 정합 의식 [B]</span></div></div><div class="row"><div class="k">완료 기준</div><div class="v"><span class="gate">다음 깃발 확정</span> → 새 Aim 사이클</div></div></div></details>
+<div class="phead"><h2>Scale · 다음 대표 업무 흐름 확장</h2><span class="pos t">확장</span><span class="gate">Gate [B]: 다음 대표 업무 흐름 승인</span></div>
+<div class="iostrip"><span class="in">입력</span> Prove를 통과한 대표 업무 흐름 <span class="ar">→</span> <span class="out">산출</span> 다음 대표 업무 흐름으로 확장 <span style="opacity:.6">(검증된 최소 운영 구조 확장)</span></div>
+<details class="pbook"><summary>📋 이 단계 행동강령 — 상황별 분기</summary><div class="pb"><div class="row"><div class="k">목표</div><div class="v">다음 대표 업무 흐름으로 확장 (검증된 최소 운영 구조 확장).</div></div><div class="row"><div class="k">시작조건</div><div class="v">대표 업무 흐름 검증 완료.</div></div><div class="row"><div class="k">분기 · 다음 선택</div><div class="v"><span class="br"><span class="y">KPI 인과맵 기준</span> → 인과로 연결된 downstream E2E 우선</span><span class="br">독립 E2E → 우선순위·가치 순</span></div></div><div class="row"><div class="k">Agent가</div><div class="v"><span class="ag">인과 기반 다음 후보 제안</span></div></div><div class="row"><div class="k">FDE가</div><div class="v"><span class="fde">다음 대표 업무 흐름 선택 · 정합 리뷰 [B]</span></div></div><div class="row"><div class="k">완료 기준</div><div class="v"><span class="gate">다음 대표 업무 흐름 확정</span> → 새 Aim 사이클</div></div></div></details>
 <div id="scaleout"></div>
 </section>
 
@@ -436,11 +437,11 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
   </div>
   <div id="homeProjects" style="display:none">
     <div class="hb-sub">진행 중인 프로젝트를 열거나 새로 시작하세요. 서버에 저장되어 어느 기기에서든 이어집니다.</div>
-    <div class="hb-new"><input class="tin" id="newProjName" placeholder="새 프로젝트 이름 (예: 조선 공정지연 슬라이스)" onkeydown="if(event.key==='Enter')newProject()"><button class="nbtn" onclick="newProject()">＋ 새 프로젝트</button></div>
+    <div class="hb-new"><input class="tin" id="newProjName" placeholder="새 프로젝트 이름 (예: 조선 공정지연 흐름)" onkeydown="if(event.key==='Enter')newProject()"><button class="nbtn" onclick="newProject()">＋ 새 프로젝트</button></div>
     <div class="hb-list" id="projList"></div>
   </div>
 </div></div>
-<div class="foot">⚠ 라이브 도구 · 각 단계는 실제 Claude 호출 · 표준/추론은 '초안'(사람 검증 전제) · 데이터 프로파일이 없는 항목은 플래그로 정직하게 표시됩니다.</div>
+<div class="foot">⚠ 라이브 실행 도구입니다 · Agent가 생성한 표준·추론 결과는 모두 초안이며, 사람의 검증과 승인 전에는 확정되지 않습니다 · 실데이터 근거가 확인되지 않은 항목은 별도 플래그로 표시됩니다.</div>
 <div class="usagebar" id="usagebar">
   <div class="uh" onclick="toggleUsage()"><span class="dot"></span><b>토큰</b> <span id="u-calls">0</span>회 호출<span class="cost" id="u-cost">$0.0000</span><span class="cv">▾</span></div>
   <div class="ub">
@@ -588,7 +589,7 @@ function cardHtml(c,rec){
   +'<div class="code">'+esc(c.code)+'</div><div style="flex:1"><div class="nm">'+esc(c.name)+(rec?'<span class="recbadge">추천</span>':'')+prov+'</div>'
   +'<div class="bq">'+esc(c.bq)+'</div><div class="meta"><b>흐름</b> '+esc(c.flow)+'</div><div class="cps">'+(c.control_points||[]).map(p=>'<span class="cp">'+esc(p)+'</span>').join('')+'</div>'
   +'<div class="meta"><b>관련성</b> '+esc(c.relevance)+'</div>'+dec+kpi+'</div>'
-  +'<button class="selbtn" onclick="pick(\''+esc(c.code)+'\')">깃발로</button></div></div>';
+  +'<button class="selbtn" onclick="pick(\''+esc(c.code)+'\')">대표 흐름으로</button></div></div>';
 }
 function pick(code){
  document.querySelectorAll('.e2e').forEach(e=>e.classList.remove('sel'));
@@ -604,7 +605,7 @@ function pick(code){
   if(!ST.flagship.goal&&ex.goal)ST.flagship.goal=ex.goal;
   if((!ST.flagship.systems||!ST.flagship.systems.length)&&ex.systems)ST.flagship.systems=ex.systems.split(/[,;]/).map(s=>s.trim()).filter(Boolean);}
  document.getElementById('toFrame').disabled=false;
- document.getElementById('picked').textContent='깃발: '+ST.flagship.code+' · '+ST.flagship.name;
+ document.getElementById('picked').textContent='대표 업무 흐름: '+ST.flagship.code+' · '+ST.flagship.name;
  renderPicked(ST.flagship);
  document.getElementById('aimnext').style.display='flex';
  markDone(0);
@@ -616,14 +617,14 @@ function renderPicked(fl){
  const whoConf=aim.who_from_taxonomy?'문서기반':'추론';
  const chip=(a,c)=>(a&&a.length?a.map(x=>'<span class="badge '+c+'">'+esc(typeof x==='object'?(x.name||''):x)+'</span>').join(' '):'<span class="hint">—</span>');
  const sheets=[
-  ['00_프로젝트정보','산업·깃발·BQ·표준',1],['01_이해관계자','who 조합 '+combo.length+'개',combo.length>0],
-  ['02_트리거시나리오','깃발 E2E',1],['03_의사결정',decs.length+'개',decs.length>0],
+  ['00_프로젝트정보','산업·대표 흐름·BQ·표준',1],['01_이해관계자','who 조합 '+combo.length+'개',combo.length>0],
+  ['02_트리거시나리오','대표 업무 흐름',1],['03_의사결정',decs.length+'개',decs.length>0],
   ['05_Business Question','rough BQ',fl.bq?1:0],['08_KPI·차원',kpis.length+'개',kpis.length>0],
   ['04_현행산출물','인터뷰 대기',0],['06_Pain Point','인터뷰 대기',0],['07_용어집','Build 대기',0],
   ['09_Business Rule','인터뷰 대기',0],['10_예외','인터뷰 대기',0],['11_성공기준','Frame 대기',0],['99_인터뷰기록','—',0]];
  const filled=sheets.filter(s=>s[2]).length;
  el.innerHTML=
-  '<div class="rh">✓ 선택한 깃발 — '+esc(fl.code)+' · '+esc(fl.name)+'</div>'
+  '<div class="rh">✓ 선택한 대표 업무 흐름 — '+esc(fl.code)+' · '+esc(fl.name)+'</div>'
   +'<div class="summ" style="margin-bottom:12px">'
    +'<div class="sc"><div class="scl">현업 조합 (who) · '+whoConf+'</div><div class="scv" style="font-size:13px">'+chip(combo,'b-dp')+'</div></div>'
    +'<div class="sc"><div class="scl">의사결정 ('+prov+')</div><div class="scv" style="font-size:13px">'+(decs.length?decs.map(d=>esc(d.name)+' <span class="hint">['+esc((d.who_operates||combo).join('+')||'?')+' · '+(d.level||'operational')+']</span>').join('<br>'):'<span class="hint">생성 필요</span>')+'</div></div>'
@@ -878,7 +879,7 @@ async function filterE2E(){
 
 /* ========== FRAME ========== */
 const FRAME_SYS=`{{FRAME_SYS}}`;
-function primeFrame(){document.getElementById('frameCtx').innerHTML='깃발: <b>'+esc(ST.flagship.code)+' · '+esc(ST.flagship.name)+'</b> — '+esc(ST.flagship.bq);}
+function primeFrame(){document.getElementById('frameCtx').innerHTML='대표 업무 흐름: <b>'+esc(ST.flagship.code)+' · '+esc(ST.flagship.name)+'</b> — '+esc(ST.flagship.bq);}
 async function runFrame(){document.getElementById('runFrame').disabled=true;stat('s1','앵커·BQ·정지조건·의사결정-동인 맵 생성 중…');
  try{const fctx=Object.assign({},ST.flagship,{kpi_causal:relevantCausal()});
   const d=await callClaude(FRAME_SYS,'깃발 E2E:\n'+JSON.stringify(fctx)); ST.frame=d; renderFrame(d); statClear('s1');
@@ -890,7 +891,7 @@ function renderFrame(d){
   document.getElementById('frameout').innerHTML=
    '<div class="summ"><div class="sc"><div class="scl">추적 대상(앵커)</div><div class="scv">'+esc(d.anchor_object)+'</div><div class="hint">'+ (d.anchor_lifecycle||[]).map(esc).join(' → ')+'</div></div>'
    +'<div class="sc"><div class="scl">핵심 의사결정 (운영)</div><div class="scv">'+esc(d.core_decision&&d.core_decision.name)+'</div><div class="hint">현업 조합: '+esc(whoStr(d.core_decision))+' · trigger: '+esc(d.core_decision&&d.core_decision.trigger)+'</div></div>'+exec+'</div>'
-   +'<div class="rh">깃발 BQ · 정지조건</div><div class="sc"><div class="scv" style="font-size:14px">'+esc(d.flagship_bq)+'</div><div class="hint" style="margin-top:6px">정지조건: '+esc(d.stop_condition)+'</div></div>'
+   +'<div class="rh">대표 업무 흐름 BQ · 정지조건</div><div class="sc"><div class="scv" style="font-size:14px">'+esc(d.flagship_bq)+'</div><div class="hint" style="margin-top:6px">정지조건: '+esc(d.stop_condition)+'</div></div>'
    +'<div class="rh">의사결정-동인 맵 v0</div><table class="t"><tr><th>의사결정</th><th>성과 동인</th><th>KPI</th><th>통제</th></tr>'+dm+'</table>';
   document.getElementById('frameout').classList.add('show');document.getElementById('framenext').style.display='flex';markDone(1);
 }
@@ -1120,7 +1121,7 @@ function renderQueue(rows){
  el.innerHTML='<div class="rh">❷ 후속 조치 현황 — 비(非)Match '+nm+'건 · 해소 '+doneN+'건 ('+pct+'%)'
    +(crit.length?' · <span style="color:#B3261E">S급 '+crit.length+'건'+(critOpen?' 중 미합의 '+critOpen:' 합의 완료')+'</span>':'')
    +sparkline()+'</div>'
-  +'<div class="hint" style="margin-bottom:4px">🔴 = S급(깃발 BQ·KPI 필수). 요소에 마우스를 올리면 근거가 보입니다.</div>'
+  +'<div class="hint" style="margin-bottom:4px">🔴 = S급(대표 업무 흐름 BQ·KPI 필수). 요소에 마우스를 올리면 근거가 보입니다.</div>'
   +grp('🔍 합의 대기 → 아래 리뷰에서 해소안 선택',lanes.review)
   +grp('🔧 Tech 발굴 대기',lanes.tech,'❸에서 Tech 정의서를 내려받아 채운 뒤 ❶-A 시트 B 재업로드 → 재조인하면 자동 완료 처리')
   +grp('🤖 재설계 대기',lanes.rebuild,'❸ 해소 라운드가 유도식·재정의를 설계합니다')
@@ -1244,7 +1245,7 @@ function renderRebuild(){
      +'<button class="nbtn down" onclick="serverFill(\'tech\',\'Merge\')">⬇ Tech 데이터 정의서 — 발굴 대상 표시됨</button>'
      +'<div class="hint" style="margin-top:4px">Tech FDE가 채우면 ❶-A로 재조인 → Match 되면 자동 완료</div>'
     :'<div class="hint" style="margin:5px 0">해당 항목 없음</div>')+'</div>'
-  +'<div class="card" style="padding:12px;margin:0"><div class="lbl">💡 Frame 파생 (빅 루프) · '+fr.length+'건</div>'
+  +'<div class="card" style="padding:12px;margin:0"><div class="lbl">💡 Frame 파생 (의사결정 재정의 루프) · '+fr.length+'건</div>'
    +(fr.length
     ?fr.map(r=>{const L=ledgerGet(r.el)||{};return '<div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:5px 0"><b>'+esc(r.el)+'</b><span class="hint" style="flex:1 1 120px">'+esc(L.suggest||r.derive_suggest||'')+'</span><button class="nbtn go" style="margin-left:0" data-el="'+esc(r.el)+'" onclick="addFrameCandidate(this)">Frame에 후보 추가 ▶</button></div>';}).join('')
     :'<div class="hint" style="margin:5px 0">해당 항목 없음 — Surplus를 채택하면 새 의사결정 후보가 됩니다</div>')+'</div>'
@@ -1338,7 +1339,7 @@ function addFrameCandidate(btn){
 function renderFrameCandidates(){
  const el=document.getElementById('frameCand');if(!el)return;
  const cs=ST._frameCandidates||[];if(!cs.length){el.innerHTML='';return;}
- el.innerHTML='<div class="card" style="padding:11px 14px"><div class="lbl">💡 Merge 파생 후보 (빅 루프) — 동인맵에 추가하면 이후 Build가 속성을 붙입니다</div>'
+ el.innerHTML='<div class="card" style="padding:11px 14px"><div class="lbl">💡 Merge 파생 후보 (의사결정 재정의 루프) — 동인맵에 추가하면 이후 Build가 속성을 붙입니다</div>'
   +cs.map((c,i)=>'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><b>'+esc(c.name)+'</b><span class="hint">근거 데이터: '+esc(c.from)+'</span>'
    +(c.added?'<span class="ok">✓ 동인맵 추가됨</span>':'<button class="nbtn go" style="margin-left:0" onclick="adoptCandidate('+i+')">동인맵에 추가</button><button class="nbtn" onclick="dropCandidate('+i+')">무시</button>')+'</div>').join('')+'</div>';}
 function adoptCandidate(i){
@@ -1647,7 +1648,7 @@ async function runCQ(){
   ST._cqResults={at:new Date().toISOString(),results:out};
   const pass=out.filter(o=>o.verdict==='answered').length,part=out.filter(o=>o.verdict==='partial').length;
   st.textContent='완료 — 통과 '+pass+(part?' · 부분 '+part:'')+' / '+out.length
-   +(pass<out.length?' · 부분·불가 항목의 missing이 온톨로지의 구멍이다 (Merge 판정대로)':' · 전 CQ 관통 ✓');
+   +(pass<out.length?' · 부분·불가 항목의 missing이 온톨로지의 구멍이다 (Merge 판정대로)':' · 전 CQ 통과 ✓');
  }catch(e){st.textContent='실패: '+(e.message||e);}
  finally{btn.disabled=false;}
 }
@@ -1682,7 +1683,7 @@ async function serverFill(which,wv){ // wv: 내려받은 Wave 이름 — 파일�
  const needCore=()=>!!(ST.core&&(ST.core.objects||[]).length);
  const need={capture:()=>!!ST.flagship, tech:()=>!!ST.frame, merge:()=>!!(ST._rows||ST.gap), foundry:needCore,
    linkml:needCore, dbt:needCore, context:needCore};
- const gmsg={capture:'Aim에서 깃발을 먼저 선택하세요', tech:'Frame을 먼저 실행하세요', merge:'Merge(조인/초안)를 먼저 실행하세요', foundry:'Build를 먼저 실행하세요',
+ const gmsg={capture:'Aim에서 대표 업무 흐름을 먼저 선택하세요', tech:'Frame을 먼저 실행하세요', merge:'Merge(조인/초안)를 먼저 실행하세요', foundry:'Build를 먼저 실행하세요',
    linkml:'Build를 먼저 실행하세요', dbt:'Build를 먼저 실행하세요', context:'Build를 먼저 실행하세요'};
  if(need[which]&&!need[which]()){ alert(gmsg[which]||'선행 단계를 먼저 실행하세요'); return; }
  try{
@@ -1856,7 +1857,7 @@ function loadCaptureSheet(ev){const f=ev.target.files[0];if(!f)return;const r=ne
  }catch(err){alert('13시트 파싱 실패: '+(err.message||err));}};
  r.readAsArrayBuffer(f);}
 function downloadCaptureSeed(){
- if(!ST.flagship){alert('깃발 E2E를 먼저 선택하세요');return;}
+ if(!ST.flagship){alert('대표 업무 흐름을 먼저 선택하세요');return;}
  const fl=ST.flagship||{}, aim=ST._aim||{}, wb=XLSX.utils.book_new();
  const add=(n,aoa)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),n);
  const SEED='Aim시드', TODO='인터뷰 대기', PROV=(aim.standards_used&&aim.standards_used.length)?'standard_generated':'client_adopted';
@@ -1928,10 +1929,10 @@ function downloadCaptureFilled(){
 /* ========== SCALE ========== */
 function primeScale(){const c=ST.core||{};
  document.getElementById('scaleout').innerHTML=
-  '<div class="summ"><div class="sc"><div class="scl">완성된 슬라이스</div><div class="scv">'+esc(ST.flagship.code)+' · '+esc(ST.flagship.name)+'</div></div>'
+  '<div class="summ"><div class="sc"><div class="scl">검증 완료한 대표 업무 흐름</div><div class="scv">'+esc(ST.flagship.code)+' · '+esc(ST.flagship.name)+'</div></div>'
   +'<div class="sc"><div class="scl">온톨로지 규모</div><div class="scv">객체 '+(c.objects||[]).length+' · 속성 '+(c.properties||[]).length+' · 링크 '+(c.links||[]).length+' · 액션 '+(c.actions||[]).length+'</div></div></div>'
-  +'<div class="note" style="margin-top:14px;font-size:12.8px;color:var(--ink2);background:var(--alt);border-radius:9px;padding:12px 14px">이 슬라이스가 끝까지 돌았습니다(Aim→Prove). 다음은 <b>같은 공정을 다음 E2E 슬라이스로 반복</b>하고, 운영 로그로 객체 가중치·Link를 확증합니다. Agent·템플릿은 그대로 재사용 — Aim에서 새 BQ만 넣으면 됩니다. 정지조건(Top BQ N개) 도달 시 도메인을 닫습니다.</div>'
-  +'<div class="next"><div class="ngrp"><div class="ngl">최종 산출물</div><div class="ngb"><button class="nbtn" onclick="downloadFoundry()">⬇ Foundry</button></div></div><div class="ndiv"></div><div class="ngrp"><div class="ngl">워크북 · 부가 (선택)</div><div class="ngb"><button class="nbtn down" onclick="downloadPrepFilled()">⬇ prep 채움본</button><button class="nbtn down" onclick="serverFill(\'tech\',\'Scale\')">⬇ Tech 데이터 정의서</button><button class="nbtn down" onclick="serverFill(\'merge\',\'Scale\')">⬇ Biz-Tech 정합서</button><button class="nbtn down" onclick="serverFill(\'capture\',\'Scale\')">⬇ Biz 온톨로지 정의서</button></div></div><button class="nbtn go" onclick="window.scrollTo({top:0,behavior:\'smooth\'});go(0)">새 슬라이스 ▶ (Aim)</button></div>';
+  +'<div class="note" style="margin-top:14px;font-size:12.8px;color:var(--ink2);background:var(--alt);border-radius:9px;padding:12px 14px">이 대표 업무 흐름이 끝까지 검증됐습니다(Aim→Prove). 다음은 <b>같은 공정을 다음 대표 업무 흐름으로 확장</b>하고, 운영 로그로 객체 가중치·Link를 확증합니다. Agent·템플릿은 그대로 재사용 — Aim에서 새 BQ만 넣으면 됩니다. 정지조건(Top BQ N개) 도달 시 도메인을 닫습니다.</div>'
+  +'<div class="next"><div class="ngrp"><div class="ngl">최종 산출물</div><div class="ngb"><button class="nbtn" onclick="downloadFoundry()">⬇ Foundry</button></div></div><div class="ndiv"></div><div class="ngrp"><div class="ngl">워크북 · 부가 (선택)</div><div class="ngb"><button class="nbtn down" onclick="downloadPrepFilled()">⬇ prep 채움본</button><button class="nbtn down" onclick="serverFill(\'tech\',\'Scale\')">⬇ Tech 데이터 정의서</button><button class="nbtn down" onclick="serverFill(\'merge\',\'Scale\')">⬇ Biz-Tech 정합서</button><button class="nbtn down" onclick="serverFill(\'capture\',\'Scale\')">⬇ Biz 온톨로지 정의서</button></div></div><button class="nbtn go" onclick="window.scrollTo({top:0,behavior:\'smooth\'});go(0)">다음 대표 업무 흐름 ▶ (Aim)</button></div>';
 }
 /* ===== projects: server (Upstash) persistence ===== */
 let PROJECTS={}, curPid=null, APP_PASS='';
@@ -1997,7 +1998,7 @@ function restoreProject(p){ let d; try{ d=JSON.parse(p.data); }catch(e){ return;
   try{ if(ST._aim) renderAim(ST._aim);
     if(ST.flagship&&ST.flagship.code){ const c=document.getElementById('card-'+ST.flagship.code); if(c)c.classList.add('sel');
       const tf=document.getElementById('toFrame'); if(tf)tf.disabled=false;
-      const pk=document.getElementById('picked'); if(pk)pk.textContent='깃발: '+(ST.flagship.code||'')+' · '+(ST.flagship.name||'');
+      const pk=document.getElementById('picked'); if(pk)pk.textContent='대표 업무 흐름: '+(ST.flagship.code||'')+' · '+(ST.flagship.name||'');
       renderPicked(ST.flagship); const an=document.getElementById('aimnext'); if(an)an.style.display='flex'; }
   }catch(e){}
   try{ if(ST.frame&&(ST.frame.anchor_object||ST.frame.core_decision||ST.frame.flagship_bq)) renderFrame(ST.frame); }catch(e){}
