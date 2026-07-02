@@ -9,9 +9,11 @@ h1{font-size:34px;line-height:1.25;margin:0 0 10px;letter-spacing:-.01em;font-fa
 .cover .meta{margin:14px 0 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--accent);
  color:var(--sub);font-size:14px;line-height:1.75}
 .cover .meta p{margin:4px 0}
+h1.ch{font-size:27px;margin:64px 0 4px;padding-top:20px;border-top:2px solid var(--accent);letter-spacing:-.01em}
+h1.ch+h2{border-top:none;margin-top:2px;padding-top:0;font-size:16.5px;color:var(--sub);font-weight:600}
 h2{font-size:23px;margin:52px 0 14px;padding-top:14px;border-top:1px solid var(--line);
  letter-spacing:-.01em;font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif}
-h2 .no{color:var(--accent);margin-right:10px;font-variant-numeric:tabular-nums}
+h2 .no,h1.ch .no{color:var(--accent);margin-right:10px;font-variant-numeric:tabular-nums}
 h3{font-size:17.5px;margin:30px 0 8px;font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif}
 h4{font-size:15.5px;margin:22px 0 6px}
 p{margin:10px 0}
@@ -34,22 +36,25 @@ a{color:var(--accent)}
 .toc{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:20px 26px;margin:30px 0}
 .toc .tt{font-weight:700;font-size:13px;letter-spacing:.08em;color:var(--sub);text-transform:uppercase;margin-bottom:8px}
 .toc a{text-decoration:none;color:var(--ink)}
-.toc ol{margin:0;padding-left:20px}
-.toc li{margin:3px 0;font-size:14px}
+.toc .ti{font-size:14px;margin:3px 0}
+.toc .l1{font-weight:700;margin-top:9px}
+.toc .l2{padding-left:18px}
 .foot{margin-top:64px;padding-top:16px;border-top:1px solid var(--line);color:var(--sub);font-size:12.5px}
 @media print{
  body{font-size:11.5pt}
  .page{max-width:none;padding:0}
  @page{margin:22mm 18mm}
- h2{break-before:page;border-top:none;padding-top:0}
- .cover+ .toc + h2, .toc + h2{break-before:auto}
+ h2{break-before:page}
+ h2{border-top:none;padding-top:0}
+ h1.ch{border-top:none;padding-top:0}
+ .toc + h2, .toc + h1.ch{break-before:auto}
  table,pre,blockquote{break-inside:avoid}
  .toc{break-after:page}
  a{color:inherit;text-decoration:none}
 }
 </style></head><body><div class="page"><div class="cover"><h1>Decision-Driven Ontology Engineering</h1><div class="meta"><p><strong>A methodology for building enterprise ontologies that decisions actually use</strong> · Whitepaper v0.1 draft (July 2026)</p><p>Status: Sections 1–4 and 6–7 are complete drafts. Section 5 is reserved for measured results from the first reference engagement (shipbuilding EPC) and will be populated from instrumented data only.</p></div></div>
 <hr>
-<nav class="toc"><div class="tt">Contents</div><ol><li><a href="#1-why-enterprise-ontology-projects-fail-0">1. Why enterprise ontology projects fail</a></li><li><a href="#2-five-principles-1">2. Five principles</a></li><li><a href="#3-the-wave-model-2">3. The Wave model</a></li><li><a href="#4-governance-for-the-llm-era-3">4. Governance for the LLM era</a></li><li><a href="#5-case-study--shipbuilding-epc-reserved-for-measured-data-4">5. Case study — shipbuilding EPC (reserved for measured data)</a></li><li><a href="#6-ddoe-and-adjacent-approaches-5">6. DDOE and adjacent approaches</a></li><li><a href="#7-adoption-path-and-what-ddoe-does-not-claim-6">7. Adoption path, and what DDOE does not claim</a></li></ol></nav>
+<nav class="toc"><div class="tt">Contents</div><div class="ti"><a href="#1-why-enterprise-ontology-projects-fail-0">1. Why enterprise ontology projects fail</a></div><div class="ti"><a href="#2-five-principles-1">2. Five principles</a></div><div class="ti"><a href="#3-the-wave-model-2">3. The Wave model</a></div><div class="ti"><a href="#4-governance-for-the-llm-era-3">4. Governance for the LLM era</a></div><div class="ti"><a href="#5-case-study--shipbuilding-epc-reserved-for-measured-data-4">5. Case study — shipbuilding EPC (reserved for measured data)</a></div><div class="ti"><a href="#6-ddoe-and-adjacent-approaches-5">6. DDOE and adjacent approaches</a></div><div class="ti"><a href="#7-adoption-path-and-what-ddoe-does-not-claim-6">7. Adoption path, and what DDOE does not claim</a></div></nav>
 <h2 id="1-why-enterprise-ontology-projects-fail-0"><span class="no">1.</span> Why enterprise ontology projects fail</h2>
 <p>Most enterprise ontology initiatives do not fail for technical reasons. They fail in one of four recognizable ways:</p>
 <ul><li><strong>Boiling the ocean.</strong> The project begins by modeling "the enterprise" — every system, every table, every department. Eighteen months later there is a beautiful diagram and no user.</li><li><strong>The catalog trap.</strong> The ontology is built bottom-up from what the data warehouse already contains. The result is a renamed data catalog: technically an ontology, semantically a mirror of yesterday's schemas, connected to no decision anyone makes.</li><li><strong>Governance theater.</strong> Definitions are agreed in workshops, recorded in slides, and never enforced anywhere a system can see. Two quarters later, three departments hold three incompatible meanings of "work order."</li><li><strong>The demo cliff.</strong> A vendor demo answers one question impressively. Scaling from the demo to operations fails because nothing in the demo constrained what should be built next, or when to stop.</li></ul>

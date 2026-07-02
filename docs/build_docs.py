@@ -10,9 +10,10 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# (파일, 언어, 강조색, 챕터 셀렉터) — 챕터 단위로 인쇄 페이지가 나뉜다
 DOCS = [
-    ("ddoe-playbook.md", "ko", "#8A3103"),   # 플레이북 — 도구와 같은 톤
-    ("ddoe-whitepaper.md", "en", "#1F3A5F"), # 백서 — 네이비
+    ("ddoe-playbook.md", "ko", "#8A3103", "h1.ch"),  # 플레이북 v0.4 — 챕터가 h1
+    ("ddoe-whitepaper.md", "en", "#1F3A5F", "h2"),   # 백서 — 챕터가 h2
 ]
 
 CSS = """
@@ -26,9 +27,11 @@ h1{font-size:34px;line-height:1.25;margin:0 0 10px;letter-spacing:-.01em;font-fa
 .cover .meta{margin:14px 0 0;padding:12px 18px;background:var(--soft);border-left:4px solid var(--accent);
  color:var(--sub);font-size:14px;line-height:1.75}
 .cover .meta p{margin:4px 0}
+h1.ch{font-size:27px;margin:64px 0 4px;padding-top:20px;border-top:2px solid var(--accent);letter-spacing:-.01em}
+h1.ch+h2{border-top:none;margin-top:2px;padding-top:0;font-size:16.5px;color:var(--sub);font-weight:600}
 h2{font-size:23px;margin:52px 0 14px;padding-top:14px;border-top:1px solid var(--line);
  letter-spacing:-.01em;font-family:%(headfont)s}
-h2 .no{color:var(--accent);margin-right:10px;font-variant-numeric:tabular-nums}
+h2 .no,h1.ch .no{color:var(--accent);margin-right:10px;font-variant-numeric:tabular-nums}
 h3{font-size:17.5px;margin:30px 0 8px;font-family:%(headfont)s}
 h4{font-size:15.5px;margin:22px 0 6px}
 p{margin:10px 0}
@@ -51,15 +54,18 @@ a{color:var(--accent)}
 .toc{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:20px 26px;margin:30px 0}
 .toc .tt{font-weight:700;font-size:13px;letter-spacing:.08em;color:var(--sub);text-transform:uppercase;margin-bottom:8px}
 .toc a{text-decoration:none;color:var(--ink)}
-.toc ol{margin:0;padding-left:20px}
-.toc li{margin:3px 0;font-size:14px}
+.toc .ti{font-size:14px;margin:3px 0}
+.toc .l1{font-weight:700;margin-top:9px}
+.toc .l2{padding-left:18px}
 .foot{margin-top:64px;padding-top:16px;border-top:1px solid var(--line);color:var(--sub);font-size:12.5px}
 @media print{
  body{font-size:11.5pt}
  .page{max-width:none;padding:0}
  @page{margin:22mm 18mm}
- h2{break-before:page;border-top:none;padding-top:0}
- .cover+ .toc + h2, .toc + h2{break-before:auto}
+ %(chapsel)s{break-before:page}
+ h2{border-top:none;padding-top:0}
+ h1.ch{border-top:none;padding-top:0}
+ .toc + h2, .toc + h1.ch{break-before:auto}
  table,pre,blockquote{break-inside:avoid}
  .toc{break-after:page}
  a{color:inherit;text-decoration:none}
@@ -96,7 +102,7 @@ def inline(s):
     return s
 
 
-def convert(md, lang, accent):
+def convert(md, lang, accent, chapsel="h2"):
     lines = md.split("\n")
     out, toc = [], []
     i, n = 0, len(lines)
@@ -167,11 +173,15 @@ def convert(md, lang, accent):
                 out.append('<div class="cover"><h1>%s</h1>\x01COVER\x01</div>' % txt)
             else:
                 sid = slug(m.group(2)) + "-%d" % len(toc)
-                if lv == 2:
-                    toc.append((sid, txt))
-                    # "N. 제목" 번호 강조
-                    txt = re.sub(r"^([0-9]+\.|부록 [A-Z])(\s*[—-]?\s*)", r'<span class="no">\1</span>\2', txt)
-                out.append('<h%d id="%s">%s</h%d>' % (lv, sid, txt, lv))
+                hi = lambda t: re.sub(r"^((?:[0-9]+\.)*[0-9]+\.?|부록 [A-Z])(\s*[—-]?\s*)", r'<span class="no">\1</span>\2', t)
+                if lv == 1:  # 표지 이후 h1 = 챕터
+                    toc.append((sid, txt, 1))
+                    out.append('<h1 class="ch" id="%s">%s</h1>' % (sid, hi(txt)))
+                elif lv == 2:
+                    toc.append((sid, txt, 2))
+                    out.append('<h2 id="%s">%s</h2>' % (sid, hi(txt)))
+                else:
+                    out.append('<h%d id="%s">%s</h%d>' % (lv, sid, txt, lv))
             i += 1
             continue
         if ln.strip() == "---":
@@ -189,13 +199,19 @@ def convert(md, lang, accent):
         body = body.replace("</blockquote>", "</div></div>", 1)
     else:
         body = body.replace("\x01COVER\x01", "")
-    # 목차 삽입 (첫 h2 앞)
+    # 목차 삽입 (첫 챕터 제목 앞) — 챕터 h1이 있으면 2단계 목차
     if toc:
-        nav = ['<nav class="toc"><div class="tt">%s</div><ol>' % ("차례" if lang == "ko" else "Contents")]
-        nav += ['<li><a href="#%s">%s</a></li>' % (sid, re.sub(r"<[^>]+>", "", t)) for sid, t in toc]
-        nav.append("</ol></nav>")
-        body = re.sub(r"<h2 ", "".join(nav) + "\n<h2 ", body, count=1)
-    css = CSS % dict(accent=accent, **FONT[lang])
+        has_ch = any(l == 1 for _, _, l in toc)
+        nav = ['<nav class="toc"><div class="tt">%s</div>' % ("차례" if lang == "ko" else "Contents")]
+        for sid, t, l in toc:
+            cls = "ti" if not has_ch else ("ti l1" if l == 1 else "ti l2")
+            nav.append('<div class="%s"><a href="#%s">%s</a></div>' % (cls, sid, re.sub(r"<[^>]+>", "", t)))
+        nav.append("</nav>")
+        anchor_tag = '<h1 class="ch" ' if has_ch else "<h2 "
+        idx = body.find(anchor_tag)
+        if idx >= 0:
+            body = body[:idx] + "".join(nav) + "\n" + body[idx:]
+    css = CSS % dict(accent=accent, chapsel=chapsel, **FONT[lang])
     title = re.search(r"<h1>(.*?)</h1>", body)
     title = re.sub(r"<[^>]+>", "", title.group(1)) if title else "DDOE"
     return ("<!DOCTYPE html><html lang=\"%s\"><head><meta charset=\"utf-8\">"
@@ -207,14 +223,14 @@ def convert(md, lang, accent):
 
 
 if __name__ == "__main__":
-    for fname, lang, accent in DOCS:
+    for fname, lang, accent, chapsel in DOCS:
         src = os.path.join(HERE, fname)
         if not os.path.exists(src):
             print("  skip:", fname)
             continue
         with open(src, encoding="utf-8") as f:
             md = f.read()
-        html_out = convert(md, lang, accent)
+        html_out = convert(md, lang, accent, chapsel)
         dst = src[:-3] + ".html"
         with open(dst, "w", encoding="utf-8") as f:
             f.write(html_out)
