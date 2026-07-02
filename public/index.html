@@ -13,7 +13,9 @@
 --biz:#7A1E38;--bizS:#F6E6EB;--bizD:#5A122A;--tech:#2A2224;--techS:#EBE7E6;--techD:#2A2224;--pivot:#D04A02;--pivotS:#FBEADF;--pivotD:#8A3103;
 --red:#B00020;--mono:'JetBrains Mono',ui-monospace,monospace;--sans:'Pretendard',-apple-system,system-ui,sans-serif;--disp:'Space Grotesk',var(--sans);}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:var(--sans);background:var(--paper);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased;
+ zoom:1.25} /* 크롬 100%에서 가운데 몰림 — 사용자 확인 배율(125%)을 기본값으로 */
+@media(max-width:900px){body{zoom:1}} /* 좁은 화면은 원배율 (넘침 방지) */
 .wrap{max-width:1080px;margin:0 auto;padding:0 22px}
 .mono{font-family:var(--mono)}
 header{background:var(--ink);color:#F0EBE9;padding:22px 0 20px;border-bottom:1px solid #2C2427;position:relative;overflow:hidden}
