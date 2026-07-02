@@ -169,6 +169,17 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
 .usagebar .ur b{color:#F0EBE9;font-weight:600}
 .usagebar .uf{display:flex;justify-content:space-between;align-items:center;margin-top:7px;padding-top:7px;border-top:1px dashed #2C2427;color:#8A8184;font-size:10px}
 .usagebar .uf .rs{color:#B9ABA7;cursor:pointer;text-decoration:underline dotted}
+/* ontology map (Prove) */
+.maphead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.maplg{font-size:11px;color:#6E5D66;display:inline-flex;align-items:center;gap:7px}
+.maplg .dk{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:2px}
+.maplg .hollow{background:#fff;border:2px solid #B3261E;width:7px;height:7px}
+.mapwrap{position:relative;height:540px;border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:grab;
+ background:#FDFBFA;background-image:radial-gradient(#E9DFD9 1px,transparent 1px);background-size:22px 22px}
+.mapwrap:active{cursor:grabbing}
+.maptip{position:absolute;display:none;max-width:300px;background:#241B1E;color:#F0EBE9;border-radius:9px;padding:9px 12px;
+ font-size:11.5px;line-height:1.55;pointer-events:none;z-index:5;box-shadow:0 10px 28px rgba(0,0,0,.3)}
+.maptip b{color:#F0824A}
 /* project home + header bar */
 .docsbar{position:absolute;top:2px;right:0;display:flex;gap:8px;z-index:2}
 .docsbar a{font-family:var(--sans);font-size:11.5px;font-weight:700;text-decoration:none;background:#241B1E;color:#F0EBE9;border:1px solid #3A2A2E;border-radius:8px;padding:6px 12px;display:inline-flex;align-items:center;gap:6px}
@@ -366,6 +377,13 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
 <details class="pbook"><summary>📋 이 단계 행동강령 — 상황별 분기</summary><div class="pb"><div class="row"><div class="k">목표</div><div class="v">Foundry 적재 + 폴리시드 채움본 생성.</div></div><div class="row"><div class="k">시작조건</div><div class="v">확정 온톨로지 + 정지조건.</div></div><div class="row"><div class="k">분기 · 정지조건</div><div class="v"><span class="br"><span class="y">충족</span> (BQ가 실데이터 관통) → 완주, 다음 슬라이스로</span><span class="br"><span class="fde">미충족</span> → 부족 데이터 보강 (넥 루프)</span></div></div><div class="row"><div class="k">Agent가</div><div class="v"><span class="ag">Core → Foundry(Entities·Properties·Links·Actions) 결정론 변환 + run.json</span></div></div><div class="row"><div class="k">FDE가</div><div class="v"><span class="fde">write-back 승인 [B]</span></div></div><div class="row"><div class="k">완료 기준</div><div class="v"><span class="gate">Foundry 적재본 + [B] 승인</span> → Scale</div></div></div></details>
 <div class="hint" style="margin-bottom:12px">CoreOntology를 Foundry 템플릿(Entities·Properties·Links·Actions)으로 결정론적 변환 + 검증 3단.</div>
 <button class="btnp" id="runProve" onclick="runProve()">🎯 Foundry 변환 + 검증</button>
+<div class="out" id="mapout">
+ <div class="maphead"><span class="rh" style="margin:0">온톨로지 맵</span><span class="hint">빨간 ○(백킹 미확정)이 없어지면 슬라이스가 닫힌다 · 드래그로 배치 · 휠로 줌</span>
+  <span class="maplg"><i class="dk" style="background:#1B7F4D"></i>백킹 확정 <i class="dk" style="background:#B96A00"></i>유도·근거 <i class="dk hollow"></i>미확정 <b style="color:#D04A02">⚓</b>앵커 <b>⚑</b>검증전</span>
+  <span style="flex:1"></span>
+  <button class="nbtn down" onclick="downloadMapSVG()">⬇ SVG</button><button class="nbtn" onclick="resetMapLayout()">↺ 자동 배치</button></div>
+ <div class="mapwrap" id="mapwrap"><svg id="ontosvg" width="100%" height="100%"></svg><div class="maptip" id="maptip"></div></div>
+</div>
 <div class="out" id="proveout"></div>
 <div class="next" id="provenext" style="display:none">
   <div class="ngrp"><div class="ngl">최종 산출물</div><div class="ngb"><button class="nbtn" onclick="downloadFoundry()">⬇ Foundry 템플릿(.xlsx)</button><button class="nbtn down" onclick="downloadRunJSON()">⬇ run.json (폴리시드 채움용)</button></div></div>
@@ -1347,6 +1365,154 @@ function runProve(){if(!ST.core){stat('s3','Build 먼저 실행',1);return;}
   +'<div class="rh">Links</div><table class="t"><tr><th>link_id</th><th>source → target</th><th>cardinality</th></tr>'+lT+'</table>'
   +'<div class="rh">Actions</div><table class="t"><tr><th>action_id</th><th>kind</th><th>target</th></tr>'+aT+'</table>';
  document.getElementById('proveout').classList.add('show');document.getElementById('provenext').style.display='flex';markDone(4);
+ try{renderOntoMap();}catch(e){}
+}
+
+/* ===== 온톨로지 맵 — 카드형 SVG, 읽기 전용 뷰 (편집은 원장 경유 원칙) ===== */
+function mapPstat(p){if(p.std_table&&p.std_column)return'ok';if(p.origin_ref||p.origin==='derived')return'mid';return'bad';}
+function mapLayout(core,anchorName,posOverride){
+ const objs=core.objects||[],props=core.properties||[],links=core.links||[],acts=core.actions||[];
+ const nodes=objs.map(o=>{const ps=props.filter(p=>p.of_object===o.name),as=acts.filter(a=>a.on_object===o.name);
+  const shown=ps.slice(0,12);
+  const h=36+(o.lifecycle&&o.lifecycle.length?20:0)+shown.length*19+(ps.length>12?16:0)+(as.length?22:0)+10;
+  return{name:o.name,def:o.definition||'',lifecycle:o.lifecycle||[],props:ps,shown,more:ps.length-shown.length,actions:as,w:252,h:h,anchor:false};});
+ const byName={};nodes.forEach(n=>byName[n.name]=n);
+ // 앵커: frame.anchor_object와 이름 포함 매칭 → 실패 시 링크 최다 객체
+ const an=nrm(anchorName||'');
+ let anchor=an?nodes.find(n=>an.includes(nrm(n.name))||nrm(n.name).includes(an)):null;
+ if(!anchor){let bc=-1;nodes.forEach(n=>{const c=links.filter(l=>l.from===n.name||l.to===n.name).length;if(c>bc){bc=c;anchor=n;}});}
+ if(anchor)anchor.anchor=true;
+ // 앵커 기준 BFS 레벨 → 컬럼 배치
+ const adj={};nodes.forEach(n=>adj[n.name]=[]);
+ links.forEach(l=>{if(byName[l.from]&&byName[l.to]){adj[l.from].push(l.to);adj[l.to].push(l.from);}});
+ const lvl={};
+ if(anchor){lvl[anchor.name]=0;const q=[anchor.name];
+  while(q.length){const c=q.shift();(adj[c]||[]).forEach(m=>{if(lvl[m]===undefined){lvl[m]=lvl[c]+1;q.push(m);}});}}
+ let maxl=0;Object.keys(lvl).forEach(k=>maxl=Math.max(maxl,lvl[k]));
+ nodes.forEach(n=>{if(lvl[n.name]===undefined)lvl[n.name]=maxl+1;}); // 고아 객체는 마지막 컬럼
+ const cols={};nodes.forEach(n=>{(cols[lvl[n.name]]=cols[lvl[n.name]]||[]).push(n);});
+ const keys=Object.keys(cols).map(Number).sort((a,b)=>a-b);
+ let totalH=0;keys.forEach(k=>{const hh=cols[k].reduce((s,n)=>s+n.h,0)+(cols[k].length-1)*38;if(hh>totalH)totalH=hh;});
+ keys.forEach((k,ci)=>{const col=cols[k];const hh=col.reduce((s,n)=>s+n.h,0)+(col.length-1)*38;
+  let y=(totalH-hh)/2+24;col.forEach(n=>{n.x=30+ci*336;n.y=y;y+=n.h+38;});});
+ if(posOverride)nodes.forEach(n=>{const p=posOverride[n.name];if(p&&typeof p.x==='number'){n.x=p.x;n.y=p.y;}});
+ const edges=links.filter(l=>byName[l.from]&&byName[l.to]).map(l=>({from:l.from,to:l.to,name:l.name||'',review:!!l.needs_review}));
+ return{nodes:nodes,edges:edges,byName:byName};
+}
+function mapEdgeD(a,b){
+ let x1,y1,x2,y2;
+ if(b.x>=a.x+a.w-10){x1=a.x+a.w;x2=b.x;}else if(b.x+b.w<=a.x+10){x1=a.x;x2=b.x+b.w;}
+ else{x1=a.x+a.w/2;x2=b.x+b.w/2;}
+ y1=a.y+Math.min(40,a.h/2);y2=b.y+Math.min(40,b.h/2);
+ const dx=Math.max(46,Math.abs(x2-x1)/2),s=x2>=x1?1:-1;
+ return{d:'M'+x1+','+y1+' C'+(x1+s*dx)+','+y1+' '+(x2-s*dx)+','+y2+' '+x2+','+y2,mx:(x1+x2)/2,my:(y1+y2)/2};
+}
+let MAPVT={x:0,y:0,k:1};
+function svgEl(tag,attrs,parent){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+ for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function mapTrunc(s,n){s=''+s;return s.length>n?s.slice(0,n-1)+'…':s;}
+function renderOntoMap(){
+ if(!ST.core||!(ST.core.objects||[]).length)return;
+ const wrap=document.getElementById('mapwrap'),svg=document.getElementById('ontosvg'),tip=document.getElementById('maptip');
+ if(!wrap||!svg)return;
+ document.getElementById('mapout').classList.add('show');
+ while(svg.firstChild)svg.removeChild(svg.firstChild);
+ const L=mapLayout(ST.core,(ST.frame&&ST.frame.anchor_object)||'',ST._mapPos||null);
+ const defs=svgEl('defs',{},svg);
+ svgEl('path',{d:'M0,0 L8,3.5 L0,7 Z',fill:'#A08578'},svgEl('marker',{id:'maparr',viewBox:'0 0 8 7',refX:'7',refY:'3.5',markerWidth:'8',markerHeight:'7',orient:'auto'},defs));
+ const st=svgEl('style',{},defs);
+ st.textContent="text{font-family:'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif}";
+ const vp=svgEl('g',{id:'mapvp'},svg);
+ const eg=svgEl('g',{},vp),ng=svgEl('g',{},vp);
+ const C={ok:'#1B7F4D',mid:'#B96A00',bad:'#B3261E'};
+ // 엣지
+ const edgeEls=L.edges.map(e=>{const a=L.byName[e.from],b=L.byName[e.to];const g=mapEdgeD(a,b);
+  const p=svgEl('path',{d:g.d,fill:'none',stroke:'#C7B4A9','stroke-width':'1.6','marker-end':'url(#maparr)','stroke-dasharray':e.review?'5 4':''},eg);
+  const t=svgEl('text',{x:g.mx,y:g.my-7,'text-anchor':'middle','font-size':'10.5',fill:'#8A6F63'},eg);
+  t.textContent=mapTrunc(e.name,22);return{e:e,path:p,label:t};});
+ function redrawEdges(name){edgeEls.forEach(o=>{if(o.e.from===name||o.e.to===name){
+  const g=mapEdgeD(L.byName[o.e.from],L.byName[o.e.to]);o.path.setAttribute('d',g.d);
+  o.label.setAttribute('x',g.mx);o.label.setAttribute('y',g.my-7);}});}
+ // 노드 카드
+ L.nodes.forEach(n=>{
+  const g=svgEl('g',{transform:'translate('+n.x+','+n.y+')','data-name':n.name,cursor:'move'},ng);
+  n.g=g;
+  svgEl('rect',{width:n.w,height:n.h,rx:'11',fill:'#FFFFFF',stroke:n.anchor?'#D04A02':'#DDD3CC','stroke-width':n.anchor?'2.2':'1.2'},g);
+  svgEl('rect',{width:n.w,height:30,rx:'11',fill:n.anchor?'#FCEFE6':'#F7F3F0'},g);
+  svgEl('rect',{y:'19',width:n.w,height:11,fill:n.anchor?'#FCEFE6':'#F7F3F0'},g); // 헤더 하단 각 보정
+  const ti=svgEl('text',{x:'12',y:'20','font-size':'13','font-weight':'700',fill:'#241B1E'},g);
+  ti.textContent=(n.anchor?'⚓ ':'')+mapTrunc(n.name,24);
+  if(n.def){const tt=svgEl('title',{},ti);tt.textContent=n.def;}
+  let y=36;
+  if(n.lifecycle.length){const lc=svgEl('text',{x:'12',y:y+10,'font-size':'10',fill:'#8A6F63'},g);
+   lc.textContent=mapTrunc(n.lifecycle.join(' → '),40);y+=20;}
+  n.shown.forEach(p=>{
+   const row=svgEl('g',{'data-prop':'1'},g);
+   const hv=svgEl('rect',{x:'5',y:y-1,width:n.w-10,height:18,rx:'5',fill:'transparent'},row);
+   const s=mapPstat(p);
+   if(s==='bad')svgEl('circle',{cx:'16',cy:y+8,r:'4',fill:'#fff',stroke:C.bad,'stroke-width':'2'},row);
+   else svgEl('circle',{cx:'16',cy:y+8,r:s==='ok'?4.5:4,fill:C[s],opacity:s==='mid'?'.85':'1'},row);
+   const tx=svgEl('text',{x:'27',y:y+12,'font-size':'11.5',fill:'#3A3234'},row);
+   tx.textContent=mapTrunc(p.name,26)+(p.needs_review?' ⚑':'');
+   row.addEventListener('mouseenter',ev=>{hv.setAttribute('fill','#F7F1EC');
+    const led=(typeof ledgerGet==='function')?(ledgerGet(p.of_object+'.'+p.name)||ledgerGet(p.name)):null;
+    tip.innerHTML='<b>'+esc(p.of_object+'.'+p.name)+'</b><br>'
+     +'origin: '+esc(p.origin||'—')+(p.origin_ref?'<br>근거: '+esc(p.origin_ref):'')
+     +'<br>백킹: '+(p.std_table?esc(p.std_table+'.'+(p.std_column||'')):'<span style="color:#F2B8B5">미확정</span>')
+     +(p.needs_review?'<br>⚑ 검증전': '')
+     +(led&&led.resolution?'<br>원장: '+esc(led.resolution)+(led.signed?' (서명)':''):'');
+    tip.style.display='block';
+    const wr=wrap.getBoundingClientRect();
+    tip.style.left=Math.min(ev.clientX-wr.left+14,wr.width-310)+'px';tip.style.top=(ev.clientY-wr.top+10)+'px';});
+   row.addEventListener('mouseleave',()=>{hv.setAttribute('fill','transparent');tip.style.display='none';});
+   y+=19;});
+  if(n.more>0){const mm=svgEl('text',{x:'27',y:y+9,'font-size':'10.5',fill:'#8A6F63'},g);mm.textContent='+'+n.more+'개 속성 — 아래 표 참조';y+=16;}
+  if(n.actions.length){const ac=svgEl('text',{x:'12',y:y+12,'font-size':'10.5',fill:'#6E4E86'},g);
+   ac.textContent=mapTrunc(n.actions.map(a=>'▶ '+a.name).join('  '),38);}
+ });
+ // 초기 뷰: 콘텐츠에 맞춤
+ let bw=0,bh=0;L.nodes.forEach(n=>{bw=Math.max(bw,n.x+n.w);bh=Math.max(bh,n.y+n.h);});
+ const W=wrap.clientWidth||900,H=wrap.clientHeight||540;
+ const k=Math.min(1,(W-30)/(bw+30),(H-30)/(bh+30));
+ MAPVT={x:(W-(bw+30)*k)/2+15*k,y:(H-(bh+30)*k)/2+15*k,k:k};
+ const apply=()=>vp.setAttribute('transform','translate('+MAPVT.x+','+MAPVT.y+') scale('+MAPVT.k+')');
+ apply();
+ // 팬/줌/드래그 (읽기 전용 — 선 긋기·편집 없음)
+ if(!wrap._mapWired){wrap._mapWired=true;
+  wrap.addEventListener('wheel',e=>{e.preventDefault();
+   const r=wrap.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+   const k2=Math.min(2.5,Math.max(.25,MAPVT.k*(e.deltaY<0?1.13:.885))),s=k2/MAPVT.k;
+   MAPVT.x=mx-(mx-MAPVT.x)*s;MAPVT.y=my-(my-MAPVT.y)*s;MAPVT.k=k2;
+   const v=document.getElementById('mapvp');if(v)v.setAttribute('transform','translate('+MAPVT.x+','+MAPVT.y+') scale('+MAPVT.k+')');},{passive:false});}
+ let drag=null;
+ svg.onpointerdown=e=>{const card=e.target.closest?e.target.closest('g[data-name]'):null;
+  const r=wrap.getBoundingClientRect();
+  if(card){const n=L.byName[card.getAttribute('data-name')];
+   drag={n:n,ox:(e.clientX-r.left-MAPVT.x)/MAPVT.k-n.x,oy:(e.clientY-r.top-MAPVT.y)/MAPVT.k-n.y};}
+  else drag={pan:true,px:e.clientX-MAPVT.x,py:e.clientY-MAPVT.y};
+  svg.setPointerCapture(e.pointerId);};
+ svg.onpointermove=e=>{if(!drag)return;const r=wrap.getBoundingClientRect();
+  if(drag.pan){MAPVT.x=e.clientX-drag.px;MAPVT.y=e.clientY-drag.py;apply();return;}
+  const n=drag.n;n.x=(e.clientX-r.left-MAPVT.x)/MAPVT.k-drag.ox;n.y=(e.clientY-r.top-MAPVT.y)/MAPVT.k-drag.oy;
+  n.g.setAttribute('transform','translate('+n.x+','+n.y+')');redrawEdges(n.name);
+  ST._mapPos=ST._mapPos||{};ST._mapPos[n.name]={x:Math.round(n.x),y:Math.round(n.y)};};
+ svg.onpointerup=()=>{drag=null;};
+}
+function resetMapLayout(){ST._mapPos=null;renderOntoMap();}
+function downloadMapSVG(){
+ const svg=document.getElementById('ontosvg');if(!svg||!svg.querySelector('#mapvp')){alert('먼저 Prove를 실행하세요');return;}
+ const cl=svg.cloneNode(true);cl.setAttribute('xmlns','http://www.w3.org/2000/svg');
+ const vp=cl.querySelector('#mapvp');vp.removeAttribute('transform'); // 원본 좌표로 export
+ // 콘텐츠 크기 계산
+ let bw=0,bh=0;(mapLayout(ST.core,(ST.frame&&ST.frame.anchor_object)||'',ST._mapPos||null).nodes).forEach(n=>{bw=Math.max(bw,n.x+n.w);bh=Math.max(bh,n.y+n.h);});
+ cl.setAttribute('width',bw+40);cl.setAttribute('height',bh+40);cl.setAttribute('viewBox','-20 -20 '+(bw+40)+' '+(bh+40));
+ const bg=document.createElementNS('http://www.w3.org/2000/svg','rect');
+ bg.setAttribute('x','-20');bg.setAttribute('y','-20');bg.setAttribute('width',bw+40);bg.setAttribute('height',bh+40);bg.setAttribute('fill','#FFFFFF');
+ cl.insertBefore(bg,cl.firstChild.nextSibling);
+ const blob=new Blob([new XMLSerializer().serializeToString(cl)],{type:'image/svg+xml'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='ontology_map_'+((ST.flagship&&ST.flagship.code)||'slice')+'.svg';
+ document.body.appendChild(a);a.click();setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(a.href);},100);
 }
 function buildRunJSON(){
  // meta.bq: rough BQ가 ID·단문이면 깃발 BQ 원문으로 보정 (05_BQ에 "CQ01" 같은 리터럴이 박히는 것 방지)
