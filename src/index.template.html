@@ -1624,8 +1624,9 @@ function openCQ(){const ta=document.getElementById('cqlist');
  if(ta&&!ta.value.trim())ta.value=buildCQList().join('\n');
  document.getElementById('cqout').classList.add('show');
  if(ST._cqResults&&ST._cqResults.results){renderCQ(ST._cqResults.results);
-  const st=document.getElementById('cqstat');const pass=ST._cqResults.results.filter(o=>o.verdict==='answered').length;
-  st.textContent='이전 심문('+(ST._cqResults.at||'').slice(0,10)+') — 통과 '+pass+'/'+ST._cqResults.results.length;}}
+  const st=document.getElementById('cqstat');const R=ST._cqResults.results;
+  const pass=R.filter(o=>o.verdict==='answered').length,part=R.filter(o=>o.verdict==='partial').length;
+  st.textContent='이전 심문('+(ST._cqResults.at||'').slice(0,10)+') — 통과 '+pass+(part?' · 부분 '+part:'')+' / '+R.length;}}
 async function runCQ(){
  const ta=document.getElementById('cqlist');
  const qs=ta.value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,12);
@@ -1644,17 +1645,23 @@ async function runCQ(){
    out.push({q:qs[i],verdict:(r&&r.verdict)||'error',answer:(r&&r.answer)||'',missing:(r&&r.missing)||''});
    renderCQ(out);}
   ST._cqResults={at:new Date().toISOString(),results:out};
-  const pass=out.filter(o=>o.verdict==='answered').length;
-  st.textContent='완료 — 통과 '+pass+'/'+out.length+(pass<out.length?' · 답변 불가 항목이 온톨로지의 구멍이다 (Merge 판정대로)':' · 전 CQ 관통 ✓');
+  const pass=out.filter(o=>o.verdict==='answered').length,part=out.filter(o=>o.verdict==='partial').length;
+  st.textContent='완료 — 통과 '+pass+(part?' · 부분 '+part:'')+' / '+out.length
+   +(pass<out.length?' · 부분·불가 항목의 missing이 온톨로지의 구멍이다 (Merge 판정대로)':' · 전 CQ 관통 ✓');
  }catch(e){st.textContent='실패: '+(e.message||e);}
  finally{btn.disabled=false;}
 }
 function renderCQ(out){
  document.getElementById('cqres').innerHTML=
   '<table class="t"><tr><th style="width:42%">CQ</th><th style="width:90px">판정</th><th>답변 / 부족한 것</th></tr>'
-  +out.map(o=>'<tr><td>'+esc(o.q)+'</td><td>'
-   +(o.verdict==='answered'?'<span class="ok">답변됨</span>':o.verdict==='impossible'?'<span class="flag">답변 불가</span>':'<span class="flag">오류</span>')
-   +'</td><td class="hint">'+esc(o.verdict==='impossible'?(o.missing||o.answer):o.answer)+'</td></tr>').join('')+'</table>';
+  +out.map(o=>{
+   const badge=o.verdict==='answered'?'<span class="ok">답변됨</span>'
+    :o.verdict==='partial'?'<span style="color:#B96A00;font-weight:700">부분 답변</span>'
+    :o.verdict==='impossible'?'<span class="flag">답변 불가</span>':'<span class="flag">오류</span>';
+   const body=o.verdict==='answered'?esc(o.answer)
+    :o.verdict==='partial'?esc(o.answer)+(o.missing?' <span class="flag">부족: '+esc(o.missing)+'</span>':'')
+    :esc(o.missing||o.answer);
+   return '<tr><td>'+esc(o.q)+'</td><td>'+badge+'</td><td class="hint">'+body+'</td></tr>';}).join('')+'</table>';
 }
 function buildRunJSON(){
  // meta.bq: rough BQ가 ID·단문이면 깃발 BQ 원문으로 보정 (05_BQ에 "CQ01" 같은 리터럴이 박히는 것 방지)
