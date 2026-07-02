@@ -47,89 +47,148 @@ a{color:var(--accent)}
  .toc{break-after:page}
  a{color:inherit;text-decoration:none}
 }
-</style></head><body><div class="page"><div class="cover"><h1>DDOE 실행 플레이북</h1><div class="meta"><p><strong>Decision-Driven Ontology Engineering</strong> · v0.1 초안 (2026-07)</p><p>대상: 엔게이지먼트에 투입되는 Biz FDE·Tech FDE. 이 문서만 읽고 한 슬라이스를 끝까지 돌릴 수 있어야 한다.</p><p>지위: living document — "흔한 실패" 항목은 실전에서 채워지고, 도구가 바뀌면 같은 커밋에서 개정된다.</p></div></div>
+</style></head><body><div class="page"><div class="cover"><h1>DDOE 실행 플레이북</h1><div class="meta"><p><strong>Decision-Driven Ontology Engineering</strong> · v0.2 상세판 (2026-07)</p><p>대상: 엔게이지먼트에 투입되는 Biz FDE·Tech FDE. 이 문서만 읽고 한 슬라이스를 끝까지 돌릴 수 있어야 한다.</p><p>지위: living document — "흔한 실패" 항목은 실전에서 채워지고, 도구가 바뀌면 같은 커밋에서 개정된다.</p><p>도구: Ontology Builder (build-ontology.vercel.app) — 모든 Wave는 도구의 같은 이름 패널과 1:1 대응한다.</p></div></div>
 <hr>
-<nav class="toc"><div class="tt">차례</div><ol><li><a href="#0-방법론-개관-0">0. 방법론 개관</a></li><li><a href="#1-wave-0--aim-깃발을-꽂는다-1">1. Wave 0 — Aim: 깃발을 꽂는다</a></li><li><a href="#2-wave-1--frame-결정의-뼈대를-세운다-2">2. Wave 1 — Frame: 결정의 뼈대를 세운다</a></li><li><a href="#3-wave-2--build-수요를-역산한다-3">3. Wave 2 — Build: 수요를 역산한다</a></li><li><a href="#4-wave-3--merge-목neck에서-정합한다-4">4. Wave 3 — Merge: 목(Neck)에서 정합한다</a></li><li><a href="#5-wave-4--prove-실데이터로-관통한다-5">5. Wave 4 — Prove: 실데이터로 관통한다</a></li><li><a href="#6-wave-5--scale-반복한다-설계-중--정직-고지-6">6. Wave 5 — Scale: 반복한다 (설계 중 — 정직 고지)</a></li><li><a href="#7-측정-7">7. 측정</a></li><li><a href="#부록-a--게이트-체크리스트-회의에-들고-가는-1장-8">부록 A — 게이트 체크리스트 (회의에 들고 가는 1장)</a></li><li><a href="#부록-b--용어집-9">부록 B — 용어집</a></li><li><a href="#부록-c--산출물-파일-체계-10">부록 C — 산출물 파일 체계</a></li></ol></nav>
+<nav class="toc"><div class="tt">차례</div><ol><li><a href="#0-방법론-개관-0">0. 방법론 개관</a></li><li><a href="#1-wave-0--aim-깃발을-꽂는다-1">1. Wave 0 — Aim: 깃발을 꽂는다</a></li><li><a href="#2-wave-1--frame-결정의-뼈대를-세운다-2">2. Wave 1 — Frame: 결정의 뼈대를 세운다</a></li><li><a href="#3-wave-2--build-수요를-역산한다-3">3. Wave 2 — Build: 수요를 역산한다</a></li><li><a href="#4-wave-3--merge-목neck에서-정합한다-4">4. Wave 3 — Merge: 목(Neck)에서 정합한다</a></li><li><a href="#5-wave-4--prove-실데이터로-관통한다-5">5. Wave 4 — Prove: 실데이터로 관통한다</a></li><li><a href="#6-wave-5--scale-반복한다-설계-중--정직-고지-6">6. Wave 5 — Scale: 반복한다 (설계 중 — 정직 고지)</a></li><li><a href="#7-측정-7">7. 측정</a></li><li><a href="#부록-a--게이트-체크리스트-회의에-들고-가는-1장-8">부록 A — 게이트 체크리스트 (회의에 들고 가는 1장)</a></li><li><a href="#부록-b--워크숍-질문-스크립트-9">부록 B — 워크숍 질문 스크립트</a></li><li><a href="#부록-c--용어집-10">부록 C — 용어집</a></li><li><a href="#부록-d--산출물-파일-체계-11">부록 D — 산출물 파일 체계</a></li></ol></nav>
 <h2 id="0-방법론-개관-0"><span class="no">0.</span> 방법론 개관</h2>
 <h3 id="01-우리가-푸는-문제-1">0.1 우리가 푸는 문제</h3>
-<p>엔터프라이즈 온톨로지 프로젝트의 사망 원인은 기술이 아니다. <strong>데이터부터 모델링을 시작해서 카탈로그 모양의 온톨로지를 만들고, 아무도 그것으로 의사결정을 하지 않는 것</strong>이다. DDOE는 반대로 간다 — 답해야 할 질문(BQ)과 그 질문을 움직이는 <strong>현업의 의사결정</strong>에서 출발해, 그 결정에 필요한 만큼만 온톨로지를 만든다.</p>
+<p>엔터프라이즈 온톨로지 프로젝트의 사망 원인은 기술이 아니다. <strong>데이터부터 모델링을 시작해서 카탈로그 모양의 온톨로지를 만들고, 아무도 그것으로 의사결정을 하지 않는 것</strong>이다. LLM 시대에는 이 실패가 더 싸졌다 — 그럴듯한 500개 요소 온톨로지를 몇 분이면 생성한다. 생성은 더 이상 병목이 아니다. <strong>합의가 병목이다.</strong> DDOE는 이 관찰 위에 서 있다: 질문(BQ)과 그 질문을 움직이는 현업의 의사결정에서 출발해, 그 결정에 필요한 만큼만 만들고, 합의를 서명 원장으로 보호한다.</p>
 <h3 id="02-5원칙-1">0.2 5원칙</h3>
-<ol><li><strong>Decision-first</strong> — rough BQ에 닿지 않는 객체·속성은 만들지 않는다. 모든 요소는 "어느 의사결정에 쓰이는가"로 존재를 증명한다.</li><li><strong>Operational-first</strong> — 의사결정의 주인은 C레벨이 아니라 실무 부서 조합(who_combo)이다. 경영 지표는 실무 결정의 집계 결과다.</li><li><strong>표준으로 넓게, 운영으로 깊게</strong> — 산업 표준(APQC·SCOR·ISA-95 등)으로 전체 지도를 그리고, 깊이는 고객의 실제 운영(KPI 산식·트리거·SAP 테이블)에서 얻는다.</li><li><strong>Walking skeleton</strong> — 얇게, 끝까지, 닫고 다음. 깃발 E2E 하나를 실데이터까지 관통시킨 뒤에 넓힌다. 정지조건 없는 Wave는 시작하지 않는다.</li><li><strong>서명 원장(Signed Ledger)</strong> — 합의는 사람의 서명으로만 생기고 사람의 서명으로만 바뀐다. LLM은 초안을 만들 뿐, 서명된 합의를 건드릴 수 없다.</li></ol>
-<h3 id="03-모래시계-구조와-역할-1">0.3 모래시계 구조와 역할</h3>
+<ol><li><strong>Decision-first</strong> — rough BQ에 닿지 않는 객체·속성은 만들지 않는다. 모든 요소는 "어느 의사결정에 쓰이는가"로 존재를 증명한다.</li><li><strong>Operational-first</strong> — 의사결정의 주인은 C레벨이 아니라 실무 부서 조합(who_combo)이다. 경영 지표는 실무 결정의 집계 결과다.</li><li><strong>표준으로 넓게, 운영으로 깊게</strong> — 산업 표준(APQC·SCOR·ISA-95·PMBOK·BIAN·eTOM)으로 전체 지도를 그리고, 깊이는 고객의 실제 운영(KPI 산식·트리거·SAP 테이블)에서 얻는다.</li><li><strong>Walking skeleton</strong> — 얇게, 끝까지, 닫고 다음. 깃발 E2E 하나를 실데이터까지 관통시킨 뒤에 넓힌다. 정지조건 없는 Wave는 시작하지 않는다.</li><li><strong>서명 원장(Signed Ledger)</strong> — 합의는 사람의 서명으로만 생기고 사람의 서명으로만 바뀐다. LLM은 초안을 만들 뿐, 서명된 합의를 건드릴 수 없다. 건드릴 수 없는 것은 당부하지 않고 <strong>아예 보내지 않는다.</strong></li></ol>
+<h3 id="03-모래시계-구조-1">0.3 모래시계 구조</h3>
 <pre><code>   [Biz]  표준 프레임 · 의사결정 · KPI 산식        ← 빅 (Biz FDE)
       \                                    /
        \    Wave 3 Merge = 목(Neck)      /
-        &gt;  수요(Biz) ↔ 공급(Tech) 정합   &lt;          ← 공동 서명
+        &gt;  수요(Biz) ↔ 공급(Tech) 정합   &lt;          ← 공동 서명 [B]
        /                                  \
       /                                    \
    [Tech] 원천 프로파일링 · SAP/Z-Table 발굴       ← 넥 (Tech FDE)</code></pre>
-<ul><li><strong>Biz FDE(빅)</strong>: 위에서 아래로. BQ·의사결정·KPI를 캡처하고 온톨로지 수요를 정의한다. 게이트 회의를 주재한다.</li><li><strong>Tech FDE(넥)</strong>: 아래에서 위로. 원천 시스템을 프로파일링해 공급 능력을 증명한다. 시트 B(데이터 정합)의 주인이다.</li><li>목(Merge)에서 두 방향이 만나며, 여기서의 합의만이 온톨로지를 바꾼다.</li></ul>
-<h3 id="04-wave-지도-1">0.4 Wave 지도</h3>
-<table><tr><th>Wave</th><th>이름</th><th>산출물</th><th>게이트(서명)</th></tr><tr><td>0</td><td>Aim</td><td>깃발 E2E 선정</td><td>깃발 서명</td></tr><tr><td>1</td><td>Frame</td><td>앵커·핵심결정·정지조건</td><td>프레임 서명</td></tr><tr><td>2</td><td>Build</td><td>CoreOntology 초안(객체·속성·링크·액션)</td><td>— (초안, 서명 없음)</td></tr><tr><td>3</td><td>Merge</td><td>판정·합의 원장·해소 라운드</td><td><strong>공동 서명 [B]</strong></td></tr><tr><td>4</td><td>Prove</td><td>Foundry 적재 + 실데이터 관통</td><td>정지조건 확인</td></tr><tr><td>5</td><td>Scale</td><td>다음 슬라이스 반복</td><td>슬라이스 클로즈</td></tr></table>
-<p>모든 Wave는 도구(Ontology Builder)의 같은 이름 패널과 1:1 대응한다. 산출물 파일 체계는 부록 C.</p>
+<p>위(수요)는 넓게 내려오고 아래(공급)는 넓게 올라오지만, 온톨로지가 되는 것은 <strong>목을 통과해 공동 서명된 것뿐</strong>이다.</p>
+<h3 id="04-역할과-책임-1">0.4 역할과 책임</h3>
+<table><tr><th>역할</th><th>누구</th><th>책임</th><th>하지 않는 것</th></tr><tr><td><strong>Biz FDE (빅)</strong></td><td>우리 측 비즈니스 엔지니어</td><td>BQ·의사결정·KPI 캡처, 게이트 회의 주재, 원장 관리, 파생 기회 검토</td><td>데이터 원천 확정(넥의 몫), 고객 대신 가치 판단</td></tr><tr><td><strong>Tech FDE (넥)</strong></td><td>우리 측 데이터 엔지니어</td><td>시트 B(데이터 정의서) 작성, Z-Table 발굴, 실조인 실행, 백킹 확정</td><td>수요 정의(빅의 몫), 근거 없는 테이블 추정 기입</td></tr><tr><td><strong>스폰서</strong></td><td>고객 임원·오너</td><td>깃발 서명, 정지조건 합의, 리소스 확보, Prove 승인</td><td>실무 결정 정의(현업의 몫)</td></tr><tr><td><strong>현업 (who_combo)</strong></td><td>결정을 실제로 내리는 부서 조합</td><td>핵심결정 정의 서명, KPI 산식 워크숍 참여, 공동 리뷰 해소안 결정</td><td>—</td></tr><tr><td><strong>IT·SAP 운영팀</strong></td><td>고객 측 시스템 담당</td><td>원천 접근 제공, 시트 B 실측치 확인, Z-Table 스펙 회신</td><td>—</td></tr><tr><td><strong>Agent (LLM)</strong></td><td>도구 내장</td><td>초안 생성·역산·판정 추정·부분 재설계 패치</td><td><strong>판단·서명·원장 변경 — 절대 불가</strong></td></tr></table>
+<h3 id="05-wave-지도와-산출물-총람-1">0.5 Wave 지도와 산출물 총람</h3>
+<table><tr><th>Wave</th><th>이름</th><th>게이트(서명)</th><th>대표 산출물 (파일명은 <code>산출물_깃발코드_Wave.xlsx</code> 형식)</th></tr><tr><td>0</td><td>Aim</td><td>깃발 서명 (스폰서)</td><td>깃발 카드, <code>Biz_온톨로지_정의서_*_Aim</code>, <code>캡처_13시트_Aim골격</code></td></tr><tr><td>1</td><td>Frame</td><td>프레임 서명 (who_combo)</td><td><code>Biz_온톨로지_정의서_*_Frame</code>, <code>Tech_데이터_정의서_*_Frame</code>, frame 시트</td></tr><tr><td>2</td><td>Build</td><td>— (초안, 서명 없음)</td><td>CoreOntology 초안, <code>Tech_데이터_정의서_*_Build</code></td></tr><tr><td>3</td><td>Merge</td><td><strong>공동 서명 [B]</strong></td><td><code>Biz-Tech_정합서_*_Merge</code> (0_수렴이력 포함), 합의 원장, 해소 라운드 기록</td></tr><tr><td>4</td><td>Prove</td><td>정지조건 확인 (스폰서)</td><td>Foundry 템플릿, run.json, 온톨로지 맵 SVG, LinkML·dbt·컨텍스트 팩, CQ 심문 결과</td></tr><tr><td>5</td><td>Scale</td><td>슬라이스 클로즈</td><td>다음 슬라이스 대기열, (설계 중) 전역 승격</td></tr></table>
+<h3 id="06-운영-리듬-권장-케이던스-1">0.6 운영 리듬 (권장 케이던스)</h3>
+<ul><li><strong>주 1회 정합 회의(60~90분)</strong>: Merge ❶ 재판정 결과 확인 → S급 해소 → 서명. 회의는 판정 결과가 준비된 상태에서만 연다 — 회의에서 데이터를 찾기 시작하면 이미 실패다.</li><li><strong>주중 비동기</strong>: Tech FDE는 발굴 정의서 채움, Biz FDE는 정합서 왕복 수거·원장 반영.</li><li><strong>Wave 전환은 게이트 회의에서만</strong> 선언한다. "어느새 Build로 넘어와 있는" 상태를 만들지 마라.</li></ul>
 <hr>
 <h2 id="1-wave-0--aim-깃발을-꽂는다-1"><span class="no">1.</span> Wave 0 — Aim: 깃발을 꽂는다</h2>
 <p><strong>목적</strong> — 산업 전체를 얇게 훑어 "처음 관통할 E2E 하나(깃발)"를 고객과 합의한다.</p>
-<p><strong>입력</strong> — 산업명, rough BQ(고객의 말 그대로. 다듬지 않는다), 있다면 사전 자료(조직도·KPI 목록).</p>
-<p><strong>절차</strong></p>
-<ol><li>도구 Aim 패널에서 산업·BQ 입력 → 표준 프레임 기반 E2E 후보 카드 생성.</li><li>후보마다 세 가지를 소리 내어 검증한다: ⑴ 이 E2E에 <strong>반복되는 실무 의사결정</strong>이 있는가 ⑵ 그 결정을 지원할 <strong>데이터가 존재할 법</strong>한가 ⑶ 깃발 BQ가 rough BQ의 <strong>부분집합</strong>인가.</li><li>깃발 1개 선정. 나머지 후보는 버리지 않고 Scale의 대기열로 남긴다.</li></ol>
-<p><strong>게이트</strong> — 고객 스폰서가 깃발 카드에 서명. "이번 분기에 우리는 이것 하나만 관통한다"는 문장에 동의를 받는 것이 핵심이다.</p>
-<p><strong>소요 기준</strong> — 워크숍 1회(2~3시간) + 정리 반나절.</p>
-<p><strong>흔한 실패와 대처</strong></p>
-<ul><li><em>고객이 C레벨 BQ("수익성을 높이려면?")를 고집한다</em> → "그 질문에 답하려면 어떤 결정이 매주 일어나야 합니까?"로 한 단계 내린다. 결정이 나오면 그 결정의 E2E가 깃발 후보다.</li><li><em>깃발을 2~3개 동시에 가자고 한다</em> → 정지조건이 2배가 아니라 정합 비용이 제곱으로 는다는 것을 수렴 곡선(있다면 이전 케이스)으로 보여준다. 원칙 4를 양보하면 이후 전부 무너진다.</li><li><del>(실전 채움 예약)</del></li></ul>
+<p><strong>시작 조건</strong> — 산업명, rough BQ(고객의 말 그대로 — 다듬지 않는다), 가능하면 사전 자료(조직도·KPI 목록·기존 E2E 문서).</p>
+<p><strong>종료 조건(게이트)</strong> — 스폰서가 깃발 카드 1장에 서명하고, <em>"이번 분기에 우리는 이것 하나만 관통한다"</em> 문장에 동의.</p>
+<h3 id="11-산출물-2">1.1 산출물</h3>
+<table><tr><th>산출물</th><th>생산자</th><th>소비자</th><th>어떻게</th></tr><tr><td>깃발 E2E 카드 (코드·이름·BQ·KPI 후보)</td><td>Agent 초안 → 스폰서 서명</td><td>이후 전 Wave</td><td>도구 Aim 패널에서 산업·BQ 입력 → 후보 카드 생성 → 1장 선택</td></tr><tr><td><code>Biz_온톨로지_정의서_*_Aim.xlsx</code></td><td>도구 (서버 채움)</td><td>고객 검토·회람</td><td>Aim 패널 하단 ⬇ 버튼</td></tr><tr><td><code>캡처_13시트_Aim골격_*.xlsx</code></td><td>도구</td><td>현업 (Frame 전 숙제)</td><td>13시트 캡처 워크북의 Aim 시점 골격 — 고객이 채워오면 Frame이 빨라진다</td></tr><tr><td>대기열 (선택 안 된 후보들)</td><td>Biz FDE</td><td>Wave 5 Scale</td><td>버리지 않고 기록해 둔다</td></tr></table>
+<h3 id="12-절차-2">1.2 절차</h3>
+<p><strong>사전 (Biz FDE, 반나절)</strong></p>
+<ol><li>고객 자료에서 rough BQ를 원문 그대로 수집한다. 문장을 다듬거나 "수익성 개선" 같은 말로 일반화하지 마라 — 원문이 곧 검증 기준이다.</li><li>기존 자료(E2E 문서·KPI 목록)가 있으면 Import 경로로 업로드해 프로파일링을 먼저 돌려 둔다.</li></ol>
+<p><strong>워크숍 (2~3시간, 스폰서 + 현업 대표)</strong></p>
+<ol><li>도구 Aim 패널에 산업·rough BQ 입력 → E2E 후보 카드가 뜬다.</li><li>후보마다 소리 내어 3문 검증을 한다 (부록 B 스크립트):</li></ol>
+<p>⑴ 이 E2E에 <strong>매주 반복되는 실무 의사결정</strong>이 있는가? — 없으면 온톨로지가 아니라 보고서가 필요한 것이다.</p>
+<p>⑵ 그 결정을 지원할 <strong>데이터가 존재할 법</strong>한가? — SAP 모듈·레거시 시스템 이름이 즉답으로 나와야 한다.</p>
+<p>⑶ 깃발 BQ가 rough BQ의 <strong>부분집합</strong>인가? — 아니면 스코프가 새는 것이다.</p>
+<ol><li>깃발 1장 선정 → 스폰서 서명. 나머지는 대기열로.</li></ol>
+<p><strong>사후 (Biz FDE, 반나절)</strong> — 정의서 Aim본과 캡처 골격을 내려받아 현업에 배포. Frame 워크숍 일정을 그 자리에서 잡는다.</p>
+<h3 id="13-행동강령-2">1.3 행동강령</h3>
+<table><tr><th>역할</th><th>Do</th><th>Don't</th></tr><tr><td>Biz FDE</td><td>rough BQ 원문 보존 · 후보 검증 3문을 전 카드에 적용 · 대기열 기록</td><td>깃발을 대신 골라주기 · "다 중요하니 2개"에 타협</td></tr><tr><td>스폰서</td><td>이번 분기 1개 문장에 서명 · 현업 참석 보장</td><td>서명 없이 "일단 진행" 지시</td></tr><tr><td>Agent</td><td>표준 프레임 기반 후보 나열 · KPI 후보 시드</td><td>후보 우선순위 결정 (사람 몫)</td></tr></table>
+<h3 id="14-흔한-실패와-대처-2">1.4 흔한 실패와 대처</h3>
+<ul><li><em>고객이 C레벨 BQ("수익성을 높이려면?")를 고집한다</em> → "그 질문에 답하려면 <strong>어떤 결정이 매주 일어나야 합니까?</strong>"로 한 단계 내린다. 결정이 나오면 그 결정의 E2E가 깃발 후보다.</li><li><em>깃발을 2~3개 동시에 가자고 한다</em> → 정합 비용은 개수의 제곱으로 는다. 원칙 4를 양보하면 이후 전부 무너진다. 대기열이 있으니 다음 슬라이스는 빠르다는 것을 보여줘라.</li><li><em>후보 검증 ⑵에서 시스템 이름이 안 나온다</em> → 그 E2E는 깃발 부적격. 데이터가 어디 있는지 아무도 모르는 슬라이스로 시작하면 Merge에서 전멸한다.</li><li><del>(실전 채움 예약)</del></li></ul>
+<p><strong>소요 기준</strong> — 워크숍 1회(2~3시간) + 전후 각 반나절.</p>
 <hr>
 <h2 id="2-wave-1--frame-결정의-뼈대를-세운다-2"><span class="no">2.</span> Wave 1 — Frame: 결정의 뼈대를 세운다</h2>
 <p><strong>목적</strong> — 깃발 E2E 안에서 <strong>앵커 객체</strong>(상태를 추적할 단 하나의 대상), <strong>핵심 의사결정</strong>(who_combo·트리거·필요 입력), <strong>정지조건</strong>을 확정한다.</p>
-<p><strong>입력</strong> — 서명된 깃발, 고객 KPI 목록(캡처 워크북), 조직도.</p>
-<p><strong>절차</strong></p>
-<ol><li>앵커 선정: "이 E2E에서 상태가 변해가는 것 하나"를 찾는다(예: 수주 인콰이어리). 생애주기(상태 흐름)를 4~7단계로 적는다.</li><li>핵심 의사결정 정의: 이름·실행 부서 조합(who_combo)·트리거·<strong>필요 입력(inputs_needed)</strong>. 필요 입력이 곧 Wave 2 속성 역산의 씨앗이자 Merge의 S급 기준이 된다.</li><li><strong>KPI 산식 워크숍</strong> (아래 별도 규칙).</li><li>정지조건 1문장: "깃발 BQ가 실데이터로 답변되면 이 슬라이스는 끝난다"의 구체형.</li></ol>
-<p><strong>KPI 산식 워크숍 규칙</strong> — 고객 KPI의 대부분은 산식이 보일러플레이트다("조건을 만족한 건수 ÷ 전체"). 실측 사례: 130개 중 103개. 이 상태로 Build에 넣으면 역산 엔진이 공회전한다. 대처:</p>
-<ul><li>KPI마다 "이 수치가 나쁘게 나오면 <strong>누가 무엇을 다르게 합니까</strong>?"를 묻는다. 답이 없으면 그 KPI는 슬라이스에서 제외한다(깃발 KPI 3~7개면 충분하다).</li><li>남은 KPI는 분자·분모·집계 주기·분석 차원을 그 자리에서 변수로 적는다. 도구의 산식 검증 표시(⚑보일러플레이트)가 남아 있으면 게이트를 통과할 수 없다.</li></ul>
-<p><strong>게이트</strong> — 핵심결정 정의서에 who_combo 부서들이 서명. "이 결정은 우리가 한다"는 인정이 서명의 내용이다.</p>
-<p><strong>흔한 실패와 대처</strong></p>
-<ul><li><em>앵커가 둘로 갈라진다(문서형 vs 물리형)</em> → 깃발 BQ가 추적하는 쪽을 택하고, 다른 하나는 링크로 건다. 앵커 2개는 슬라이스 2개라는 뜻이다.</li><li><em>inputs_needed가 시스템 화면 명세처럼 나온다</em> → "결정 직전에 회의 탁자에 올라오는 숫자"만 남긴다. 통상 3~6개다.</li><li><del>(실전 채움 예약)</del></li></ul>
+<p><strong>시작 조건</strong> — 서명된 깃발, 고객 KPI 목록(캡처 워크북 회수분), 조직도.</p>
+<p><strong>종료 조건(게이트)</strong> — who_combo 부서들이 핵심결정 정의서에 서명. 서명의 내용은 <em>"이 결정은 우리가 한다"</em>는 인정이다. KPI 산식 보일러플레이트 0건이 서명의 전제조건.</p>
+<h3 id="21-산출물-3">2.1 산출물</h3>
+<table><tr><th>산출물</th><th>생산자</th><th>소비자</th><th>어떻게</th></tr><tr><td>앵커 객체 + 생애주기(4~7단계)</td><td>현업 확인 → Agent 정리</td><td>Build 역산, 온톨로지 맵</td><td>Frame 패널 실행 결과에서 확인·수정</td></tr><tr><td>핵심결정 정의 (이름·who_combo·트리거·inputs_needed)</td><td>현업 서명</td><td>Build 역산, Merge S급 판정 기준</td><td>inputs_needed가 이후 전 과정의 척추다</td></tr><tr><td>KPI 산식 (변수·주기·분석 차원 확정본)</td><td><strong>현업 (워크숍에서)</strong></td><td>Build 역산, Prove CQ</td><td>아래 2.2 워크숍</td></tr><tr><td>정지조건 1문장</td><td>스폰서·현업 합의</td><td>Prove 종료 판정</td><td>"깃발 BQ가 실데이터로 답변되면 끝"의 구체형</td></tr><tr><td><code>Biz_온톨로지_정의서_*_Frame.xlsx</code> · <code>Tech_데이터_정의서_*_Frame.xlsx</code></td><td>도구</td><td>고객 회람 · Tech FDE 예열</td><td>Frame 패널 하단 ⬇</td></tr></table>
+<h3 id="22-kpi-산식-워크숍-frame의-핵심--90분-3">2.2 KPI 산식 워크숍 (Frame의 핵심 — 90분)</h3>
+<p>고객 KPI의 대부분은 산식이 보일러플레이트다("조건을 만족한 건수 ÷ 전체"). <strong>실측: 한 조선 EPC에서 130개 중 103개(79%)가 이 상태였다.</strong> 이대로 Build에 넣으면 역산 엔진이 공회전한다.</p>
+<p><strong>진행 순서 (KPI당 5~7분)</strong></p>
+<ol><li><strong>생사 질문</strong>: "이 수치가 나쁘게 나오면 <strong>누가, 무엇을 다르게 합니까?</strong>" — 답이 없으면 그 KPI는 슬라이스에서 제외한다. 깃발 KPI는 3~7개면 충분하다.</li><li>살아남은 KPI마다 그 자리에서 변수로 적는다: <strong>분자 = ? / 분모 = ? / 집계 주기 = ? / 분석 차원(호선·고객·공정 등) = ?</strong> 화이트보드에 쓰고 사진을 찍어라 — 이 사진이 provenance다.</li><li>도구에 반영 후 산식 검증 표시(⚑보일러플레이트)가 남아 있으면 게이트를 통과할 수 없다.</li></ol>
+<p><strong>Tech FDE는 이 워크숍에 배석한다</strong> — 변수가 나올 때마다 "그 값이 어느 시스템에 있을 법한가"를 메모해 두면 시트 B 작성이 절반은 끝난다.</p>
+<h3 id="23-행동강령-3">2.3 행동강령</h3>
+<table><tr><th>역할</th><th>Do</th><th>Don't</th></tr><tr><td>Biz FDE</td><td>생사 질문을 전 KPI에 · inputs_needed를 "결정 직전 탁자 위의 숫자"로 압축(3~6개) · 화이트보드 사진 보존</td><td>산식을 대신 지어 채우기 · 보일러플레이트인 채 통과</td></tr><tr><td>Tech FDE</td><td>워크숍 배석 + 원천 후보 메모</td><td>이 단계에서 테이블명 확정(아직 추정일 뿐)</td></tr><tr><td>현업</td><td>자기 결정의 트리거·입력을 자기 언어로</td><td>"IT가 알아요"로 떠넘기기</td></tr><tr><td>Agent</td><td>앵커·생애주기·결정 후보 초안</td><td>who_combo 지정 (사람 몫 — 표준이 끌어도 C레벨로 뽑지 않는다)</td></tr></table>
+<h3 id="24-흔한-실패와-대처-3">2.4 흔한 실패와 대처</h3>
+<ul><li><em>앵커가 둘로 갈라진다(문서형 vs 물리형)</em> → 깃발 BQ가 추적하는 쪽을 택하고 다른 하나는 링크로 건다. 앵커 2개는 슬라이스 2개라는 뜻이다.</li><li><em>inputs_needed가 시스템 화면 명세처럼 나온다</em> → "결정 직전에 회의 탁자에 올라오는 숫자"만 남긴다. 통상 3~6개다.</li><li><em>생사 질문에 전멸해서 KPI가 0개가 된다</em> → Frame을 멈추지 마라. 핵심결정의 inputs_needed에서 역으로 "그럼 무엇을 재야 이 결정이 좋아지나"를 물어 KPI를 신설한다 — 이것이 오히려 정상 경로일 때가 많다.</li><li><del>(실전 채움 예약)</del></li></ul>
+<p><strong>소요 기준</strong> — 워크숍 1회(2~3시간, KPI 워크숍 포함) + 정리 1일.</p>
 <hr>
 <h2 id="3-wave-2--build-수요를-역산한다-3"><span class="no">3.</span> Wave 2 — Build: 수요를 역산한다</h2>
 <p><strong>목적</strong> — 서명된 Frame에서 CoreOntology 초안(객체·속성·링크·액션)을 <strong>역산</strong>으로 생성한다. 이 단계 산출물은 초안이며 서명 대상이 아니다.</p>
-<p><strong>절차</strong></p>
-<ol><li>도구 Build 실행. 역산 규칙: KPI 산식의 변수 → 속성(origin: kpi_formula) / 핵심결정 inputs_needed → 속성(origin: decision_inputs) / 앵커 생애주기 → 상태 속성·전이 액션 / 표준 SAP 대응이 있으면 초벌 매핑(std_table·std_column).</li><li><strong>Provenance 규율</strong>: 모든 요소에 origin이 붙는다 — <code>client_adopted</code>(고객 자산에서 채택) / <code>standard_generated</code>(표준에서 생성) / <code>hypothesis·inferred</code>(가설). 가설 요소는 Merge에서 반드시 판정대에 오른다.</li><li>사람은 이 단계에서 목록을 "검토"하지 않는다 — 검토는 Merge의 판정으로 한다. Build 직후 리뷰 회의를 잡는 것은 시간 낭비다.</li></ol>
-<p><strong>흔한 실패와 대처</strong></p>
-<ul><li><em>생성 목록이 그럴듯해서 그대로 믿고 싶어진다</em> → origin이 hypothesis인 요소 수를 세라. 그 수가 곧 Merge에서 갚아야 할 부채다.</li><li><em>합의 원장이 이미 있는데 Build를 다시 돌리고 싶다</em> → 그것은 <strong>구조 리셋</strong>이다. 도구가 경고를 띄우고 원장을 아카이브한다. 부분 보강은 반드시 Merge ❸ 해소 라운드로 한다(4.4절).</li></ul>
+<p><strong>시작 조건</strong> — Frame 게이트 통과 (산식 확정 KPI + inputs_needed + 앵커).</p>
+<p><strong>종료 조건</strong> — 초안 생성 + provenance 부여 완료. <strong>리뷰 회의를 열지 않는다</strong> — 검토는 Merge의 판정으로 한다.</p>
+<h3 id="31-산출물-4">3.1 산출물</h3>
+<table><tr><th>산출물</th><th>생산자</th><th>소비자</th><th>어떻게</th></tr><tr><td>CoreOntology 초안 (객체·속성·링크·액션, 전 요소 origin 태그)</td><td>Agent</td><td>Merge 판정</td><td>Build 패널 ▶ 생성</td></tr><tr><td>표준 SAP 초벌 매핑 (std_table·std_column)</td><td>Agent (표준 지식)</td><td>시트 B 시드</td><td>확정 아님 — "표준제시·확인要" 상태</td></tr><tr><td><code>Tech_데이터_정의서_*_Build.xlsx</code></td><td>도구</td><td><strong>Tech FDE의 숙제</strong></td><td>21열 프로파일링 시트 B — Merge ❶ 실조인의 입력</td></tr></table>
+<h3 id="32-역산-규칙-agent가-하는-일-4">3.2 역산 규칙 (Agent가 하는 일)</h3>
+<ul><li>KPI 산식의 변수 → 속성 (origin: <code>kpi_formula</code>)</li><li>핵심결정 inputs_needed → 속성 (origin: <code>decision_inputs</code>)</li><li>앵커 생애주기 → 상태 속성 + 전이 액션</li><li>표준 대응이 있으면 SAP 테이블·컬럼 초벌 (없으면 빈칸 + needs_review)</li><li><strong>Provenance 3종</strong>: <code>client_adopted</code>(고객 자산 — 불변) / <code>standard_generated</code>(표준 생성) / <code>hypothesis·inferred</code>(가설 — 반드시 판정대에 오른다)</li></ul>
+<h3 id="33-행동강령-4">3.3 행동강령</h3>
+<table><tr><th>역할</th><th>Do</th><th>Don't</th></tr><tr><td>Biz FDE</td><td>origin이 hypothesis인 요소 수를 센다(= Merge에서 갚을 부채) · 바로 Merge로 넘어간다</td><td>Build 직후 리뷰 회의 소집(시간 낭비) · 목록을 손으로 다듬기</td></tr><tr><td>Tech FDE</td><td>시트 B 채움 시작 — ★표시·표준 초벌 행부터</td><td>빈칸을 추정으로 메우기 (모르면 비워두고 실측)</td></tr><tr><td>Agent</td><td>역산 + provenance + 모르면 needs_review</td><td>근거 없는 Z-Table명 생성 · 고객 자산 재작성</td></tr></table>
+<h3 id="34-합의-보호-규칙-중요-4">3.4 합의 보호 규칙 (중요)</h3>
+<p><strong>합의 원장이 이미 있는 상태에서 Build ▶ 생성을 다시 누르는 것은 "구조 리셋"이다.</strong> 도구가 경고를 띄우고, 진행하면 원장을 아카이브한 뒤 초기화한다. 부분 보강이 필요하면 반드시 Merge ❸ 해소 라운드로 하라 (4.4절). 구조 리셋이 정당한 경우는 사실상 하나뿐이다 — 깃발 자체가 바뀌었을 때.</p>
+<p><strong>소요 기준</strong> — 생성 몇 분 + Tech FDE 시트 B 작성 3~5일 (병행).</p>
 <hr>
 <h2 id="4-wave-3--merge-목neck에서-정합한다-4"><span class="no">4.</span> Wave 3 — Merge: 목(Neck)에서 정합한다</h2>
-<p>DDOE의 심장이다. 이 장만은 절차를 도구 화면 순서 그대로 따른다: <strong>❶ 판정 → ❷ 합의 → ❸ 해소 → (❶로 복귀)</strong>. 이 사이클 1회가 "판정 회차"이고, Gap 수가 줄어드는 곡선이 슬라이스의 진행률이다.</p>
+<p>DDOE의 심장이다. 절차는 도구 화면 순서 그대로: <strong>❶ 판정 → ❷ 합의 → ❸ 해소 → (❶로 복귀)</strong>. 이 사이클 1회가 "판정 회차"이고, Gap 수가 줄어드는 곡선(패널 상단 스파크라인)이 슬라이스의 공식 진행률이다.</p>
 <h3 id="41-❶-판정--수요와-공급을-조인한다-5">4.1 ❶ 판정 — 수요와 공급을 조인한다</h3>
-<ul><li><strong>실조인</strong>: Tech FDE가 채운 시트 B(데이터 정의서)를 업로드하면 속성별로 Match / Gap / Surplus / Conflict가 판정된다.</li><li><strong>추정 판정</strong>: 시트 B가 아직 없으면 표준 지식 기반 추정으로 먼저 돌린다. 추정은 방향 잡기용이며, 서명의 근거는 실조인만이다.</li><li>시트 B 요청 요령: 전체 21열을 다 채워달라고 하지 마라. 도구가 내려주는 정의서에는 ★발굴대상(Gap 합의분)이 표시되어 있다 — 그 행부터.</li></ul>
+<table><tr><th>모드</th><th>입력</th><th>언제</th></tr><tr><td><strong>실조인</strong></td><td>Tech FDE가 채운 시트 B 업로드</td><td>서명의 근거는 실조인만</td></tr><tr><td>추정 판정</td><td>없음 (표준 지식 기반)</td><td>시트 B가 오기 전 방향 잡기용</td></tr></table>
+<p>판정 유형: <strong>Match</strong>(백킹 확인) / <strong>Gap</strong>(수요 있으나 공급 없음) / <strong>Surplus</strong>(공급 있으나 수요 없음 — 파생 기회) / <strong>Conflict</strong>(정의 충돌).</p>
+<p><strong>Tech FDE 행동강령</strong>: 시트 B를 처음부터 전 행 채우려 하지 마라. 도구가 내려주는 정의서에는 ★발굴대상(Gap 합의분)이 표시되어 있다 — 그 행부터. 실측만 기입하고, 추정은 비고에 "추정"이라 적는다. 판정이 돌면 보강 합의분이 Match로 돌아왔는지 자동 감지되어 원장이 완료 처리된다.</p>
 <h3 id="42-❷-합의--서명-게이트-5">4.2 ❷ 합의 — 서명 게이트</h3>
-<ul><li>판정 결과의 비(非)Match가 공동 리뷰 대상이다. <strong>S급</strong>(깃발 KPI·핵심결정 필요 입력에 닿는 요소)이 맨 위에 오고, <strong>S급을 전부 해소해야 서명할 수 있다</strong>. 나머지는 보류인 채 서명해도 된다 — 25건 전건 해소를 강요하는 순간 회의는 형식이 된다.</li><li>해소안 선택지와 행선지: <code>데이터 보강(Tech)</code>→Tech 발굴 레인 / <code>유도 계산으로 대체</code>·<code>정의 재조정</code>→재설계 레인 / <code>속성 제외</code>→서명 즉시 core에서 제거 / <code>채택(파생 검토)</code>→Frame 파생 레인 / <code>보류</code>.</li><li><strong>정합서 왕복(오프라인 합의)</strong>: 회의에서 못 끝내면 정합서(.xlsx)를 내려받아 이해관계자가 채우고 다시 업로드한다. <code>최종 결정</code> 열이 <code>해소안</code> 열보다 우선하며, 자유 텍스트도 표준 해소안으로 자동 매핑된다. 서명 열이 채워진 행만 원장에 들어간다.</li></ul>
-<p><strong>원장 규칙(불변식)</strong> — 합의 원장은 요소 단위로 해소안·서명·상태를 기록한다. 원장은 ⑴ 사람의 서명 ⑵ 판정에서의 자동 완료 감지(보강 합의분이 Match로 돌아옴) 두 경로로만 바뀐다. LLM은 원장을 읽을 수만 있다.</p>
+<p><strong>S급 규칙</strong> — 깃발 KPI 산식 또는 핵심결정 inputs_needed에 닿는 요소는 S급(🔴)으로 맨 위에 온다. <strong>S급을 전부 해소해야 서명할 수 있고, 나머지는 보류인 채 서명해도 된다.</strong> 25건 전건 해소를 강요하는 순간 회의는 형식이 된다.</p>
+<p><strong>해소안 5종과 행선지</strong></p>
+<table><tr><th>해소안</th><th>행선지</th><th>이후</th></tr><tr><td>데이터 보강(Tech)</td><td>🔧 Tech 발굴 레인</td><td>★발굴대상으로 정의서에 표시 → 실조인 재판정 시 자동 완료</td></tr><tr><td>유도 계산으로 대체</td><td>🤖 재설계 레인</td><td>서명 후 해소 라운드에서 LLM이 유도식 설계</td></tr><tr><td>정의 재조정</td><td>🤖 재설계 레인</td><td>〃 (재정의 패치)</td></tr><tr><td>속성 제외</td><td>✅ 즉시 완료</td><td><strong>서명 즉시 core에서 제거</strong> + 컨텍스트 팩 "존재하지 않는 것"에 등재</td></tr><tr><td>채택(파생 검토)</td><td>💡 Frame 파생 레인</td><td>Surplus를 Frame 동인맵 후보로 (추가만, 기존 불변)</td></tr></table>
+<p><strong>정합서 왕복 (오프라인 합의 절차)</strong></p>
+<ol><li>회의에서 못 끝낸 건은 <code>⬇ 정합서 내려받기</code> — <code>Biz-Tech_정합서_*_Merge.xlsx</code>.</li><li>이해관계자가 5_공동리뷰 시트의 <strong>해소안</strong> 열(또는 자유 텍스트로 <strong>최종 결정</strong> 열 — 이쪽이 우선)을 채우고 <strong>서명[B]</strong> 열에 서명.</li><li><code>⬆ 합의된 정합서 반영</code> 업로드 — 서명된 행만 원장에 들어가고, 서명된 "속성 제외"는 즉시 core에 반영된다. 자유 텍스트 해소안("유도 대체로 확정" 등)은 표준 해소안으로 자동 매핑된다.</li><li>3_파생기회 시트의 "채택" 표기도 함께 수거된다.</li></ol>
+<p><strong>원장 불변식</strong> — 합의 원장(요소명 키)은 ⑴ 사람의 서명 ⑵ 판정에서의 자동 완료 감지, 두 경로로만 바뀐다. LLM은 원장을 읽을 수만 있다. 원장에 손대는 예외 경로는 구조 리셋(아카이브 후)뿐이다.</p>
 <h3 id="43-❸-해소--세-레인-5">4.3 ❸ 해소 — 세 레인</h3>
-<table><tr><th>레인</th><th>담당</th><th>무엇을 하나</th></tr><tr><td>🤖 재설계(Rebuild)</td><td>공동</td><td>서명된 유도대체·재정의 건<strong>만</strong> LLM이 부분 재설계. 라운드 단위(r1, r2…)</td></tr><tr><td>🔧 Tech 발굴</td><td>Tech FDE</td><td>★발굴대상 정의서로 Z-Table·유도 원천 확보 → 시트 B 갱신 → ❶ 재조인</td></tr><tr><td>💡 Frame 파생</td><td>Biz FDE</td><td>Surplus 채택분을 Frame의 파생 후보로 — 기존 동인맵에 <strong>추가만</strong> 된다</td></tr></table>
-<h3 id="44-재설계-라운드-운영법-5">4.4 재설계 라운드 운영법</h3>
-<ol><li>서명 후 <code>해소 라운드 실행</code> — 서명된 대상만 LLM에 전달된다. 제외 합의 요소는 프롬프트에 아예 실리지 않는다(당부가 아니라 차단이 원칙).</li><li>반환 패치는 <strong>병합 가드</strong>를 통과해야 한다. 가드가 기계적으로 막는 것: 제외 요소 재생성 / 대상 밖 요소 수정 / 기존 요소 개명. 차단 내역은 diff에 ⛔로 표시된다.</li><li>diff(✏수정·＋추가·⛔차단)를 보고 <code>병합 승인</code>을 눌러야 core에 반영된다. 승인 없이 반영되는 경로는 없다.</li><li>병합 후 <strong>반드시 ❶ 판정을 다시 실행</strong>해 Gap 감소를 확인한다. 이 재판정이 수렴 곡선의 다음 점이다.</li></ol>
-<p><strong>게이트</strong> — 공동 서명 [B]. 서명의 의미는 "이 판정 회차의 비Match 처리 방침에 양측이 동의한다"이다.</p>
-<p><strong>흔한 실패와 대처</strong></p>
-<ul><li><em>한 회의에서 전건 해소하려다 3시간을 넘긴다</em> → S급만 끝내고 서명하라. 나머지는 정합서 왕복으로.</li><li><em>LLM 재설계 결과가 좋아 보여서 범위 밖 수정까지 받고 싶다</em> → 받지 마라. 그 요소가 필요하면 다음 판정에서 정식으로 판정대에 올려라. 가드를 우회하는 습관이 원장을 죽인다.</li><li><em>같은 요소가 회차마다 다른 이름으로 판정대에 온다</em> → 요소명 정규화 문제. 용어집(부록 B)에 별칭을 등록하고 캡처 워크북의 표기를 통일한다.</li><li><del>(실전 채움 예약)</del></li></ul>
+<table><tr><th>레인</th><th>담당</th><th>행동</th></tr><tr><td>🤖 재설계</td><td>공동 (승인은 사람)</td><td>4.4절</td></tr><tr><td>🔧 Tech 발굴</td><td>Tech FDE</td><td><code>⬇ Tech 데이터 정의서</code>(★발굴대상 표시) → Z-Table·유도 원천 확보 → 시트 B 갱신 → ❶ 재조인</td></tr><tr><td>💡 Frame 파생</td><td>Biz FDE + 현업</td><td><code>Frame에 후보 추가 ▶</code> → Frame 패널 배너에서 <code>동인맵에 추가</code> — 기존 동인맵·결정에 <strong>추가만</strong> 된다</td></tr></table>
+<h3 id="44-재설계-라운드-운영법-llm-부분-재설계-5">4.4 재설계 라운드 운영법 (LLM 부분 재설계)</h3>
+<ol><li>서명 후 <code>▶ 해소 라운드 r{n} 실행</code> — <strong>서명된 유도대체·재정의 건만</strong> LLM에 전달된다. 제외 합의 요소는 프롬프트에 아예 실리지 않는다.</li><li>반환 패치는 <strong>병합 가드</strong>를 통과한다. 가드가 기계적으로 차단하는 3가지: <strong>제외 요소 재생성 / 서명 대상 밖 요소 수정 / 기존 요소 개명</strong>(개명은 원장·매핑을 고아로 만든다).</li><li>diff(✏수정 · ＋추가 · ⛔차단)를 확인하고 <code>✓ 병합 승인</code> — 승인 없이 core에 반영되는 경로는 없다. 차단(⛔) 내역은 그대로 두라 — LLM이 뭘 하려 했는지가 기록으로 남는 것 자체가 가치다.</li><li>병합 후 <strong>반드시 ❶ 판정을 다시 실행</strong>해 Gap 감소를 확인한다. 이 재판정이 수렴 곡선의 다음 점이다.</li></ol>
+<h3 id="45-행동강령-5">4.5 행동강령</h3>
+<table><tr><th>역할</th><th>Do</th><th>Don't</th></tr><tr><td>Biz FDE</td><td>S급만 회의에서 끝내고 나머지는 왕복으로 · 회차마다 스파크라인 공유</td><td>한 회의 전건 해소 시도 · 서명 전 라운드 실행</td></tr><tr><td>Tech FDE</td><td>★행 우선 · 실측만 기입 · 재조인은 본인이 실행</td><td>추정을 실측처럼 기입</td></tr><tr><td>현업</td><td>해소안을 자기 결정으로 선택 (특히 "제외"는 고객의 권리)</td><td>"Agent가 알아서" 위임</td></tr><tr><td>Agent</td><td>서명분만 최소 패치 · 모르면 needs_review</td><td>targets 밖 수정 · 제외 부활 · 개명 (가드가 막지만 시도 자체가 감점)</td></tr><tr><td>전원</td><td>—</td><td><strong>가드 우회. 범위 밖 수정이 좋아 보여도 받지 마라. 필요하면 다음 판정대에 정식으로 올려라.</strong></td></tr></table>
+<h3 id="46-흔한-실패와-대처-5">4.6 흔한 실패와 대처</h3>
+<ul><li><em>같은 요소가 회차마다 다른 이름으로 판정대에 온다</em> → 요소명 정규화 문제. 용어집(부록 C)에 별칭을 등록하고 캡처 워크북 표기를 통일한다.</li><li><em>Gap이 3회차 연속 안 줄어든다</em> → 십중팔구 시트 B가 안 채워지고 있는 것. 기술 문제가 아니라 리소스 문제이니 스폰서에게 IT 시간 확보를 요청하라 — 수렴 곡선이 멈춘 그래프가 그 요청의 근거다.</li><li><em>현업이 전부 "보류"를 고른다</em> → 해소안이 아니라 질문이 나쁜 것. "이 속성이 없으면 {핵심결정}을 지금처럼 감으로 하셔야 합니다"로 결정 비용을 보여줘라.</li><li><del>(실전 채움 예약)</del></li></ul>
+<p><strong>소요 기준</strong> — 회차당 1주 리듬. 통상 3~5회차에 S급 수렴.</p>
 <hr>
 <h2 id="5-wave-4--prove-실데이터로-관통한다-5"><span class="no">5.</span> Wave 4 — Prove: 실데이터로 관통한다</h2>
-<p><strong>목적</strong> — 정지조건을 실데이터로 충족시키고 슬라이스를 닫는다.</p>
-<p><strong>절차</strong></p>
-<ol><li>Foundry 템플릿(.xlsx)과 run.json으로 온톨로지를 적재한다.</li><li>깃발 BQ를 실데이터로 답한다 — 화면 캡처든 쿼리 결과든, "답변된 순간"을 기록으로 남긴다(수렴 곡선의 마지막 점).</li><li>플랫폼 중립 익스포트를 함께 뽑아둔다: LinkML 스키마(피벗) · dbt semantic layer · LLM 컨텍스트 팩. 컨텍스트 팩의 "존재하지 않는 것" 섹션(제외 합의 목록)은 에이전트 할루시네이션 가드다.</li></ol>
-<p><strong>게이트</strong> — 정지조건 충족을 스폰서와 확인. <code>docs/측정프로토콜.md</code>의 보고 문장 형식으로 수치를 정리한다: <em>"Gap N₀ → N, 판정 n회 · 해소 라운드 r회 · w주 · 공동 리뷰 h시간."</em></p>
-<p><strong>흔한 실패와 대처</strong></p>
-<ul><li><em>적재는 됐는데 BQ 답변이 어색하다</em> → 온톨로지가 아니라 Frame의 정지조건이 느슨했던 것. 정지조건을 소급 수정하지 말고, 어색함을 다음 슬라이스의 rough BQ로 넘겨라.</li></ul>
+<p><strong>목적</strong> — 정지조건을 실데이터로 충족시키고, "잘 만들어졌는가"를 3층으로 검증한 뒤 슬라이스를 닫는다.</p>
+<p><strong>시작 조건</strong> — Merge 공동 서명 [B], S급 전건 해소.</p>
+<p><strong>종료 조건(게이트)</strong> — 스폰서와 정지조건 충족 확인 + 측정 수치 보고.</p>
+<h3 id="51-검증-3층-도구가-제공-6">5.1 검증 3층 (도구가 제공)</h3>
+<table><tr><th>층</th><th>무엇</th><th>판정자</th><th>통과 기준</th></tr><tr><td>① 구조 + ② 계보 (품질 리포트)</td><td>고아 객체, 백킹률, origin 분포, needs_review 잔량</td><td>결정론 (LLM 불사용)</td><td>빨간 타일 0 목표 — 남으면 사유를 보고서에 명기</td></tr><tr><td>정합성 3단</td><td>참조 무결성, Foundry 변환 가능성</td><td>결정론</td><td>PASS 필수</td></tr><tr><td>③ 행동 검증 (CQ 심문)</td><td><strong>컨텍스트 팩만 아는 블라인드 에이전트가 BQ에 답할 수 있는가</strong></td><td>LLM (단독 프롬프트)</td><td>아래 5.2</td></tr></table>
+<p><strong>온톨로지 맵</strong> — Prove 실행 시 카드형 맵이 뜬다. 읽는 법: ⚓앵커 중심 배치, 속성 도트 ●백킹 확정 / ◐유도 / <strong>○미확정(빨강)</strong>, 점선 링크 = 검증전, 고아 객체는 맨 끝 열로 밀려난다. <strong>"빨간 ○이 없어지면 슬라이스가 닫힌다."</strong> <code>⬇ SVG</code>로 뽑아 보고서·게이트 회의 자료에 쓴다.</p>
+<h3 id="52-cq-심문-운영법-6">5.2 CQ 심문 운영법</h3>
+<ol><li>CQ 목록은 자동 생성된다: 깃발 BQ + inputs_needed별 "어느 객체·속성에서 얻는가" + KPI별 "산식 속성이 전부 있는가". 현업이 실제로 궁금한 질문을 <strong>직접 추가</strong>하게 하라 — 그 질문이 진짜 CQ다 (한 줄에 하나, 최대 12).</li><li><code>🕵 에이전트 심문 실행</code> — 심문받는 에이전트는 컨텍스트 팩(제외 목록 포함)만 알고, 우리 대화·방법론을 모른다.</li><li>판정 3종: <strong>answered</strong>(근거 '객체.속성' 명시 완결) / <strong>partial</strong>(뼈대는 되나 일부 속성 부재 — missing에 부족분) / <strong>impossible</strong>(핵심 요소 부재).</li><li><strong>partial·impossible의 missing이 곧 온톨로지의 구멍이다</strong> — 그 문장을 그대로 Merge 판정대에 올려라 (missing = Gap 요소명). 전 CQ 관통이 정지조건 충족의 유력한 증거가 된다.</li></ol>
+<h3 id="53-산출물-6">5.3 산출물</h3>
+<table><tr><th>산출물</th><th>소비자</th><th>비고</th></tr><tr><td><code>Foundry 템플릿(.xlsx)</code> + <code>run.json</code></td><td>Foundry 적재 · 재현·보고</td><td>run.json에 원장·라운드·수렴 이력 전부 실림</td></tr><tr><td><code>LinkML 스키마(.yaml)</code></td><td>타 플랫폼 (JSON-LD·OWL·SQL·Pydantic 생성 가능)</td><td>피벗 포맷</td></tr><tr><td><code>dbt semantic layer(.yml)</code></td><td>모던 데이터 스택</td><td>TODO 표시분은 웨어하우스 확정 후</td></tr><tr><td><code>LLM 컨텍스트 팩(.md)</code></td><td>에이전트 시스템 프롬프트</td><td><strong>"존재하지 않는 것" 섹션 = 할루시네이션 가드</strong></td></tr><tr><td>온톨로지 맵 SVG · CQ 결과</td><td>게이트 회의 · 백서</td><td>—</td></tr></table>
+<h3 id="54-행동강령-6">5.4 행동강령</h3>
+<table><tr><th>역할</th><th>Do</th><th>Don't</th></tr><tr><td>Biz FDE</td><td>측정 보고 문장 작성(7장) · CQ에 현업 질문 수혈</td><td>빨간 타일 남긴 채 무언 통과</td></tr><tr><td>Tech FDE</td><td>Foundry 적재 · write-back 승인 [B]</td><td>백킹 미확정 속성을 적재 대상에 슬쩍 포함</td></tr><tr><td>스폰서</td><td>정지조건 충족을 실데이터 화면으로 확인</td><td>"거의 됐으니" 조기 클로즈</td></tr></table>
+<h3 id="55-흔한-실패와-대처-6">5.5 흔한 실패와 대처</h3>
+<ul><li><em>적재는 됐는데 BQ 답변이 어색하다</em> → 온톨로지가 아니라 Frame의 정지조건이 느슨했던 것. 정지조건을 소급 수정하지 말고, 어색함을 다음 슬라이스의 rough BQ로 넘겨라.</li><li><em>CQ가 전부 impossible로 나온다</em> → 온톨로지가 아니라 CQ가 슬라이스 밖을 묻고 있을 가능성부터 확인 (깃발 BQ의 부분집합인가?).</li><li><del>(실전 채움 예약)</del></li></ul>
+<p><strong>소요 기준</strong> — 변환·검증 1일 + 적재·확인 2~3일.</p>
 <hr>
 <h2 id="6-wave-5--scale-반복한다-설계-중--정직-고지-6"><span class="no">6.</span> Wave 5 — Scale: 반복한다 (설계 중 — 정직 고지)</h2>
-<p>슬라이스가 닫히면 Aim 대기열의 다음 E2E로 Wave 0~4를 반복한다. <strong>슬라이스 간 정합(같은 객체가 슬라이스마다 다르게 정의되는 문제)의 승격(Promote) 절차는 현재 설계 중</strong>이며, 확정 전까지의 임시 규칙은 두 가지다:</p>
-<ol><li>새 슬라이스의 Build 전에 이전 슬라이스의 용어집·객체 정의를 캡처 워크북에 첨부한다.</li><li>같은 이름·다른 정의를 발견하면 즉시 용어집에 동명이의로 기록하고 양쪽 Biz FDE가 협의한다.</li></ol>
+<p>슬라이스가 닫히면 Aim 대기열의 다음 E2E로 Wave 0~4를 반복한다. <strong>슬라이스 간 정합(같은 객체가 슬라이스마다 다르게 정의되는 문제)의 승격(Promote) 절차는 현재 설계 중</strong>이며, 확정 전까지의 임시 규칙:</p>
+<ol><li>새 슬라이스의 Build 전에 이전 슬라이스의 용어집·객체 정의를 캡처 워크북에 첨부한다.</li><li>같은 이름·다른 정의를 발견하면 즉시 용어집에 동명이의로 기록하고 양쪽 Biz FDE가 협의한다.</li><li>이전 슬라이스의 컨텍스트 팩을 새 슬라이스 팀에 회람한다 — 재사용 가능한 요소를 아는 상태에서 시작하게.</li></ol>
 <hr>
 <h2 id="7-측정-7"><span class="no">7.</span> 측정</h2>
-<p>계측은 도구가 자동으로 한다(판정 1회 = 곡선 1점, run.json <code>metrics[]</code>·정합서 <code>0_수렴이력</code> 시트). 사람이 지킬 것은 두 가지 — <strong>사람 시간 수기 로그</strong>(회의당 1줄)와 <strong>수치 무결성</strong>(이상치는 삭제 대신 각주). 전체 규칙: <code>docs/측정프로토콜.md</code>.</p>
+<p>계측은 도구가 자동으로 한다 — <strong>판정 1회 = 수렴 곡선 1점</strong> (run.json <code>metrics[]</code> · 정합서 <code>0_수렴이력</code> 시트 · Merge 패널 스파크라인). 사람이 지킬 것은 둘뿐이다:</p>
+<ol><li><strong>사람 시간 수기 로그</strong> — 리뷰·서명 회의당 1줄 (일자·활동·참석·시간·대상 회차).</li><li><strong>수치 무결성</strong> — 계측치를 손으로 수정하지 않는다. 이상치는 삭제 대신 각주로 제외 사유를 밝힌다. 구조 리셋 시 곡선은 새로 시작하고 리셋 횟수 자체를 보고한다.</li></ol>
+<p><strong>보고 문장 형식</strong> (게이트·케이스 스터디 공용):</p>
+<blockquote><p>"Gap {N₀} → {N}, 판정 {n}회 · 해소 라운드 {r}회 · {w}주 · 공동 리뷰 {h}시간"</p></blockquote>
+<p>전체 규칙: <code>docs/측정프로토콜.md</code>.</p>
 <hr>
 <h2 id="부록-a--게이트-체크리스트-회의에-들고-가는-1장-8"><span class="no">부록 A</span> — 게이트 체크리스트 (회의에 들고 가는 1장)</h2>
-<table><tr><th>Wave</th><th>서명 전 확인</th><th>서명자</th></tr><tr><td>Aim</td><td>깃발 1개 · rough BQ의 부분집합 · "이번 분기 이것만" 문장 합의</td><td>스폰서</td></tr><tr><td>Frame</td><td>앵커 1개 · who_combo 실명 · inputs_needed ≤6 · KPI 산식 보일러플레이트 0건 · 정지조건 1문장</td><td>who_combo 부서</td></tr><tr><td>Merge</td><td>S급 전건 해소 · 판정은 실조인 기준 · 원장 상태 최신</td><td>Biz+Tech 공동 [B]</td></tr><tr><td>Prove</td><td>정지조건 실데이터 충족 · 수렴 수치 보고 문장 작성</td><td>스폰서</td></tr></table>
-<h2 id="부록-b--용어집-9"><span class="no">부록 B</span> — 용어집</h2>
-<table><tr><th>용어</th><th>정의</th></tr><tr><td>깃발(Flagship)</td><td>처음 관통하는 E2E 슬라이스</td></tr><tr><td>앵커(Anchor)</td><td>슬라이스에서 상태를 추적하는 단일 객체</td></tr><tr><td>S급</td><td>깃발 KPI 산식 또는 핵심결정 inputs_needed에 닿는 요소 — 서명의 필요조건</td></tr><tr><td>목(Neck)</td><td>Biz 수요와 Tech 공급이 만나는 Merge 단계</td></tr><tr><td>원장(Ledger)</td><td>요소별 합의 기록. 사람 서명으로만 변경</td></tr><tr><td>판정 회차</td><td>Merge ❶ 실행 1회. 수렴 곡선의 1점</td></tr><tr><td>해소 라운드(r)</td><td>LLM 부분 재설계의 병합 승인 1회</td></tr><tr><td>구조 리셋</td><td>원장 아카이브 후 Build 전체 재생성 — 예외 경로</td></tr></table>
-<h2 id="부록-c--산출물-파일-체계-10"><span class="no">부록 C</span> — 산출물 파일 체계</h2>
-<table><tr><th>파일</th><th>생산자</th><th>소비자</th></tr><tr><td>캡처 워크북(13시트)</td><td>Biz FDE·고객</td><td>도구(프로파일러)</td></tr><tr><td>Biz 온톨로지 정의서</td><td>도구</td><td>고객 검토</td></tr><tr><td>Tech 데이터 정의서(시트 B, ★발굴대상 표시)</td><td>도구 → Tech FDE 채움</td><td>❶ 실조인</td></tr><tr><td>Biz-Tech 정합서(0_수렴이력 포함)</td><td>도구</td><td>공동 리뷰·오프라인 서명</td></tr><tr><td>run.json (ledger·rounds·metrics 포함)</td><td>도구</td><td>재현·보고·익스포터</td></tr><tr><td>Foundry 템플릿 / LinkML / dbt / 컨텍스트 팩</td><td>도구</td><td>적재·타 플랫폼·에이전트</td></tr></table>
-<p><em>프롬프트 원문은 본 플레이북에 수록하지 않는다(오픈코어 원칙). 원리는 4.4절의 가드 규칙으로 충분하다.</em></p><div class="foot">Decision-Driven Ontology Engineering (DDOE) · 원본: docs/*.md · 이 HTML은 build_docs.py 빌드 산출물 — 수정은 MD에서</div></div></body></html>
+<table><tr><th>Wave</th><th>서명 전 확인</th><th>서명자</th></tr><tr><td>Aim</td><td>깃발 1개 · rough BQ의 부분집합 · 검증 3문 통과 · "이번 분기 이것만" 문장 합의 · 대기열 기록</td><td>스폰서</td></tr><tr><td>Frame</td><td>앵커 1개 + 생애주기 4~7단계 · who_combo 실명 · inputs_needed ≤6 · KPI 3~7개 산식 보일러플레이트 0건 · 정지조건 1문장</td><td>who_combo 부서</td></tr><tr><td>Merge</td><td>판정은 실조인 기준 · S급 전건 해소 · 원장 상태 최신 · 스파크라인 하강 확인</td><td>Biz+Tech 공동 [B]</td></tr><tr><td>Prove</td><td>품질 리포트 빨간 타일 0(예외는 명기) · 정합성 PASS · CQ 통과(부분·불가의 missing 처리 계획 있음) · 정지조건 실데이터 충족 · 보고 문장 작성</td><td>스폰서 + write-back [B]</td></tr></table>
+<h2 id="부록-b--워크숍-질문-스크립트-9"><span class="no">부록 B</span> — 워크숍 질문 스크립트</h2>
+<p><strong>Aim 후보 검증 3문</strong></p>
+<ol><li>"이 흐름에서 매주 반복해서 내리는 결정이 뭡니까? 누가 내립니까?"</li><li>"그 결정에 쓰는 숫자는 지금 어느 시스템에서 봅니까?" (즉답 없으면 부적격)</li><li>"이 깃발이 풀리면, 처음 물으신 '{rough BQ 원문}'의 몇 %가 풀립니까?"</li></ol>
+<p><strong>Frame KPI 생사 질문</strong></p>
+<ul><li>"이 수치가 나쁘게 나오면 누가 무엇을 다르게 합니까?" → 없으면 제외.</li><li>"분자와 분모를 지금 이 자리에서 정의해 주시겠습니까?" → 화이트보드 + 사진.</li></ul>
+<p><strong>Merge 해소 유도 질문</strong></p>
+<ul><li>Gap: "이 속성이 없으면 {핵심결정}을 지금처럼 감으로 하셔야 합니다. 보강합니까, 유도로 대체합니까, 없이 갑니까?"</li><li>Surplus: "이 데이터가 이미 있는데 아무 결정에도 안 쓰입니다. 새 결정을 만들 가치가 있습니까?"</li></ul>
+<p><strong>Prove CQ 수혈 질문</strong></p>
+<ul><li>"내일 아침 이 시스템에 딱 하나만 물을 수 있다면 뭘 묻겠습니까?" → 그 문장이 CQ다.</li></ul>
+<h2 id="부록-c--용어집-10"><span class="no">부록 C</span> — 용어집</h2>
+<table><tr><th>용어</th><th>정의</th></tr><tr><td>깃발(Flagship)</td><td>처음 관통하는 E2E 슬라이스</td></tr><tr><td>앵커(Anchor)</td><td>슬라이스에서 상태를 추적하는 단일 객체</td></tr><tr><td>S급</td><td>깃발 KPI 산식 또는 핵심결정 inputs_needed에 닿는 요소 — 서명의 필요조건</td></tr><tr><td>목(Neck)</td><td>Biz 수요와 Tech 공급이 만나는 Merge 단계</td></tr><tr><td>원장(Ledger)</td><td>요소별 합의 기록 (요소명 키). 사람 서명으로만 변경</td></tr><tr><td>판정 회차</td><td>Merge ❶ 실행 1회. 수렴 곡선의 1점</td></tr><tr><td>해소 라운드(r)</td><td>LLM 부분 재설계의 병합 승인 1회</td></tr><tr><td>병합 가드</td><td>패치에서 제외 부활·범위 밖 수정·개명을 기계 차단하는 장치</td></tr><tr><td>구조 리셋</td><td>원장 아카이브 후 Build 전체 재생성 — 예외 경로</td></tr><tr><td>CQ (역량 질문)</td><td>온톨로지가 답할 수 있어야 하는 질문. 심문 판정: answered / partial / impossible</td></tr><tr><td>컨텍스트 팩</td><td>에이전트용 온톨로지 번들. "존재하지 않는 것"(제외 합의) 포함</td></tr><tr><td>provenance (origin)</td><td>요소 출처: client_adopted / standard_generated / hypothesis·inferred</td></tr></table>
+<h2 id="부록-d--산출물-파일-체계-11"><span class="no">부록 D</span> — 산출물 파일 체계</h2>
+<p>파일명 규칙: <strong><code>산출물명_깃발코드_Wave명.확장자</code></strong> — 같은 정의서를 어느 단계에서 받았는지 파일명으로 구분된다.</p>
+<table><tr><th>파일</th><th>생산자</th><th>소비자</th><th>갱신 주기</th></tr><tr><td>캡처 워크북(13시트)</td><td>Biz FDE·고객</td><td>도구(프로파일러)</td><td>Wave 0~1</td></tr><tr><td>Biz_온톨로지_정의서_*_{Wave}</td><td>도구</td><td>고객 검토·회람</td><td>각 Wave 게이트</td></tr><tr><td>Tech_데이터_정의서_*_{Wave} (시트 B, ★발굴대상 표시)</td><td>도구 → Tech FDE 채움</td><td>❶ 실조인</td><td>Merge 회차마다</td></tr><tr><td>Biz-Tech_정합서_*_{Wave} (0_수렴이력 포함)</td><td>도구</td><td>공동 리뷰·오프라인 서명·업로드 재진입</td><td>Merge 회차마다</td></tr><tr><td>run.json (원장·라운드·metrics 포함)</td><td>도구</td><td>재현·보고·익스포터</td><td>상시 (자동 저장)</td></tr><tr><td>Foundry 템플릿 / LinkML / dbt / 컨텍스트 팩 / 맵 SVG</td><td>도구</td><td>적재·타 플랫폼·에이전트·보고서</td><td>Prove</td></tr></table>
+<p><em>프롬프트 원문(prompts/)은 본 플레이북에 수록하지 않는다(오픈코어 원칙). 원리는 4.4절 가드 규칙과 5.2절 심문 규칙으로 충분하다.</em></p><div class="foot">Decision-Driven Ontology Engineering (DDOE) · 원본: docs/*.md · 이 HTML은 build_docs.py 빌드 산출물 — 수정은 MD에서</div></div></body></html>
