@@ -289,7 +289,7 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
 </div>
 <div class="out" id="pickedout"></div>
 <div class="next" id="aimnext" style="display:none">
-  <div class="ngrp"><div class="ngl">산출물 내려받기 (선택)</div><div class="ngb"><button class="nbtn down" onclick="serverFill('capture')">⬇ Biz 온톨로지 정의서 · Aim</button></div></div>
+  <div class="ngrp"><div class="ngl">산출물 내려받기 (선택)</div><div class="ngb"><button class="nbtn down" onclick="serverFill('capture','Aim')">⬇ Biz 온톨로지 정의서 · Aim</button></div></div>
   <span class="hint" id="picked" style="align-self:center"></span>
   <button class="nbtn go" id="toFrame" onclick="go(1)" disabled>선택한 깃발로 Frame ▶</button></div>
 </section>
@@ -307,7 +307,7 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
 <div class="statline" id="s1"></div>
 <div class="out" id="frameout"></div>
 <div class="next" id="framenext" style="display:none">
-  <div class="ngrp"><div class="ngl">산출물 내려받기 (선택)</div><div class="ngb"><button class="nbtn down" onclick="serverFill('capture')">⬇ Biz 온톨로지 정의서 · Frame</button><button class="nbtn down" onclick="serverFill('tech')">⬇ Tech 데이터 정의서 · Frame</button></div></div>
+  <div class="ngrp"><div class="ngl">산출물 내려받기 (선택)</div><div class="ngb"><button class="nbtn down" onclick="serverFill('capture','Frame')">⬇ Biz 온톨로지 정의서 · Frame</button><button class="nbtn down" onclick="serverFill('tech','Frame')">⬇ Tech 데이터 정의서 · Frame</button></div></div>
   <div class="ndiv"></div>
   <div class="ngrp"><div class="ngl">검증본 올리기 (선택)</div><div class="ngb"><label class="nbtn up" style="cursor:pointer">⬆ 채운 시트 반영<input type="file" accept=".xlsx,.xls" onchange="loadFrameSheet(event)" style="display:none"></label></div></div>
   <button class="nbtn go" onclick="go(2)">Build ▶</button></div>
@@ -333,7 +333,7 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
 <div class="statline" id="s2"></div>
 <div class="out" id="buildout"></div>
 <div class="next" id="buildnext" style="display:none">
-  <div class="ngrp"><div class="ngl">산출물 내려받기 (선택)</div><div class="ngb"><button class="nbtn down" onclick="serverFill('capture')">⬇ Biz 온톨로지 정의서 · Build</button><button class="nbtn down" onclick="serverFill('tech')">⬇ Tech 데이터 정의서 · Build</button></div></div>
+  <div class="ngrp"><div class="ngl">산출물 내려받기 (선택)</div><div class="ngb"><button class="nbtn down" onclick="serverFill('capture','Build')">⬇ Biz 온톨로지 정의서 · Build</button><button class="nbtn down" onclick="serverFill('tech','Build')">⬇ Tech 데이터 정의서 · Build</button></div></div>
   <div class="ndiv"></div>
   <div class="ngrp"><div class="ngl">검증본 올리기 (선택)</div><div class="ngb"><label class="nbtn up" style="cursor:pointer">⬆ 채운 Core 반영<input type="file" accept=".xlsx,.xls" onchange="loadCoreSheet(event)" style="display:none"></label></div></div>
   <button class="nbtn go" onclick="go(3)">Merge ▶</button></div>
@@ -365,7 +365,7 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
 <div class="out" id="reviewout"></div>
 <div class="out" id="rebuildout"></div>
 <div class="next" id="mergenext" style="display:none">
-  <div class="ngrp"><div class="ngl">산출물 내려받기 (선택)</div><div class="ngb"><button class="nbtn down" onclick="serverFill('merge')">⬇ Biz-Tech 정합서 · Merge</button></div></div>
+  <div class="ngrp"><div class="ngl">산출물 내려받기 (선택)</div><div class="ngb"><button class="nbtn down" onclick="serverFill('merge','Merge')">⬇ Biz-Tech 정합서 · Merge</button></div></div>
   <button class="nbtn go" onclick="go(4)">Prove ▶</button></div>
 </section>
 
@@ -390,7 +390,7 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
   <div class="ndiv"></div>
   <div class="ngrp"><div class="ngl">플랫폼 중립 익스포트 — 같은 온톨로지, 다른 소비처</div><div class="ngb"><button class="nbtn down" onclick="serverFill('linkml')">⬇ LinkML 스키마(.yaml)</button><button class="nbtn down" onclick="serverFill('dbt')">⬇ dbt semantic layer(.yml)</button><button class="nbtn down" onclick="serverFill('context')">⬇ LLM 컨텍스트 팩(.md)</button></div></div>
   <div class="ndiv"></div>
-  <div class="ngrp"><div class="ngl">워크북 · 부가 (선택)</div><div class="ngb"><button class="nbtn down" onclick="serverFill('capture')">⬇ Biz 온톨로지 정의서 · Prove</button><button class="nbtn down" onclick="serverFill('merge')">⬇ Biz-Tech 정합서 · Prove</button><button class="nbtn down" onclick="downloadPrepFilled()">⬇ prep 시트(.xlsx)</button><button class="nbtn down" onclick="serverFill('tech')">⬇ Tech 데이터 정의서 · Prove</button></div></div>
+  <div class="ngrp"><div class="ngl">워크북 · 부가 (선택)</div><div class="ngb"><button class="nbtn down" onclick="serverFill('capture','Prove')">⬇ Biz 온톨로지 정의서 · Prove</button><button class="nbtn down" onclick="serverFill('merge','Prove')">⬇ Biz-Tech 정합서 · Prove</button><button class="nbtn down" onclick="downloadPrepFilled()">⬇ prep 시트(.xlsx)</button><button class="nbtn down" onclick="serverFill('tech','Prove')">⬇ Tech 데이터 정의서 · Prove</button></div></div>
   <button class="nbtn go" onclick="go(5)">Scale ▶</button></div>
 </section>
 
@@ -1474,7 +1474,7 @@ function renderReview(rows){
  const items=rows.filter(r=>r.type!=='Match');
  const roundTrip='<div class="card" style="margin:10px 0;padding:10px 14px"><div class="lbl">엑셀로 합의하는 경우 — 정합서 왕복</div>'
   +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">'
-  +'<button class="nbtn down" onclick="serverFill(\'merge\')">⬇ 정합서 내려받기</button>'
+  +'<button class="nbtn down" onclick="serverFill(\'merge\',\'Merge\')">⬇ 정합서 내려받기</button>'
   +'<span class="hint">→ 5_공동리뷰(해소안·서명) · 3_파생기회(채택?) 기입 →</span>'
   +'<label class="nbtn up" style="cursor:pointer">⬆ 합의된 정합서 반영<input type="file" accept=".xlsx,.xls" onchange="loadMergeSheet(event)" style="display:none"></label>'
   +'<span class="hint" id="mgsin"></span></div></div>';
@@ -1582,7 +1582,7 @@ function renderRebuild(){
   +'<div class="card" style="padding:12px;margin:0"><div class="lbl">🔧 Tech 발굴 (데이터 보강) · '+tech.length+'건</div>'
    +(tech.length
     ?'<div class="hint" style="margin:5px 0">'+tech.map(r=>esc(r.el)).join(' · ')+'</div>'
-     +'<button class="nbtn down" onclick="serverFill(\'tech\')">⬇ Tech 데이터 정의서 — 발굴 대상 표시됨</button>'
+     +'<button class="nbtn down" onclick="serverFill(\'tech\',\'Merge\')">⬇ Tech 데이터 정의서 — 발굴 대상 표시됨</button>'
      +'<div class="hint" style="margin-top:4px">Tech FDE가 채우면 ❶-A로 재조인 → Match 되면 자동 완료</div>'
     :'<div class="hint" style="margin:5px 0">해당 항목 없음</div>')+'</div>'
   +'<div class="card" style="padding:12px;margin:0"><div class="lbl">💡 Frame 파생 (빅 루프) · '+fr.length+'건</div>'
@@ -1893,7 +1893,7 @@ function buildRunJSON(){
    kpi_causal:(rc.length?rc:ST._kpiCausal)||null, optional_docs:ST._opt||null
  };
 }
-async function serverFill(which){
+async function serverFill(which,wv){ // wv: 내려받은 Wave 이름 — 파일명 접미사로 구분
  const needCore=()=>!!(ST.core&&(ST.core.objects||[]).length);
  const need={capture:()=>!!ST.flagship, tech:()=>!!ST.frame, merge:()=>!!(ST._rows||ST.gap), foundry:needCore,
    linkml:needCore, dbt:needCore, context:needCore};
@@ -1908,7 +1908,7 @@ async function serverFill(which){
   const fn={capture:'Biz_온톨로지_정의서',tech:'Tech_데이터_정의서',merge:'Biz-Tech_정합서',foundry:'Foundry',biz:'Biz_prep',
     linkml:'LinkML_스키마',dbt:'dbt_semantic',context:'LLM_컨텍스트팩'}[which]||which;
   const ext={linkml:'.yaml',dbt:'.yml',context:'.md'}[which]||'.xlsx';
-  a.href=url;a.download=fn+'_'+((ST.flagship&&ST.flagship.code)||'slice')+ext;
+  a.href=url;a.download=fn+'_'+((ST.flagship&&ST.flagship.code)||'slice')+(wv?'_'+wv:'')+ext;
   document.body.appendChild(a);a.click();setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(url);},100);
  }catch(err){alert('서버 채움 오류: '+(err.message||err));}
 }
@@ -2146,7 +2146,7 @@ function primeScale(){const c=ST.core||{};
   '<div class="summ"><div class="sc"><div class="scl">완성된 슬라이스</div><div class="scv">'+esc(ST.flagship.code)+' · '+esc(ST.flagship.name)+'</div></div>'
   +'<div class="sc"><div class="scl">온톨로지 규모</div><div class="scv">객체 '+(c.objects||[]).length+' · 속성 '+(c.properties||[]).length+' · 링크 '+(c.links||[]).length+' · 액션 '+(c.actions||[]).length+'</div></div></div>'
   +'<div class="note" style="margin-top:14px;font-size:12.8px;color:var(--ink2);background:var(--alt);border-radius:9px;padding:12px 14px">이 슬라이스가 끝까지 돌았습니다(Aim→Prove). 다음은 <b>같은 공정을 다음 E2E 슬라이스로 반복</b>하고, 운영 로그로 객체 가중치·Link를 확증합니다. Agent·템플릿은 그대로 재사용 — Aim에서 새 BQ만 넣으면 됩니다. 정지조건(Top BQ N개) 도달 시 도메인을 닫습니다.</div>'
-  +'<div class="next"><div class="ngrp"><div class="ngl">최종 산출물</div><div class="ngb"><button class="nbtn" onclick="downloadFoundry()">⬇ Foundry</button></div></div><div class="ndiv"></div><div class="ngrp"><div class="ngl">워크북 · 부가 (선택)</div><div class="ngb"><button class="nbtn down" onclick="downloadPrepFilled()">⬇ prep 채움본</button><button class="nbtn down" onclick="serverFill(\'tech\')">⬇ Tech 데이터 정의서</button><button class="nbtn down" onclick="serverFill(\'merge\')">⬇ Biz-Tech 정합서</button><button class="nbtn down" onclick="serverFill(\'capture\')">⬇ Biz 온톨로지 정의서</button></div></div><button class="nbtn go" onclick="window.scrollTo({top:0,behavior:\'smooth\'});go(0)">새 슬라이스 ▶ (Aim)</button></div>';
+  +'<div class="next"><div class="ngrp"><div class="ngl">최종 산출물</div><div class="ngb"><button class="nbtn" onclick="downloadFoundry()">⬇ Foundry</button></div></div><div class="ndiv"></div><div class="ngrp"><div class="ngl">워크북 · 부가 (선택)</div><div class="ngb"><button class="nbtn down" onclick="downloadPrepFilled()">⬇ prep 채움본</button><button class="nbtn down" onclick="serverFill(\'tech\',\'Scale\')">⬇ Tech 데이터 정의서</button><button class="nbtn down" onclick="serverFill(\'merge\',\'Scale\')">⬇ Biz-Tech 정합서</button><button class="nbtn down" onclick="serverFill(\'capture\',\'Scale\')">⬇ Biz 온톨로지 정의서</button></div></div><button class="nbtn go" onclick="window.scrollTo({top:0,behavior:\'smooth\'});go(0)">새 슬라이스 ▶ (Aim)</button></div>';
 }
 /* ===== projects: server (Upstash) persistence ===== */
 let PROJECTS={}, curPid=null, APP_PASS='';
