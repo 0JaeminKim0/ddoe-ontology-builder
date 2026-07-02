@@ -171,6 +171,17 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
 .usagebar .ur b{color:#F0EBE9;font-weight:600}
 .usagebar .uf{display:flex;justify-content:space-between;align-items:center;margin-top:7px;padding-top:7px;border-top:1px dashed #2C2427;color:#8A8184;font-size:10px}
 .usagebar .uf .rs{color:#B9ABA7;cursor:pointer;text-decoration:underline dotted}
+/* quality report (Prove) */
+.qgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
+@media(max-width:760px){.qgrid{grid-template-columns:1fr 1fr}}
+.qtile{border:1px solid var(--line);border-radius:11px;padding:11px 13px;cursor:pointer;background:#fff;transition:.12s}
+.qtile:hover{border-color:var(--ink)}
+.qtile .ql{font-size:11px;color:var(--faint)}
+.qtile .qv{font-size:20px;font-weight:800;margin-top:2px;letter-spacing:-.01em}
+.qtile.qok .qv{color:#1B7F4D}.qtile.qwarn .qv{color:#B96A00}.qtile.qbad .qv{color:#B3261E}
+.qsub{font-size:10.5px;color:var(--faint);margin-top:2px}
+.qdetail{display:none;margin:9px 0 2px;padding:10px 14px;background:var(--alt);border-radius:9px;font-size:12px;color:var(--ink2);line-height:1.75}
+.qdetail.show{display:block}
 /* ontology map (Prove) */
 .maphead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
 .maplg{font-size:11px;color:#6E5D66;display:inline-flex;align-items:center;gap:7px}
@@ -385,6 +396,17 @@ select.sel{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line)
   <span style="flex:1"></span>
   <button class="nbtn down" onclick="downloadMapSVG()">⬇ SVG</button><button class="nbtn" onclick="resetMapLayout()">↺ 자동 배치</button></div>
  <div class="mapwrap" id="mapwrap"><svg id="ontosvg" width="100%" height="100%"></svg><div class="maptip" id="maptip"></div></div>
+</div>
+<div class="out" id="qualout"></div>
+<div class="out" id="cqout">
+ <div class="rh">③ 행동 검증 — CQ 심문</div>
+ <div class="hint" style="margin-bottom:8px">컨텍스트 팩만 물려받은 에이전트에게 질문을 던집니다. <b>답변 불가 = 온톨로지의 구멍.</b> 깃발 BQ·핵심결정 입력·KPI에서 자동 생성 — 한 줄에 하나, 수정·추가 가능.</div>
+ <textarea id="cqlist" spellcheck="false" style="width:100%;min-height:120px;border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-family:var(--sans);font-size:12.5px;line-height:1.7;resize:vertical;box-sizing:border-box"></textarea>
+ <div style="display:flex;gap:9px;margin-top:9px;align-items:center;flex-wrap:wrap">
+  <button class="nbtn" id="runCQBtn" onclick="runCQ()">🕵 에이전트 심문 실행</button>
+  <button class="nbtn down" onclick="document.getElementById('cqlist').value=buildCQList().join('\n')">↺ CQ 재생성</button>
+  <span class="hint" id="cqstat"></span></div>
+ <div id="cqres" style="margin-top:10px"></div>
 </div>
 <div class="out" id="proveout"></div>
 <div class="next" id="provenext" style="display:none">
@@ -1368,6 +1390,7 @@ function runProve(){if(!ST.core){stat('s3','Build 먼저 실행',1);return;}
   +'<div class="rh">Actions</div><table class="t"><tr><th>action_id</th><th>kind</th><th>target</th></tr>'+aT+'</table>';
  document.getElementById('proveout').classList.add('show');document.getElementById('provenext').style.display='flex';markDone(4);
  try{renderOntoMap();}catch(e){}
+ try{renderQuality();openCQ();}catch(e){}
 }
 
 /* ===== 온톨로지 맵 — 카드형 SVG, 읽기 전용 뷰 (편집은 원장 경유 원칙) ===== */
@@ -1516,6 +1539,124 @@ function downloadMapSVG(){
  a.download='ontology_map_'+((ST.flagship&&ST.flagship.code)||'slice')+'.svg';
  document.body.appendChild(a);a.click();setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(a.href);},100);
 }
+
+/* ===== 품질 리포트 — ①구조 + ②계보 (전부 결정론 계산, LLM 불사용) ===== */
+function computeQuality(core,frame,flagship,rows){
+ const objs=core.objects||[],props=core.properties||[],links=core.links||[],acts=core.actions||[];
+ const names=new Set(objs.map(o=>o.name));
+ const refViol=[];
+ props.forEach(p=>{if(!names.has(p.of_object))refViol.push('속성 '+p.name+' → 미존재 객체 "'+p.of_object+'"');});
+ links.forEach(l=>{if(!names.has(l.from)||!names.has(l.to))refViol.push('링크 '+l.name+': '+l.from+' → '+l.to);});
+ const orphans=objs.filter(o=>!links.some(l=>l.from===o.name||l.to===o.name)).map(o=>o.name);
+ // 결정 도달: KPI 산식·핵심결정 입력·고객 채택으로 존재 이유를 대는가
+ const cd=(frame&&frame.core_decision)||{};
+ const inputs=(cd.inputs_needed||[]).map(nrm).filter(Boolean);
+ const kpiText=nrm((((flagship&&flagship.kpis)||[]).map(k=>(k.name||'')+' '+(k.formula||'')).join(' ')));
+ const untraced=[];
+ props.forEach(p=>{const n=nrm(p.name);
+  const t=p.origin==='kpi_formula'||p.origin==='decision_inputs'||p.origin==='client_adopted'
+   ||inputs.some(i=>i.includes(n)||n.includes(i))||(n&&kpiText.includes(n));
+  if(!t)untraced.push(p.of_object+'.'+p.name);});
+ const unbacked=props.filter(p=>!(p.std_table&&p.std_column)).map(p=>p.of_object+'.'+p.name);
+ // 가설 잔존: 가설류 origin + 백킹 없음 + 원장 해소 없음
+ const hypo=props.filter(p=>{if(!/hypo|inferred/.test(p.origin||''))return false;if(p.std_table)return false;
+  const L=(typeof ledgerGet==='function')?(ledgerGet(p.of_object+'.'+p.name)||ledgerGet(p.name)):null;
+  return !(L&&L.resolution);}).map(p=>p.of_object+'.'+p.name);
+ const review=props.filter(p=>p.needs_review).map(p=>p.of_object+'.'+p.name)
+  .concat(links.filter(l=>l.needs_review).map(l=>'링크 '+l.name));
+ let ledgerPct=null,ledgerOpen=[];
+ if(rows&&rows.length){const nm2=rows.filter(r=>r.type!=='Match');
+  const done=nm2.filter(r=>laneOf(r)==='done');
+  ledgerPct=nm2.length?Math.round(done.length/nm2.length*100):100;
+  ledgerOpen=nm2.filter(r=>laneOf(r)!=='done').map(r=>r.el);}
+ const an=nrm((frame&&frame.anchor_object)||'');
+ const anchor=objs.find(o=>an&&(an.includes(nrm(o.name))||nrm(o.name).includes(an)))||null;
+ const trans=(anchor&&anchor.lifecycle)?Math.max(0,anchor.lifecycle.length-1):0;
+ const anchorActs=anchor?acts.filter(a=>a.on_object===anchor.name).length:0;
+ const P=(bad,tot)=>tot?Math.round((tot-bad)/tot*100):100;
+ return{ref:{viol:refViol},orphan:{list:orphans},
+  traced:{pct:P(untraced.length,props.length),list:untraced},
+  backed:{pct:P(unbacked.length,props.length),list:unbacked},
+  hypo:{list:hypo},review:{list:review},
+  ledger:{pct:ledgerPct,list:ledgerOpen},
+  anchor:{name:anchor?anchor.name:null,trans:trans,acts:anchorActs},nProps:props.length};
+}
+function toggleQD(k){const d=document.getElementById('qd-'+k);if(d)d.classList.toggle('show');}
+function renderQuality(){
+ const el=document.getElementById('qualout');if(!el||!ST.core)return;
+ const Q=computeQuality(ST.core,ST.frame,ST.flagship,ST._rows);ST._quality=Q;
+ const pc=p=>p>=90?'qok':p>=70?'qwarn':'qbad';
+ const nc=n=>n===0?'qok':n<=2?'qwarn':'qbad';
+ const T=(key,label,val,cls,sub)=>'<div class="qtile '+cls+'" onclick="toggleQD(\''+key+'\')"><div class="ql">'+label+'</div><div class="qv">'+val+'</div>'+(sub?'<div class="qsub">'+sub+'</div>':'')+'</div>';
+ const D=(key,title,list)=>'<div class="qdetail" id="qd-'+key+'">'+(list.length?('<b>'+title+'</b><br>'+list.map(esc).join(' · ')):title+' — 해당 없음 ✓')+'</div>';
+ el.innerHTML='<div class="rh">품질 리포트 — ①구조 · ②계보 <span class="hint" style="font-weight:400">(타일 클릭 = 해당 요소 목록 · ③은 아래 CQ 심문)</span></div>'
+  +'<div class="qgrid">'
+  +T('ref','① 참조 무결성',Q.ref.viol.length?Q.ref.viol.length+'건 위반':'PASS',nc(Q.ref.viol.length))
+  +T('orphan','① 고아 객체',Q.orphan.list.length+'개',nc(Q.orphan.list.length),'링크 0개')
+  +T('traced','② 결정 도달률',Q.traced.pct+'%',pc(Q.traced.pct),'속성 '+Q.nProps+'개 중')
+  +T('backed','② 백킹률',Q.backed.pct+'%',pc(Q.backed.pct),'SAP 테이블·컬럼 확정')
+  +T('hypo','② 가설 잔존',Q.hypo.list.length+'건',nc(Q.hypo.list.length),'판정·합의 미경유')
+  +T('review','② 검증전 ⚑',Q.review.list.length+'건',nc(Q.review.list.length))
+  +T('ledger','② 원장 완결률',Q.ledger.pct===null?'판정 미실행':Q.ledger.pct+'%',Q.ledger.pct===null?'qwarn':pc(Q.ledger.pct),'Merge ❶ 기준')
+  +T('anchor','① 앵커 커버리지',Q.anchor.name?(Q.anchor.acts+'/'+Q.anchor.trans):'앵커 미매칭',Q.anchor.name?(Q.anchor.acts>0?(Q.anchor.acts>=Q.anchor.trans?'qok':'qwarn'):'qbad'):'qbad','액션/상태전이')
+  +'</div>'
+  +D('ref','참조 위반',Q.ref.viol)+D('orphan','고아 객체',Q.orphan.list)
+  +D('traced','결정에 닿지 않는 속성 (카탈로그화 후보 — 존재 이유를 물을 것)',Q.traced.list)
+  +D('backed','백킹 미확정 속성 (맵의 빨간 ○)',Q.backed.list)
+  +D('hypo','가설 잔존 (Merge 판정대에 올릴 것)',Q.hypo.list)+D('review','검증전 요소',Q.review.list)
+  +D('ledger','원장 미해소',Q.ledger.list)
+  +D('anchor','앵커 '+(Q.anchor.name||'?')+' — 상태전이 '+Q.anchor.trans+'개 대비 액션 '+Q.anchor.acts+'개'+(Q.anchor.acts<Q.anchor.trans?' (상태를 바꿀 수단이 없는 전이 존재)':''),[]);
+ el.classList.add('show');
+}
+
+/* ===== ③ CQ 심문 — 컨텍스트 팩만 아는 에이전트가 답할 수 있는가 ===== */
+function buildCQList(){
+ const qs=[];const bq=(ST.frame&&ST.frame.flagship_bq)||(ST.flagship&&ST.flagship.bq)||ST.bq||'';
+ if(bq)qs.push(bq);
+ const cd=(ST.frame&&ST.frame.core_decision)||{};
+ (cd.inputs_needed||[]).forEach(i=>qs.push("'"+i+"' 값은 어느 객체·속성에서 얻는가? 원천(테이블·컬럼)까지 답하라."));
+ ((ST.flagship&&ST.flagship.kpis)||[]).slice(0,3).forEach(k=>qs.push("KPI '"+k.name+"' 계산에 필요한 속성이 전부 있는가? 나열하라."));
+ return qs.slice(0,10);
+}
+function openCQ(){const ta=document.getElementById('cqlist');
+ if(ta&&!ta.value.trim())ta.value=buildCQList().join('\n');
+ document.getElementById('cqout').classList.add('show');
+ if(ST._cqResults&&ST._cqResults.results){renderCQ(ST._cqResults.results);
+  const st=document.getElementById('cqstat');const pass=ST._cqResults.results.filter(o=>o.verdict==='answered').length;
+  st.textContent='이전 심문('+(ST._cqResults.at||'').slice(0,10)+') — 통과 '+pass+'/'+ST._cqResults.results.length;}}
+async function runCQ(){
+ const ta=document.getElementById('cqlist');
+ const qs=ta.value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,12);
+ if(!qs.length){alert('CQ를 한 줄에 하나씩 입력하세요');return;}
+ const btn=document.getElementById('runCQBtn'),st=document.getElementById('cqstat');btn.disabled=true;
+ try{
+  st.textContent='컨텍스트 팩 생성 중…';
+  const res=await fetch('/api/fill',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({run:buildRunJSON(),which:'context'})});
+  if(!res.ok)throw new Error('컨텍스트 팩 생성 실패 '+res.status);
+  const pack=await res.text();
+  const SYS='너는 아래 온톨로지 컨텍스트 팩만 아는 에이전트다. 팩에 없는 객체·속성·수치를 지어내는 것은 절대 금지.\n'
+   +'질문에 팩의 요소만으로 답할 수 있으면 verdict "answered", 필요한 요소가 없거나 정의가 모호해 답할 수 없으면 "impossible".\n'
+   +'JSON만 출력: {"verdict":"answered|impossible","answer":"근거 요소(객체.속성)를 명시한 1~2문장","missing":"impossible일 때 부족한 속성·정의, 아니면 빈문자열"}'
+   +'\n\n=== 컨텍스트 팩 ===\n'+pack;
+  const out=[];
+  for(let i=0;i<qs.length;i++){st.textContent='심문 중… '+(i+1)+'/'+qs.length;
+   let r;try{r=await callClaude(SYS,'CQ: '+qs[i],700);}catch(e){r={verdict:'error',answer:''+(e.message||e),missing:''};}
+   out.push({q:qs[i],verdict:(r&&r.verdict)||'error',answer:(r&&r.answer)||'',missing:(r&&r.missing)||''});
+   renderCQ(out);}
+  ST._cqResults={at:new Date().toISOString(),results:out};
+  const pass=out.filter(o=>o.verdict==='answered').length;
+  st.textContent='완료 — 통과 '+pass+'/'+out.length+(pass<out.length?' · 답변 불가 항목이 온톨로지의 구멍이다 (Merge 판정대로)':' · 전 CQ 관통 ✓');
+ }catch(e){st.textContent='실패: '+(e.message||e);}
+ finally{btn.disabled=false;}
+}
+function renderCQ(out){
+ document.getElementById('cqres').innerHTML=
+  '<table class="t"><tr><th style="width:42%">CQ</th><th style="width:90px">판정</th><th>답변 / 부족한 것</th></tr>'
+  +out.map(o=>'<tr><td>'+esc(o.q)+'</td><td>'
+   +(o.verdict==='answered'?'<span class="ok">답변됨</span>':o.verdict==='impossible'?'<span class="flag">답변 불가</span>':'<span class="flag">오류</span>')
+   +'</td><td class="hint">'+esc(o.verdict==='impossible'?(o.missing||o.answer):o.answer)+'</td></tr>').join('')+'</table>';
+}
 function buildRunJSON(){
  // meta.bq: rough BQ가 ID·단문이면 깃발 BQ 원문으로 보정 (05_BQ에 "CQ01" 같은 리터럴이 박히는 것 방지)
  const flBq=(ST.flagship&&ST.flagship.bq)||'';
@@ -1526,7 +1667,8 @@ function buildRunJSON(){
    aim:ST._aim||null, flagship:ST.flagship||null, frame:ST.frame||null, core:ST.core||null,
    merge:{rows:ST._rows||((ST.gap&&ST.gap.gap)?ST.gap.gap.map(g=>({el:g.element,type:g.type,basis:g.basis,usability:g.usability_est,derive_suggest:g.derive_suggest})):null),
      resolutions:(typeof resolMap==='function'?resolMap():null)},
-   ledger:ST._ledger||null, rebuild_rounds:ST._rounds||null, metrics:ST._history||null, tech_sheetB:ST._techB||null,
+   ledger:ST._ledger||null, rebuild_rounds:ST._rounds||null, metrics:ST._history||null,
+   quality:ST._quality||null, cq:ST._cqResults||null, tech_sheetB:ST._techB||null,
    kpi_causal:(rc.length?rc:ST._kpiCausal)||null, optional_docs:ST._opt||null
  };
 }
