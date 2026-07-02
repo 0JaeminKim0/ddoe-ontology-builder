@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+# build.py — prompts/*.md 를 읽어 src/index.template.html 의 플레이스홀더에 주입 → public/index.html 생성
+#
+# 사용법:  python build.py
+# 프롬프트를 수정하려면 prompts/*.md 만 고치고 이 스크립트를 다시 실행하면 됩니다.
+
+import os, re, sys
+
+# Windows 콘솔(cp949)에서도 ✓/⚠ 등 유니코드 출력이 깨지지 않도록
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROMPTS = os.path.join(HERE, "prompts")
+TEMPLATE = os.path.join(HERE, "src", "index.template.html")
+OUT = os.path.join(HERE, "public", "index.html")
+
+# 플레이스홀더 이름 ↔ .md 파일 매핑
+MAP = {
+    "AIM_SYS": "aim.md",
+    "IMPORT_SYS": "import.md",
+    "FRAME_SYS": "frame.md",
+    "BUILD_SYS": "build.md",
+    "MERGE_SYS": "merge.md",
+    "MAP_SYS": "map.md",
+    "REBUILD_SYS": "rebuild.md",
+}
+
+def load_prompt(fname):
+    path = os.path.join(PROMPTS, fname)
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    # 상단의 <!-- 주석 --> 안내줄 제거 (실제 프롬프트만 남김)
+    lines = [ln for ln in text.splitlines() if not ln.strip().startswith("<!--")]
+    body = "\n".join(lines).strip()
+    return body
+
+def compose(fname):
+    # 공통 헤더(_common.md) + 단계 특화(fname) 를 합쳐 최종 SYS 프롬프트로
+    common = load_prompt("_common.md")
+    stage = load_prompt(fname)
+    body = common + "\n\n" + stage
+    problems = []
+    if "`" in body:
+        problems.append("백틱(`) 포함 — JS 문자열이 깨집니다")
+    if "${" in body:
+        problems.append("${ 포함 — JS 템플릿 보간과 충돌합니다")
+    if problems:
+        print(f"  ⚠ {fname}: " + " / ".join(problems))
+    return body, problems
+
+def main():
+    if not os.path.exists(TEMPLATE):
+        print("✗ 템플릿 없음:", TEMPLATE); sys.exit(1)
+    html = open(TEMPLATE, encoding="utf-8").read()
+
+    any_problem = False
+    for var, fname in MAP.items():
+        if not os.path.exists(os.path.join(PROMPTS, fname)):
+            print(f"✗ 프롬프트 파일 없음: prompts/{fname}"); sys.exit(1)
+        body, problems = compose(fname)
+        any_problem = any_problem or bool(problems)
+        placeholder = "{{" + var + "}}"
+        if placeholder not in html:
+            print(f"✗ 템플릿에 플레이스홀더 없음: {placeholder}"); sys.exit(1)
+        html = html.replace(placeholder, body)
+        print(f"  ✓ {var}  ← _common.md + prompts/{fname}  ({len(body)}자)")
+
+    # 남은 플레이스홀더 검사
+    leftover = re.findall(r"\{\{\w+_SYS\}\}", html)
+    if leftover:
+        print("✗ 치환 안 된 플레이스홀더:", leftover); sys.exit(1)
+
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    open(OUT, "w", encoding="utf-8").write(html)
+    print(f"\n{'⚠ 경고 있음 — 위 확인' if any_problem else '✓'} 생성: public/index.html ({len(html)//1024}자)")
+    print("  → public/ 이 Vercel 정적 출력 디렉터리입니다. 이후 `vercel --prod` 하세요.")
+
+if __name__ == "__main__":
+    main()

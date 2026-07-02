@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Decision-First Ontology · Methodology</title>
+<style>
+  :root{
+    --ink:#12201F; --ink-2:#465856; --faint:#7E8E8C;
+    --paper:#F4F6F5; --alt:#ECEFEE; --card:#FFFFFF;
+    --line:#D6DEDC; --line-soft:#E5EAE9;
+    --biz:#5A4FCF; --biz-soft:#ECEAFB; --biz-deep:#2C2680;
+    --tech:#0E8C73; --tech-soft:#DCF1EC; --tech-deep:#0A4C3F;
+    --pivot:#C2761A; --pivot-soft:#FAEBD5; --pivot-deep:#7C4807;
+    --hero:#0E1A19;
+    --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+    --sans:'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:var(--sans);background:var(--paper);color:var(--ink);line-height:1.62;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 26px}
+  ::selection{background:var(--pivot-soft)}
+  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;display:inline-flex;align-items:center;gap:10px}
+  .eyebrow::before{content:"";width:24px;height:2px;background:currentColor;display:inline-block}
+
+  /* hero */
+  .hero{background:var(--hero);color:#E7F0EE;position:relative;overflow:hidden;padding:92px 0 80px}
+  .hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:42px 42px;mask-image:radial-gradient(130% 100% at 80% 0%,#000 32%,transparent 80%);-webkit-mask-image:radial-gradient(130% 100% at 80% 0%,#000 32%,transparent 80%)}
+  .hero .wrap{position:relative;z-index:2}
+  .hero .eyebrow{color:#E58A4F}
+  .hero h1{font-size:clamp(30px,4.4vw,50px);font-weight:800;line-height:1.1;letter-spacing:-.02em;margin:22px 0 0;max-width:880px}
+  .hero h1 em{font-style:normal;color:#E58A4F}
+  .lede{margin-top:22px;max-width:660px;font-size:16px;color:#A9C2BC;line-height:1.72}
+  .tags{margin-top:28px;display:flex;flex-wrap:wrap;gap:8px}
+  .tags span{font-family:var(--mono);font-size:11px;border:1px solid rgba(255,255,255,.16);color:#BBD2CC;border-radius:3px;padding:6px 11px}
+
+  .section{padding:72px 0;border-bottom:1px solid var(--line-soft)}
+  .section.alt{background:var(--alt)}
+  .shead{max-width:760px;margin-bottom:28px}
+  .scode{font-family:var(--mono);font-size:12px;color:var(--faint);letter-spacing:.06em}
+  .section h2{font-size:clamp(24px,3vw,32px);font-weight:800;letter-spacing:-.015em;line-height:1.16;margin:12px 0 0}
+  .section .sub{margin-top:13px;font-size:15.5px;color:var(--ink-2);line-height:1.7;max-width:700px}
+  p.body{font-size:15.5px;color:var(--ink-2);line-height:1.74;max-width:740px;margin-top:14px}
+  p.body strong{color:var(--ink);font-weight:700}
+  .ac-biz{color:var(--biz);font-weight:700}.ac-tech{color:var(--tech);font-weight:700}.ac-pivot{color:var(--pivot);font-weight:700}
+
+  /* hourglass mini */
+  .frame{display:grid;grid-template-columns:1fr 300px;gap:30px;align-items:center;margin-top:22px}
+  @media(max-width:760px){.frame{grid-template-columns:1fr}}
+  .frame svg{width:100%;height:auto}
+
+  /* wave strip */
+  .waves{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:28px}
+  @media(max-width:820px){.waves{grid-template-columns:1fr 1fr}}
+  .wv{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:15px 13px}
+  .wv .wn{font-family:var(--mono);font-size:12px;font-weight:700}
+  .wv .wt{font-size:13.5px;font-weight:700;margin-top:6px;line-height:1.3}
+  .wv .wd{font-size:11.5px;color:var(--ink-2);margin-top:6px;line-height:1.5}
+  .wv.b{border-bottom:3px solid var(--biz)}.wv.n{border-bottom:3px solid var(--pivot)}
+
+  /* roles */
+  .roles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:26px}
+  @media(max-width:760px){.roles{grid-template-columns:1fr}}
+  .role{border:1px solid var(--line);border-radius:11px;padding:20px;background:var(--card)}
+  .role .rt{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+  .role.biz .rt{color:var(--biz)}.role.tech .rt{color:var(--tech)}.role.gate .rt{color:var(--pivot)}
+  .role h3{font-size:16px;font-weight:800;margin:7px 0 8px}
+  .role p{font-size:13.5px;color:var(--ink-2);line-height:1.6}
+  .role.biz{border-top:3px solid var(--biz)}.role.tech{border-top:3px solid var(--tech)}.role.gate{border-top:3px solid var(--pivot)}
+
+  /* asset stack — centerpiece */
+  .stack{margin-top:30px;display:flex;flex-direction:column;gap:12px}
+  .layer{display:grid;grid-template-columns:54px 1fr;gap:18px;align-items:stretch;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+  .layer .num{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:18px;font-weight:700;color:#fff}
+  .layer.l1 .num{background:var(--biz)}.layer.l2 .num{background:var(--biz)}.layer.l3 .num{background:var(--tech)}.layer.l4 .num{background:var(--pivot)}
+  .layer .lc{padding:17px 20px 17px 0}
+  .layer .lt{font-size:16.5px;font-weight:800;letter-spacing:-.01em}
+  .layer .lt span{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--faint);margin-left:10px;letter-spacing:.04em}
+  .layer .ld{font-size:13.5px;color:var(--ink-2);line-height:1.6;margin-top:6px}
+  .stack .fuse{text-align:center;font-family:var(--mono);font-size:12.5px;color:var(--pivot-deep);background:var(--pivot-soft);border:1px solid #EAD3AE;border-radius:10px;padding:13px;letter-spacing:.02em}
+  .stack .fuse b{font-weight:700}
+
+  /* pipeline strip */
+  .pipe{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin-top:28px}
+  .pstep{flex:1;min-width:130px;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:14px;margin:4px;position:relative}
+  .pstep .pn{font-family:var(--mono);font-size:10.5px;color:var(--faint);letter-spacing:.05em}
+  .pstep .pt{font-size:13.5px;font-weight:700;margin-top:5px;line-height:1.25}
+  .pstep .pw{font-family:var(--mono);font-size:10px;margin-top:7px;letter-spacing:.03em}
+  .pstep.foundry{border:2px solid var(--pivot);background:var(--pivot-soft)}
+  .pstep.foundry .pt{color:var(--pivot-deep)}
+  .ploop{margin-top:12px;font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+  .ploop b{color:var(--pivot)}
+
+  /* defensibility / deliverables lists */
+  .why{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:26px}
+  @media(max-width:760px){.why{grid-template-columns:1fr}}
+  .wcard{border:1px solid var(--line);border-left:4px solid var(--pivot);border-radius:0 10px 10px 0;padding:18px 20px;background:var(--card)}
+  .wcard .wh{font-family:var(--mono);font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--pivot);font-weight:600}
+  .wcard h3{font-size:15.5px;font-weight:700;margin:7px 0 7px}
+  .wcard p{font-size:13.5px;color:var(--ink-2);line-height:1.6}
+  .deliv{margin-top:26px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+  .drow{display:grid;grid-template-columns:200px 1fr;border-top:1px solid var(--line-soft)}
+  .drow:first-child{border-top:0}
+  @media(max-width:560px){.drow{grid-template-columns:1fr}}
+  .drow .dl{font-family:var(--mono);font-size:12px;font-weight:700;padding:14px 20px;background:var(--alt);letter-spacing:.02em}
+  .drow .dr{padding:14px 20px;font-size:14px;color:var(--ink-2);line-height:1.55}
+
+  footer{background:var(--hero);color:#9FB8B2;padding:44px 0;text-align:center}
+  footer .fb{font-family:var(--mono);font-size:13px;letter-spacing:.06em;color:#E7F0EE;font-weight:700}
+  footer .fb b{color:#E58A4F}
+  footer .fl{font-size:13px;margin-top:9px;color:#84A39C}
+
+  .js .reveal{opacity:0;transform:translateY(15px);transition:opacity .6s ease,transform .6s ease}
+  .js .reveal.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+  :focus-visible{outline:2px solid var(--pivot);outline-offset:3px}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">Methodology · Decision-First Ontology Delivery</span>
+    <h1>의사결정에서 <em>Foundry 온톨로지</em>까지 —<br>도메인을 가리지 않는 하나의 방법론.</h1>
+    <p class="lede">현업의 의사결정에서 출발해(decision-first), 컨설턴트와 에이전트가 함께, 어떤 산업이든 같은 절차로 Foundry 온톨로지(Entities·Properties·Links·Actions)를 찍어낸다. 팔란티어 FDE의 일을 반복 가능한 공정으로 제품화한 방법론.</p>
+    <div class="tags"><span>Decision-first</span><span>Hourglass</span><span>Aim → Scale</span><span>Bias-free Agent</span><span>Foundry-ready</span></div>
+  </div>
+</header>
+
+<!-- 01 WHAT -->
+<section class="section">
+  <div class="wrap">
+    <div class="shead reveal">
+      <div class="scode">§ 01 — WHAT</div>
+      <span class="eyebrow" style="color:var(--faint);margin-top:10px">무엇인가</span>
+      <h2>데이터가 아니라 의사결정이 설계한다</h2>
+    </div>
+    <p class="body reveal"><strong>온톨로지의 모양은 소스 스키마가 아니라 지원할 의사결정이 정한다.</strong> 이 방법론은 그 원칙 하나로 — 입력 수집부터 Foundry 산출까지를 반복 가능한 공정으로 만든다. 결과물은 공중에 뜨지 않는다. 모든 슬라이스가 끝에서 <strong>Entities · Properties · Links · Actions</strong>로 착지하고, 그 위에서 실제 의사결정이 내려진다.</p>
+  </div>
+</section>
+
+<!-- 02 FRAME -->
+<section class="section alt">
+  <div class="wrap">
+    <div class="shead reveal">
+      <div class="scode">§ 02 — FRAME</div>
+      <span class="eyebrow" style="color:var(--pivot);margin-top:10px">모래시계</span>
+      <h2>위는 의미, 아래는 데이터, 목에서 만난다</h2>
+    </div>
+    <div class="reveal">
+      <p class="body" style="margin-top:0">입구는 가볍다 — 컨이 <span class="ac-biz">산업과 rough BQ 한 줄(Aim)</span> 만 던지면, 그게 무슨 표준·의사결정을 끌어올지 좁히는 렌즈가 된다. 이후 <span class="ac-biz">Biz</span> 가 산업 표준·고객사 특화 콘텐츠에서 의사결정·BQ·KPI를 내려보내고, <span class="ac-tech">Tech</span> 가 소스·데이터를 올려보낸다. 둘은 <span class="ac-pivot">정합(목)</span> 에서 만난다. 피드백은 둘 — ① 운영 KPI가 의사결정을 다시 조이는 <strong>큰 루프</strong>, ② 정합의 Gap이 의미·데이터 양쪽으로 되먹임되는 <strong>주간 루프</strong>. BQ와 KPI는 의사결정의 두 자식(질문·지표)이라 갈래로 갈린다.</p>
+      <div style="margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 14px;overflow-x:auto">
+      <svg viewBox="0 0 795 610" role="img" aria-label="모래시계 방법론: Biz 수요와 Tech 공급이 정합에서 만나 온톨로지를 내고 KPI가 의사결정으로 되먹임된다" style="width:100%;height:auto;max-width:770px;display:block;margin:0 auto">
+        <defs>
+        <marker id="mkd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#465856" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+        <marker id="mka" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#C2761A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></marker>
+        <marker id="mkb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#5A4FCF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></marker>
+        <marker id="mkt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#0E8C73" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></marker>
+        </defs>
+        <polygon points="90,80 430,80 330,300 190,300" fill="#ECEAFB" opacity="0.5"/>
+        <rect x="190" y="300" width="140" height="60" fill="#FAEBD5" opacity="0.65"/>
+        <polygon points="190,360 330,360 430,580 90,580" fill="#DCF1EC" opacity="0.5"/>
+        <line x1="74" y1="92" x2="74" y2="288" stroke="#5A4FCF" stroke-width="2" marker-end="url(#mkb)"/>
+        <line x1="74" y1="576" x2="74" y2="372" stroke="#0E8C73" stroke-width="2" marker-end="url(#mkt)"/>
+        <text x="62" y="192" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="10.5" font-weight="700" fill="#5A4FCF" transform="rotate(-90 62 192)">Biz ↓</text>
+        <text x="62" y="476" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="10.5" font-weight="700" fill="#0E8C73" transform="rotate(-90 62 476)">Tech ↑</text>
+        <text x="260" y="68" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="11.5" font-weight="700" fill="#2C2680">Biz · 의미   ↓ top-down</text>
+        <g font-family="'Pretendard',sans-serif" font-weight="700" fill="#2C2680" text-anchor="middle">
+        <a href="#standards" style="cursor:pointer"><rect x="108" y="86" width="304" height="30" rx="6" fill="#F4F2FC" stroke="#5A4FCF"/><text x="260" y="105" font-size="11.5" fill="#3C3489">산업 표준 + 고객사 특화 Contents  ↗</text></a>
+        <rect x="134" y="132" width="252" height="30" rx="6" fill="#fff" stroke="#5A4FCF"/><text x="260" y="151" font-size="12.5">의사결정 (선택)</text>
+        <rect x="148" y="198" width="108" height="46" rx="6" fill="#fff" stroke="#5A4FCF"/><text x="202" y="223" font-size="10">Business Question</text>
+        <rect x="264" y="198" width="108" height="46" rx="6" fill="#fff" stroke="#5A4FCF"/><text x="318" y="223" font-size="10">KPI · 성과 동인</text>
+        <line x1="240" y1="162" x2="208" y2="195" stroke="#5A4FCF" stroke-width="1.3" marker-end="url(#mkb)"/>
+        <line x1="280" y1="162" x2="312" y2="195" stroke="#5A4FCF" stroke-width="1.3" marker-end="url(#mkb)"/>
+        <rect x="190" y="250" width="140" height="46" rx="6" fill="#ECEAFB" stroke="#5A4FCF"/>
+        <text x="260" y="268" font-size="10.5" fill="#2C2680">★ 속성 역산</text>
+        <text x="260" y="285" font-size="8" fill="#3C3489" font-family="'JetBrains Mono',monospace" font-weight="400">①산식변수 ②의사결정입력</text>
+        <line x1="206" y1="244" x2="234" y2="248" stroke="#5A4FCF" stroke-width="1.3" marker-end="url(#mkb)"/>
+        <line x1="314" y1="244" x2="286" y2="248" stroke="#5A4FCF" stroke-width="1.3" marker-end="url(#mkb)"/>
+        <line x1="260" y1="296" x2="260" y2="304" stroke="#5A4FCF" stroke-width="1.5" marker-end="url(#mkb)"/>
+        </g>
+        <rect x="196" y="306" width="128" height="48" rx="9" fill="#fff" stroke="#C2761A" stroke-width="1.8"/>
+        <text x="260" y="326" text-anchor="middle" font-family="'Pretendard',sans-serif" font-size="13" font-weight="800" fill="#7C4807">정합 · 목</text>
+        <text x="260" y="343" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="9.5" fill="#7C4807">Match · Gap · Surplus</text>
+        <g font-family="'Pretendard',sans-serif" font-weight="700" fill="#0A4C3F" font-size="12.5" text-anchor="middle">
+        <rect x="182" y="372" width="156" height="30" rx="6" fill="#fff" stroke="#0E8C73"/><text x="260" y="391">컬럼 ↔ 속성</text>
+        <rect x="158" y="418" width="204" height="30" rx="6" fill="#fff" stroke="#0E8C73"/><text x="260" y="437">데이터 프로파일</text>
+        <rect x="134" y="464" width="252" height="30" rx="6" fill="#fff" stroke="#0E8C73"/><text x="260" y="483">테이블 · 소스</text>
+        <rect x="108" y="510" width="304" height="30" rx="6" fill="#fff" stroke="#0E8C73"/><text x="260" y="529">소스 시스템 (SAP · MES · APS …)</text>
+        </g>
+        <text x="260" y="596" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="11.5" font-weight="700" fill="#0A4C3F">Tech · 데이터   ↑ bottom-up</text>
+        <line x1="324" y1="331" x2="503" y2="331" stroke="#465856" stroke-width="1.6" marker-end="url(#mkd)"/>
+        <text x="414" y="323" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="9.5" fill="#465856">산출</text>
+        <rect x="505" y="306" width="236" height="50" rx="9" fill="#fff" stroke="#C2761A" stroke-width="1.8"/>
+        <text x="623" y="328" text-anchor="middle" font-family="'Pretendard',sans-serif" font-size="12.5" font-weight="800" fill="#7C4807">온톨로지 슬라이스</text>
+        <text x="623" y="345" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="9" fill="#465856">Entities · Properties · Links · Actions</text>
+        <g text-anchor="middle" font-family="'Pretendard',sans-serif" font-weight="700" fill="#12201F">
+        <rect x="528" y="384" width="190" height="38" rx="8" fill="#fff" stroke="#D6DEDC"/><text x="623" y="407" font-size="12">Action</text>
+        <rect x="528" y="440" width="190" height="38" rx="8" fill="#fff" stroke="#D6DEDC"/><text x="623" y="463" font-size="11.5">운영 · 의사결정 실행</text>
+        <rect x="528" y="496" width="190" height="38" rx="8" fill="#fff" stroke="#0E8C73"/><text x="623" y="519" font-size="12" fill="#0A4C3F">KPI 결과</text>
+        </g>
+        <line x1="623" y1="356" x2="623" y2="382" stroke="#465856" stroke-width="1.6" marker-end="url(#mkd)"/>
+        <line x1="623" y1="422" x2="623" y2="438" stroke="#465856" stroke-width="1.6" marker-end="url(#mkd)"/>
+        <line x1="623" y1="478" x2="623" y2="494" stroke="#465856" stroke-width="1.6" marker-end="url(#mkd)"/>
+        <path d="M718 515 L766 515 L766 40 L462 40 L462 147 L390 147" fill="none" stroke="#C2761A" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#mka)"/>
+        <text x="614" y="32" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="11" font-weight="700" fill="#7C4807">↻ 피드백 — 운영 KPI가 의사결정·BQ를 다시 조인다</text>
+        <path d="M198 318 L126 256" fill="none" stroke="#C2761A" stroke-width="1.3" stroke-dasharray="4 4" marker-end="url(#mka)"/>
+        <text x="120" y="248" text-anchor="end" font-family="'JetBrains Mono',monospace" font-size="9" fill="#C2761A">Gap → 의미 보강</text>
+        <path d="M198 344 L126 408" fill="none" stroke="#C2761A" stroke-width="1.3" stroke-dasharray="4 4" marker-end="url(#mka)"/>
+        <text x="120" y="418" text-anchor="end" font-family="'JetBrains Mono',monospace" font-size="9" fill="#C2761A">Gap → 데이터 보강</text>
+      </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 PROCESS -->
+<section class="section">
+  <div class="wrap">
+    <div class="shead reveal">
+      <div class="scode">§ 03 — PROCESS</div>
+      <span class="eyebrow" style="color:var(--faint);margin-top:10px">역할 × 단계</span>
+      <h2>누가 언제 무엇을 — Biz·Tech는 병렬로 차오른다</h2>
+      <p class="sub">Biz(상단)와 Tech(하단)는 Frame부터 <strong>병렬</strong>로 일한다. 에이전트가 작성·정합을 돌리고, 사람은 네 곳에서만 서명[B]한다.</p>
+    </div>
+    <div class="reveal" style="overflow-x:auto;margin-top:24px">
+    <table style="border-collapse:separate;border-spacing:0;min-width:880px;width:100%;font-size:11px;line-height:1.45;font-family:var(--mono,'JetBrains Mono',monospace)">
+      <thead><tr>
+        <th style="text-align:left;padding:9px 10px;background:#12201F;color:#fff;border-radius:8px 0 0 0;width:96px">레인 \ 단계</th>
+        <th style="padding:9px;background:#2C2680;color:#fff">Aim<br><span style="font-weight:400;opacity:.8;font-size:9px">입구</span></th>
+        <th style="padding:9px;background:#2C2680;color:#fff">Frame<br><span style="font-weight:400;opacity:.8;font-size:9px">상단</span></th>
+        <th style="padding:9px;background:#2C2680;color:#fff">Build<br><span style="font-weight:400;opacity:.8;font-size:9px">상단</span></th>
+        <th style="padding:9px;background:#7C4807;color:#fff">Merge<br><span style="font-weight:400;opacity:.8;font-size:9px">목</span></th>
+        <th style="padding:9px;background:#7C4807;color:#fff">Prove<br><span style="font-weight:400;opacity:.8;font-size:9px">관통</span></th>
+        <th style="padding:9px;background:#0A4C3F;color:#fff;border-radius:0 8px 0 0">Scale<br><span style="font-weight:400;opacity:.8;font-size:9px">반복</span></th>
+      </tr></thead>
+      <tbody>
+      <tr>
+        <td style="padding:9px 10px;border:1px solid #E5EAE9;border-left:4px solid #5A4FCF;background:#fff;font-weight:700;color:#2C2680">Biz FDE</td>
+        <td style="padding:9px;border:1px solid #E5EAE9">산업·rough BQ로 조준</td>
+        <td style="padding:9px;border:1px solid #E5EAE9">앵커·BQ·정지조건 · 의사결정-동인 맵</td>
+        <td style="padding:9px;border:1px solid #E5EAE9">KPI 산식 · 표준→객체</td>
+        <td style="padding:9px;border:1px solid #E5EAE9">Gap 공동리뷰 <span style="color:#7E8E8C">(의미측)</span></td>
+        <td style="padding:9px;border:1px solid #E5EAE9">BQ 답 검증</td>
+        <td style="padding:9px;border:1px solid #E5EAE9">다음 슬라이스 정의</td>
+      </tr>
+      <tr>
+        <td style="padding:9px 10px;border:1px solid #E5EAE9;border-left:4px solid #0E8C73;background:#fff;font-weight:700;color:#0A4C3F">Tech FDE</td>
+        <td style="padding:9px;border:1px solid #E5EAE9;color:#9AA6A3">—</td>
+        <td style="padding:9px;border:1px solid #FBE7C9;background:#FFF9EE"><b style="color:#B00020">★ 접근권한</b> · who별 T-코드 <span style="color:#0A4C3F">(병렬 착수)</span></td>
+        <td style="padding:9px;border:1px solid #E5EAE9">테이블(표준+Z) 식별</td>
+        <td style="padding:9px;border:1px solid #FFF9EE;background:#FFF9EE"><b style="color:#B00020">★ 컬럼 프로파일</b> · 컬럼↔속성 · Gap 공동리뷰</td>
+        <td style="padding:9px;border:1px solid #E5EAE9">실데이터 · write-back 경로</td>
+        <td style="padding:9px;border:1px solid #E5EAE9">운영 로그 추출</td>
+      </tr>
+      <tr>
+        <td style="padding:9px 10px;border:1px solid #E5EAE9;border-left:4px solid #12201F;background:#fff;font-weight:700">Agent</td>
+        <td style="padding:9px;border:1px solid #E5EAE9">표준 매핑 · E2E 초안</td>
+        <td style="padding:9px;border:1px solid #E5EAE9">앵커·맵 후보</td>
+        <td style="padding:9px;border:1px solid #EAF3EF;background:#F3F9F6"><b style="color:#0A4C3F">★ Core 온톨로지</b> (속성 역산)</td>
+        <td style="padding:9px;border:1px solid #E5EAE9">Property 조인 · Match/Gap/Surplus</td>
+        <td style="padding:9px;border:1px solid #EAF3EF;background:#F3F9F6">경로순회·검증3단 · <b style="color:#7C4807">Foundry writer</b></td>
+        <td style="padding:9px;border:1px solid #E5EAE9">로그분석 · 가중치 갱신</td>
+      </tr>
+      <tr>
+        <td style="padding:9px 10px;border:1px solid #E5EAE9;border-left:4px solid #C2761A;background:#fff;font-weight:700;color:#7C4807">사람 게이트 [B]</td>
+        <td style="padding:9px;border:1px solid #E5EAE9">깃발 선택</td>
+        <td style="padding:9px;border:1px solid #FAEBD5;background:#FCF6EA">앵커·BQ <b>서명</b></td>
+        <td style="padding:9px;border:1px solid #E5EAE9">현업 검증→확정</td>
+        <td style="padding:9px;border:1px solid #FAEBD5;background:#FCF6EA">Gap·Conflict 공동 <b>서명</b></td>
+        <td style="padding:9px;border:1px solid #FAEBD5;background:#FCF6EA">write-back <b>승인</b></td>
+        <td style="padding:9px;border:1px solid #FAEBD5;background:#FCF6EA">정합 의식 <b>서명</b></td>
+      </tr>
+      </tbody>
+    </table>
+    <div style="font-family:var(--mono,monospace);font-size:10px;color:#7E8E8C;margin-top:10px">★ 병목 입력 · [B] 사람 서명 게이트 · Tech는 Aim엔 없고 Frame부터 Biz와 나란히 시작</div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 NECK -->
+<section class="section alt">
+  <div class="wrap">
+    <div class="shead reveal">
+      <div class="scode">§ 04 — NECK</div>
+      <span class="eyebrow" style="color:var(--faint);margin-top:10px">목에서 두 손이 만난다</span>
+      <h2>Biz 사슬·Tech 사슬과 Merge — 의미와 데이터가 Property에서 정합</h2>
+      <p class="sub">Biz는 위에서 의사결정→속성을 정의하고, Tech는 아래서 T-코드→컬럼→속성을 뒷받침한다. 둘은 <strong>속성(Property) 이름</strong>을 키로 마주 붙는다. 이것이 모래시계 목의 실제 메커니즘이다.</p>
+    </div>
+
+    <div class="reveal" style="margin-top:24px">
+      <div style="font-family:var(--mono);font-size:11px;color:#5A4FCF;font-weight:700;letter-spacing:.05em;margin-bottom:10px">BIZ 사슬 — 진입 분기는 E2E·KPI 유무 (위에서 아래로)</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <span style="font-family:var(--mono);font-size:12px;background:#F4F2FC;color:#3C3489;border:1px solid #DAD4F4;border-radius:7px;padding:6px 11px">산업 표준 + 특화</span><span style="color:#7E8E8C">→</span>
+        <span style="display:inline-flex;flex-direction:column;gap:3px;background:#FAEBD5;border:1px solid #EAD3AE;border-radius:8px;padding:6px 10px">
+          <span style="font-family:var(--mono);font-size:10.5px;color:#7C4807;font-weight:700">E2E·KPI 분기</span>
+          <span style="font-family:var(--mono);font-size:10px;color:#0A4C3F">있음 → 채택 (가벼움)</span>
+          <span style="font-family:var(--mono);font-size:10px;color:#B00020">없음 → 표준 생성 (무거움)</span>
+        </span><span style="color:#7E8E8C">→</span>
+        <span style="font-family:var(--mono);font-size:12px;background:#ECEAFB;color:#2C2680;border:1px solid #CFC7F2;border-radius:7px;padding:6px 11px;font-weight:700">의사결정 (앵커)</span><span style="color:#7E8E8C">→</span>
+        <span style="font-family:var(--mono);font-size:12px;background:#F4F2FC;color:#3C3489;border:1px solid #DAD4F4;border-radius:7px;padding:6px 11px">BQ · KPI · 성과 동인</span><span style="color:#7E8E8C">→</span>
+        <span style="display:inline-flex;flex-direction:column;gap:3px;background:#ECEAFB;border:1px solid #CFC7F2;border-radius:8px;padding:6px 10px">
+          <span style="font-family:var(--mono);font-size:10.5px;color:#2C2680;font-weight:700">★ 속성 역산</span>
+          <span style="font-family:var(--mono);font-size:10px;color:#3C3489">① KPI 산식 변수</span>
+          <span style="font-family:var(--mono);font-size:10px;color:#3C3489">② 의사결정 입력</span>
+        </span><span style="color:#7E8E8C">→</span>
+        <span style="font-family:var(--mono);font-size:12px;background:#FAEBD5;color:#7C4807;border:1px solid #EAD3AE;border-radius:7px;padding:6px 11px;font-weight:700">객체 · 속성 · 액션</span>
+      </div>
+      <p class="body" style="margin-top:12px">고객이 <strong>E2E·KPI를 이미 가졌으면 채택</strong>하고(Frame 가벼움), 없으면 <strong>표준에서 생성</strong>한다(Frame 무거움) — 같은 사슬, 진입 무게만 다르다. 어느 쪽이든 <strong>의사결정이 뿌리</strong>다. BQ·KPI·성과 동인에서 바로 객체가 나오는 게 아니라, <strong>★ 속성 역산</strong>이 다리를 놓는다 — <strong>① KPI 산식을 변수로 분해</strong>(납기준수율 = 준수건/전체건 → 준수여부·계획완료일), <strong>② 의사결정에 필요한 입력을 식별</strong>(재배치하려면 → 선후행·부하)해서 속성을 끌어낸다. 이 ①②(의미에서 역산)가 <span class="ac-tech">Tech의 ③ 데이터 프로파일</span>과 Property에서 만난다. 의사결정의 <strong>작동측(누가·언제·무엇)</strong>은 <strong>액션</strong>이 된다.</p>
+    </div>
+
+    <div class="reveal" style="margin-top:24px">
+      <div style="font-family:var(--mono);font-size:11px;color:var(--tech,#0E8C73);font-weight:700;letter-spacing:.05em;margin-bottom:10px">TECH 사슬 — 착수 신호는 Frame의 who (아래에서 위로)</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <span style="font-family:var(--mono);font-size:12px;background:#ECEAFB;color:#2C2680;border:1px solid #CFC7F2;border-radius:7px;padding:6px 11px">E2E</span><span style="color:#7E8E8C">→</span>
+        <span style="font-family:var(--mono);font-size:12px;background:#FAEBD5;color:#7C4807;border:1px solid #EAD3AE;border-radius:7px;padding:6px 11px">현업 그룹 (who)</span><span style="color:#7E8E8C">→</span>
+        <span style="font-family:var(--mono);font-size:12px;background:#DCF1EC;color:#0A4C3F;border:1px solid #BFE3D8;border-radius:7px;padding:6px 11px">T-코드</span><span style="color:#7E8E8C">→</span>
+        <span style="font-family:var(--mono);font-size:12px;background:#DCF1EC;color:#0A4C3F;border:1px solid #BFE3D8;border-radius:7px;padding:6px 11px">테이블 (표준+Z)</span><span style="color:#7E8E8C">→</span>
+        <span style="font-family:var(--mono);font-size:12px;background:#DCF1EC;color:#0A4C3F;border:1px solid #BFE3D8;border-radius:7px;padding:6px 11px">컬럼 ★프로파일</span><span style="color:#7E8E8C">→</span>
+        <span style="font-family:var(--mono);font-size:12px;background:#FAEBD5;color:#7C4807;border:1px solid #EAD3AE;border-radius:7px;padding:6px 11px;font-weight:700">Property</span>
+      </div>
+      <p class="body" style="margin-top:12px">현업 그룹(who)은 Frame의 의사결정에서 이미 나온다 — 그래서 <strong>Frame이 끝나면 Tech는 Build를 기다리지 않고 병렬로 착수</strong>한다. "이 일을 어느 화면(T-코드)에서 하세요?"가 진입점이고, 그 화면 뒤 테이블·컬럼이 속성의 데이터 근거가 된다. 표준 SAP는 에이전트가 알고, Z-Table은 인터뷰로 캔다(표준+특화 패턴의 반복).</p>
+    </div>
+
+    <div class="reveal" style="margin-top:26px">
+      <div style="font-family:var(--mono);font-size:11px;color:#7C4807;font-weight:700;letter-spacing:.05em;margin-bottom:10px">MERGE — Property 키로 조인 → 세 갈래</div>
+      <div style="border:1px solid var(--line);border-radius:12px;background:var(--card);padding:16px 14px;overflow-x:auto">
+      <svg viewBox="0 0 680 430" role="img" aria-label="Merge — Biz 속성과 Tech 컬럼이 Property 키로 조인되어 Match·Gap·Surplus로 판정된다" style="width:100%;height:auto;max-width:680px;display:block;margin:0 auto">
+        <defs><marker id="mga" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+        <g font-family="'Pretendard',sans-serif" text-anchor="middle">
+        <rect x="40" y="40" width="250" height="58" rx="10" fill="#ECEAFB" stroke="#5A4FCF"/>
+        <text x="165" y="64" font-size="15" font-weight="800" fill="#2C2680">Biz 속성 (Build)</text>
+        <text x="165" y="84" font-size="12.5" fill="#534AB7">WorkOrder.plannedEnd · precedes</text>
+        <rect x="390" y="40" width="250" height="58" rx="10" fill="#DCF1EC" stroke="#0E8C73"/>
+        <text x="515" y="64" font-size="15" font-weight="800" fill="#0A4C3F">Tech 컬럼 (시트 B)</text>
+        <text x="515" y="84" font-size="12.5" fill="#0F6E56">AFKO.GLTRP · ZSCHED.PRED_OP</text>
+        <line x1="180" y1="98" x2="300" y2="150" stroke="#888780" stroke-width="1.4" marker-end="url(#mga)"/>
+        <line x1="500" y1="98" x2="380" y2="150" stroke="#888780" stroke-width="1.4" marker-end="url(#mga)"/>
+        <rect x="250" y="150" width="180" height="52" rx="10" fill="#FAEBD5" stroke="#C2761A"/>
+        <text x="340" y="172" font-size="14.5" font-weight="800" fill="#7C4807">조인 키</text>
+        <text x="340" y="190" font-size="12.5" fill="#854F0B">Property 이름으로 대조</text>
+        <line x1="340" y1="202" x2="340" y2="230" stroke="#888780" stroke-width="1.4" marker-end="url(#mga)"/>
+        <text x="362" y="220" font-size="12" fill="#5F5E5A" text-anchor="start">판정</text>
+        <rect x="40" y="244" width="180" height="66" rx="10" fill="#E1F5EE" stroke="#1D9E75"/>
+        <text x="130" y="266" font-size="15" font-weight="800" fill="#0A4C3F">Match</text>
+        <text x="130" y="284" font-size="12" fill="#0F6E56">양쪽 다 있음</text>
+        <text x="130" y="300" font-size="11.5" fill="#0F6E56" font-family="'JetBrains Mono',monospace">plannedEnd ↔ GLTRP</text>
+        <rect x="250" y="244" width="180" height="66" rx="10" fill="#FCEBEB" stroke="#E24B4A"/>
+        <text x="340" y="266" font-size="15" font-weight="800" fill="#A32D2D">Gap</text>
+        <text x="340" y="284" font-size="12" fill="#A32D2D">Biz엔 있으나 데이터 부실</text>
+        <text x="340" y="300" font-size="11.5" fill="#A32D2D" font-family="'JetBrains Mono',monospace">precedes · null 40%</text>
+        <rect x="460" y="244" width="180" height="66" rx="10" fill="#F1EFE8" stroke="#888780"/>
+        <text x="550" y="266" font-size="15" font-weight="800" fill="#444441">Surplus</text>
+        <text x="550" y="284" font-size="12" fill="#5F5E5A">데이터엔 있으나</text>
+        <text x="550" y="300" font-size="12" fill="#5F5E5A">Biz가 안 씀</text>
+        <line x1="130" y1="310" x2="130" y2="346" stroke="#888780" stroke-width="1.4" marker-end="url(#mga)"/>
+        <line x1="340" y1="310" x2="340" y2="346" stroke="#888780" stroke-width="1.4" marker-end="url(#mga)"/>
+        <line x1="550" y1="310" x2="550" y2="346" stroke="#888780" stroke-width="1.4" marker-end="url(#mga)"/>
+        <rect x="40" y="348" width="180" height="52" rx="10" fill="#ECEAFB" stroke="#5A4FCF"/>
+        <text x="130" y="370" font-size="13.5" font-weight="800" fill="#2C2680">→ Foundry 적재</text>
+        <text x="130" y="388" font-size="11.5" fill="#534AB7">backing 연결 (Prove)</text>
+        <rect x="250" y="348" width="180" height="52" rx="10" fill="#FAEBD5" stroke="#C2761A"/>
+        <text x="340" y="370" font-size="13.5" font-weight="800" fill="#7C4807">→ 데이터 보강</text>
+        <text x="340" y="388" font-size="11.5" fill="#854F0B">Tech가 채움 · [B] 서명</text>
+        <rect x="460" y="348" width="180" height="52" rx="10" fill="#F1EFE8" stroke="#888780"/>
+        <text x="550" y="370" font-size="13.5" font-weight="800" fill="#444441">→ 채택 또는 폐기</text>
+        <text x="550" y="388" font-size="11.5" fill="#5F5E5A">Biz 판단</text>
+        </g>
+      </svg>
+      </div>
+    </div>
+
+    <div class="reveal" style="margin-top:22px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:18px">
+      <div style="font-weight:800;font-size:15px">공동 리뷰 — 어긋난 것만 두 손이 만난다</div>
+      <p class="body" style="margin-top:8px">Match는 자동으로 흐른다. <strong>Biz·Tech가 실제로 머리를 맞대는 건 Gap·Surplus·Conflict뿐</strong> — Gap이면 "이 속성이 BQ에 꼭 필요한가(Biz) vs 데이터 보강 가능한가(Tech)", Surplus면 "의사결정에 쓸모 있나(Biz)". 해소안(보강·유도·대체·폐기)을 정하고 <strong>사람이 [B] 공동 서명</strong>한다. 이것이 목의 미세 피드백 루프 — Gap이 위로(의미 보강) 아래로(데이터 보강) 양쪽으로 되먹임되는 지점이다.</p>
+    </div>
+
+    <div class="reveal" style="margin-top:22px;border:1px solid #CFC7F2;border-radius:12px;background:#FBFAFF;padding:18px">
+      <div style="font-weight:800;font-size:15px;color:#2C2680">KPI 인과 사슬 — big loop의 자료구조</div>
+      <p class="body" style="margin-top:8px">KPI는 의사결정 아래 매달린 잎이 아니라, <strong>E2E를 가로질러 인과로 연결</strong>된다 — 한 결정의 <span class="ac-biz">Outcome KPI(효과측)</span>가 다른 결정의 <span class="ac-biz">Driver KPI(작동측)</span>가 된다.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0">
+        <span style="font-family:var(--mono);font-size:11.5px;background:#ECEAFB;color:#2C2680;border:1px solid #CFC7F2;border-radius:7px;padding:5px 10px">원인 KPI <span style="color:#7E8E8C">(Outcome)</span></span>
+        <span style="font-family:var(--mono);font-size:10px;color:#7C4807">─[관계유형·방향·강도]→</span>
+        <span style="font-family:var(--mono);font-size:11.5px;background:#ECEAFB;color:#2C2680;border:1px solid #CFC7F2;border-radius:7px;padding:5px 10px">영향 KPI <span style="color:#7E8E8C">(Driver)</span></span>
+        <span style="color:#7E8E8C">·</span>
+        <span style="font-family:var(--mono);font-size:11.5px;background:#FCF6EA;color:#7C4807;border:1px solid #EAD3AE;border-radius:7px;padding:5px 10px">공유 Dimension → <strong>링크</strong></span>
+      </div>
+      <p class="body">두 KPI가 공유하는 축(<span class="ac-tech">호선·공정·기간</span> 등)이 <strong>온톨로지 link</strong>가 된다. 그래서 <strong>운영 KPI가 의사결정을 다시 조이는 big loop</strong>가 말뿐인 화살표가 아니라 실제 자료구조로 잡힌다. 표준 KPI 카탈로그는 인과맵에서 멈추지만, 우리는 그 공유 Dimension을 <strong>객체·링크로 수렴</strong>시켜 Foundry까지 끌고 간다.</p>
+    </div>
+  </div>
+</section>
+<section class="section" id="standards">
+  <div class="wrap">
+    <div class="shead reveal">
+      <div class="scode">§ 05 — STANDARDS</div>
+      <span class="eyebrow" style="color:var(--faint);margin-top:10px">폭은 표준에서</span>
+      <h2>어떤 표준을, 왜, 무엇을 근거로 신뢰하나</h2>
+      <p class="sub">Biz 사슬의 진입은 표준에서 시작한다. 표준은 <strong>공개·안정·널리 검증</strong>되어 에이전트가 초안을 생성해도 안전하다(고객 고유 데이터와 다르다). 우리는 표준을 <strong>권위가 아니라 "반응할 초안"</strong>으로 쓰고, 최종 판단은 사람 + Merge 게이트가 한다.</p>
+    </div>
+
+    <div class="reveal" style="overflow-x:auto;margin-top:24px">
+    <table style="border-collapse:separate;border-spacing:0;min-width:820px;width:100%;font-size:12px;line-height:1.5">
+      <thead><tr>
+        <th style="text-align:left;padding:10px 11px;background:#2C2680;color:#fff;border-radius:8px 0 0 0;width:104px">도메인</th>
+        <th style="text-align:left;padding:10px 11px;background:#2C2680;color:#fff;width:120px">표준</th>
+        <th style="text-align:left;padding:10px 11px;background:#2C2680;color:#fff;width:140px">관리 기구</th>
+        <th style="text-align:left;padding:10px 11px;background:#2C2680;color:#fff">무엇을 다루나</th>
+        <th style="text-align:left;padding:10px 11px;background:#2C2680;color:#fff;border-radius:0 8px 0 0">왜 신빙성</th>
+      </tr></thead>
+      <tbody>
+      <tr style="background:#F4F2FC">
+        <td style="padding:10px 11px;border:1px solid #E5EAE9;border-left:4px solid #5A4FCF;font-weight:700;color:#2C2680">백본 (범산업)</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9;font-weight:700">APQC PCF</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">APQC</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">전사 프로세스 분류 체계 (Process Classification Framework) — 산업 위에 깔리는 공통 뼈대</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">수천 기업이 벤치마킹에 사용하는 범산업 중립 표준. 산업별 변형판 제공</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9;border-left:4px solid #888780;font-weight:700">제조</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9;font-weight:700">ISA-95</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">ISA / IEC 62264</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">전사 시스템(ERP)과 제어(MES) 통합 계층·객체 모델</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">IEC 국제표준으로 채택. 제조 IT/OT 통합의 사실상 기준</td>
+      </tr>
+      <tr style="background:#FAFAF7">
+        <td style="padding:10px 11px;border:1px solid #E5EAE9;border-left:4px solid #888780;font-weight:700">배치 공정</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9;font-weight:700">ISA-88</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">ISA / IEC 61512</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">배치 생산의 절차·레시피·설비 모델</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">화학·제약 배치 산업의 국제 표준 모델</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9;border-left:4px solid #888780;font-weight:700">공급망</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9;font-weight:700">SCOR</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">ASCM (구 APICS)</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">Plan·Source·Make·Deliver·Return 공급망 운영 참조 모델 + 표준 지표</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">글로벌 공급망 운영의 사실상 공통어. KPI 정의까지 표준화</td>
+      </tr>
+      <tr style="background:#FAFAF7">
+        <td style="padding:10px 11px;border:1px solid #E5EAE9;border-left:4px solid #888780;font-weight:700">금융</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9;font-weight:700">BIAN</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">BIAN 협회</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">뱅킹 서비스 도메인 아키텍처 (Service Landscape)</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">글로벌 은행·벤더가 공동 정의한 합의 표준</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9;border-left:4px solid #888780;font-weight:700">통신</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9;font-weight:700">eTOM</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">TM Forum</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">통신사 비즈니스 프로세스 프레임워크 (Frameworx)</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">전 세계 통신사 표준. 운영 프로세스의 공통 분류</td>
+      </tr>
+      <tr style="background:#FAFAF7">
+        <td style="padding:10px 11px;border:1px solid #E5EAE9;border-left:4px solid #888780;font-weight:700">프로젝트·EPC</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9;font-weight:700">PMBOK</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">PMI</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">프로젝트 관리 지식체계 — 일정·범위·자원 프로세스</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">국제 PM 표준. EPC·조선의 공정/일정 골격에 적용</td>
+      </tr>
+      <tr style="background:#FCF6EA">
+        <td style="padding:10px 11px;border:1px solid #E5EAE9;border-left:4px solid #C2761A;font-weight:700;color:#7C4807">조선·EPC</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9;font-weight:700">PMBOK·ISA-95·SCOR + 사내 WBS</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">PMI·ISA·ASCM / 고객사</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9">공정·일정은 PMBOK, 생산-제어는 ISA-95, 자재는 SCOR로 덮고 — 호선·블록·도크 WBS만 고객 고유</td>
+        <td style="padding:10px 11px;border:1px solid #E5EAE9;color:#7C4807">조선 전용 표준이 약해 범용 표준을 조합. <strong>폭은 표준, 깊이(WBS ★)는 인터뷰</strong> — 표준+특화의 대표 사례</td>
+      </tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="reveal" style="margin-top:22px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:18px">
+      <div style="font-weight:800;font-size:15px">신빙성의 근거 — 네 가지 원칙</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 22px;margin-top:10px">
+        <div class="body"><strong>① 중립 기구의 합의</strong> — 특정 벤더가 아니라 표준화 기구(APQC·ISA·ASCM·TM Forum·PMI·BIAN)가 합의로 관리한다.</div>
+        <div class="body"><strong>② 실무 검증</strong> — 수천 기업이 채택·벤치마킹하며 현장에서 닳도록 검증된 모델이다.</div>
+        <div class="body"><strong>③ 공개·추적 가능</strong> — 버전이 관리되고 문서가 공개되어 출처를 추적할 수 있다. provenance 타입 <span style="font-family:var(--mono);font-size:11px">standard</span>로 표시.</div>
+        <div class="body"><strong>④ 권위가 아닌 초안</strong> — 표준은 출발점일 뿐. 고객 특화와의 차이는 Merge에서 드러나고, 가치 판단은 사람이 [B] 서명한다.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="fb">DECISION-FIRST ONTOLOGY · <b>METHODOLOGY</b></div>
+    <div class="fl">의사결정 → 온톨로지 → Action → KPI &nbsp;·&nbsp; 폭은 표준에서, 깊이는 의사결정에서.</div>
+  </div>
+</footer>
+
+<script>
+  document.documentElement.classList.add('js');
+  const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.1,rootMargin:'0px 0px -6% 0px'});
+  document.querySelectorAll('.reveal').forEach((el,i)=>{el.style.transitionDelay=(Math.min(i%3,2)*60)+'ms';io.observe(el)});
+  setTimeout(()=>document.querySelectorAll('.reveal:not(.in)').forEach(el=>el.classList.add('in')),1600);
+</script>
+</body>
+</html>
