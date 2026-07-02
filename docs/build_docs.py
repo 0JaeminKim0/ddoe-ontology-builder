@@ -12,8 +12,8 @@ if hasattr(sys.stdout, "reconfigure"):
 HERE = os.path.dirname(os.path.abspath(__file__))
 # (파일, 언어, 강조색, 챕터 셀렉터) — 챕터 단위로 인쇄 페이지가 나뉜다
 DOCS = [
-    ("ddoe-playbook.md", "ko", "#8A3103", "h1.ch"),  # 플레이북 v0.4 — 챕터가 h1
-    ("ddoe-whitepaper.md", "en", "#1F3A5F", "h2"),   # 백서 — 챕터가 h2
+    ("ddoe-playbook.md", "ko", "#8A3103", "h1.ch"),   # 플레이북 v0.4 — 챕터가 h1
+    ("ddoe-whitepaper.md", "ko", "#1F3A5F", "h1.ch"), # 백서 KR v0.3 — 챕터가 h1
 ]
 
 CSS = """

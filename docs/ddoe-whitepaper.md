@@ -1,104 +1,908 @@
 # Decision-Driven Ontology Engineering
 
-> **A methodology for building enterprise ontologies that decisions actually use** · Whitepaper v0.1 draft (July 2026)
-> Status: Sections 1–4 and 6–7 are complete drafts. Section 5 is reserved for measured results from the first reference engagement (shipbuilding EPC) and will be populated from instrumented data only.
+> **의사결정 중심 온톨로지 엔지니어링 백서** · Korean v0.3 (2026-07)
+> 지위: 6장(현장 관찰)의 계측 지표는 실측 데이터로만 채운다. 수정은 MD 원본(docs/)에서.
 
 ---
 
-## 1. Why enterprise ontology projects fail
+## 문서 목적
 
-Most enterprise ontology initiatives do not fail for technical reasons. They fail in one of four recognizable ways:
+본 문서는 Decision-Driven Ontology Engineering, 이하 DDOE의 문제의식, 핵심 원칙, 실행 모델, LLM 시대의 거버넌스 방식, 도입 경로와 한계를 설명하기 위한 한국어 백서다.
 
-- **Boiling the ocean.** The project begins by modeling "the enterprise" — every system, every table, every department. Eighteen months later there is a beautiful diagram and no user.
-- **The catalog trap.** The ontology is built bottom-up from what the data warehouse already contains. The result is a renamed data catalog: technically an ontology, semantically a mirror of yesterday's schemas, connected to no decision anyone makes.
-- **Governance theater.** Definitions are agreed in workshops, recorded in slides, and never enforced anywhere a system can see. Two quarters later, three departments hold three incompatible meanings of "work order."
-- **The demo cliff.** A vendor demo answers one question impressively. Scaling from the demo to operations fails because nothing in the demo constrained what should be built next, or when to stop.
+DDOE는 엔터프라이즈 온톨로지를 단순한 데이터 모델이나 시스템 명세로 보지 않는다.  
+DDOE에서 온톨로지는 고객이 실제 업무에서 더 나은 의사결정을 내리도록 돕는 운영 구조다.
 
-Large language models make all four failures cheaper to reach. An LLM will happily generate a plausible five-hundred-element ontology in minutes — plausible being precisely the problem. Generation is no longer the bottleneck. **Agreement is.** The scarce resources are the client's confirmed knowledge, the reconciliation of that knowledge with what source systems can actually supply, and the discipline to protect agreements from being silently regenerated away.
+본 백서는 다음 독자를 대상으로 한다.
 
-Decision-Driven Ontology Engineering (DDOE) is a methodology built around that observation.
+- AI Transformation, Data Transformation, Enterprise Architecture를 추진하는 경영진
+- 온톨로지, 시맨틱 레이어, 데이터 제품, AI Agent 기반 업무 혁신을 검토하는 실무 리더
+- Biz FDE, Tech FDE, Data Architect, Solution Architect
+- 고객사의 현업, IT, 데이터 거버넌스 담당자
+- LLM 기반 온톨로지 생성의 가능성과 위험을 함께 검토하는 파트너
 
-## 2. Five principles
+---
 
-**P1 — Decision-first.** Every object, property, link, and action must trace to a business question (BQ) and to a recurring decision that moves it. Elements that cannot name their decision are not built. This inverts the catalog trap: the ontology is the *demand side* of the enterprise, not a description of its supply.
+# Executive Summary
 
-**P2 — Operational-first.** The owner of a decision is a working-level department combination, not an executive. Executive metrics are aggregations of operational decisions; model the operational layer and the executive layer follows. In practice this means every core decision carries a named *who-combination*, a trigger, and the short list of inputs that are actually on the table when the decision is made.
+엔터프라이즈 온톨로지 프로젝트는 기술이 부족해서 실패하는 경우보다, 무엇을 위해 온톨로지를 만들어야 하는지 정의하지 못해서 실패하는 경우가 많다.  
+많은 프로젝트는 전사 시스템, 데이터베이스, 테이블, 컬럼을 먼저 펼쳐놓고 이를 객체와 속성으로 바꾸려 한다. 그 결과 그럴듯한 모델은 만들어지지만, 실제 현업 의사결정에는 쓰이지 않는 경우가 많다.
 
-**P3 — Standards for breadth, operations for depth.** Industry reference frames (APQC, SCOR, ISA-95, and peers) provide the map of end-to-end processes so nothing is invisibly missing. Depth — the properties that matter, the formulas, the source tables — comes only from the client's actual operations. Standards prevent blindness; they are never allowed to substitute for the client's reality.
+LLM의 등장으로 이 문제는 더 빨리, 더 크게 발생할 수 있다.  
+이제 LLM은 수백 개의 객체와 속성으로 구성된 온톨로지 초안을 몇 분 안에 만들 수 있다. 하지만 빠른 생성이 곧 좋은 온톨로지를 의미하지는 않는다. 오히려 “그럴듯하지만 검증되지 않은 구조”가 더 빠르게 늘어난다는 점이 새로운 위험이다.
 
-**P4 — Walking skeleton.** One end-to-end slice (the *flagship*) is driven from question to live data before anything is widened. Every wave of work has an explicit stop condition, agreed in writing before the wave starts. Thin, complete, closed — then repeat.
+DDOE의 핵심 주장은 다음과 같다.
 
-**P5 — The signed ledger.** Agreements are created by human signature and changed only by human signature. LLMs draft; they never overwrite. What must not change is not *asked* to stay unchanged — it is structurally withheld from the model and mechanically guarded on the way back (Section 4).
+> LLM 시대의 온톨로지 병목은 생성이 아니라 합의와 검증이다.
 
-## 3. The Wave model
+DDOE는 온톨로지 생성을 데이터 목록에서 시작하지 않는다.  
+고객이 실제로 답하고 싶은 비즈니스 질문에서 시작하고, 그 질문을 움직이는 반복적인 현업 의사결정을 찾는다. 이후 해당 의사결정에 필요한 KPI, 입력값, 객체, 속성, 링크를 역산하고, 실제 원천 시스템이 이를 공급할 수 있는지 검증한다.
 
-DDOE proceeds in six waves. Each wave has a defined input, output, and signature gate, and each maps one-to-one onto a supporting toolchain panel.
+DDOE는 전사 전체를 한 번에 모델링하지 않는다.  
+먼저 하나의 **대표 업무 흐름**을 선택한다. 대표 업무 흐름은 이번 사이클에서 Aim부터 Prove까지 끝까지 검증할 하나의 업무 흐름이다. 예를 들어 “구매 요청에서 발주까지”, “자재 부족에서 생산 지연 분석까지”, “설비 알람에서 정비 조치까지” 같은 흐름이 될 수 있다.
 
-| Wave | Name | Question it answers | Gate |
+DDOE의 목표는 더 많은 객체를 더 빨리 생성하는 것이 아니다.  
+실제 의사결정에 필요한 요소만 남기고, 그 요소가 실제 데이터로 뒷받침되는지 검증하며, 사람이 합의한 구조가 LLM에 의해 조용히 무너지지 않도록 보호하는 것이다.
+
+---
+
+# 1. 왜 엔터프라이즈 온톨로지 프로젝트는 실패하는가
+
+엔터프라이즈 온톨로지 프로젝트는 대개 기술적 난이도 때문에만 실패하지 않는다.  
+더 근본적인 실패 원인은 출발점과 운영 방식에 있다.
+
+대표적인 실패 패턴은 네 가지다.
+
+---
+
+## 1.1 모든 것을 한 번에 모델링하려는 실패
+
+첫 번째 실패는 전사를 한 번에 모델링하려는 시도다.
+
+프로젝트는 “전사 온톨로지”, “전사 데이터 모델”, “통합 지식 구조”라는 큰 목표로 시작한다.  
+모든 시스템, 모든 부서, 모든 테이블, 모든 업무 프로세스를 한 번에 다루려 한다.
+
+초기에는 이 접근이 매우 체계적으로 보인다.  
+하지만 시간이 지나면 다음 문제가 발생한다.
+
+- 범위가 너무 넓어 우선순위가 불명확해진다.
+- 모델은 커지지만 실제 사용자는 생기지 않는다.
+- 각 부서의 정의 충돌을 해결하지 못한 채 문서만 늘어난다.
+- 프로젝트가 끝나도 어떤 의사결정이 좋아졌는지 설명하기 어렵다.
+
+결과적으로 멋진 다이어그램은 생기지만, 실제 운영 의사결정은 바뀌지 않는다.
+
+DDOE는 이 실패를 피하기 위해 전사 전체가 아니라 하나의 대표 업무 흐름에서 시작한다.  
+대표 업무 흐름은 이번 사이클에서 처음부터 끝까지 검증할 하나의 업무 흐름을 의미한다.  
+예를 들어 “구매 요청에서 발주까지”, “자재 부족에서 생산 지연 분석까지”, “설비 알람에서 정비 조치까지” 같은 단위다.
+
+---
+
+## 1.2 데이터 카탈로그를 온톨로지로 착각하는 실패
+
+두 번째 실패는 보유한 데이터에서 출발하는 방식이다.
+
+많은 프로젝트가 데이터 웨어하우스, 데이터 레이크, ERP 테이블, 컬럼 목록을 먼저 분석한다.  
+그리고 이 데이터 구조를 객체, 속성, 관계로 이름만 바꾸어 온톨로지라고 부른다.
+
+이 방식의 문제는 온톨로지가 고객이 보유한 데이터의 거울이 될 뿐, 고객이 내려야 하는 의사결정의 구조가 되지 않는다는 점이다.
+
+예를 들어 어떤 회사의 데이터 웨어하우스에 다음 컬럼들이 있다고 하자.
+
+- order_id
+- material_code
+- supplier_id
+- planned_date
+- actual_date
+- quantity
+- status_code
+
+이 컬럼들을 객체와 속성으로 바꾸는 것만으로는 부족하다.  
+중요한 질문은 다음이다.
+
+- 이 데이터는 어떤 의사결정에 쓰이는가?
+- 누가 이 데이터를 보고 판단하는가?
+- 어떤 KPI 산식에 들어가는가?
+- 어떤 액션을 바꾸는가?
+- 이 데이터가 없으면 어떤 판단이 불가능해지는가?
+
+이 질문에 답하지 못하면 온톨로지는 결국 “이름을 바꾼 데이터 카탈로그”가 된다.
+
+DDOE는 이 실패를 피하기 위해 데이터 공급 측면이 아니라 비즈니스 수요 측면에서 시작한다.  
+즉, “어떤 데이터가 있는가?”보다 “어떤 의사결정을 지원해야 하는가?”를 먼저 묻는다.
+
+---
+
+## 1.3 거버넌스가 문서에만 머무르는 실패
+
+세 번째 실패는 거버넌스가 실제 시스템에 반영되지 않는 것이다.
+
+워크숍에서는 정의가 합의된다.  
+슬라이드에는 용어집이 만들어진다.  
+회의록에는 “Work Order의 정의를 통일한다”는 문장이 남는다.
+
+하지만 그 합의가 실제 시스템, 데이터 모델, Agent 컨텍스트, 온톨로지 구조에 강제되지 않으면 거버넌스는 작동하지 않는다.
+
+두 분기만 지나도 다음 일이 벌어진다.
+
+- 생산팀은 Work Order를 작업 지시로 이해한다.
+- 자재팀은 Work Order를 자재 소요와 연결된 작업 단위로 이해한다.
+- 품질팀은 Work Order를 검사 또는 재작업 단위로 이해한다.
+- 시스템에는 또 다른 코드와 상태값이 존재한다.
+
+모두 같은 단어를 쓰지만, 실제 의미는 다르다.  
+이 상태에서 LLM Agent가 답변을 생성하면 더 위험하다.  
+Agent는 표면적으로 일관된 답을 할 수 있지만, 그 답이 어떤 합의된 정의에 근거하는지 보장하기 어렵다.
+
+DDOE는 합의된 정의를 문서에만 남기지 않는다.  
+요소별 합의 이력을 원장으로 관리하고, 사람이 승인한 내용만 온톨로지에 반영한다.  
+또한 제외된 요소가 LLM에 의해 다시 생성되지 않도록 구조적으로 차단한다.
+
+---
+
+## 1.4 데모는 성공하지만 운영 확장은 실패하는 문제
+
+네 번째 실패는 데모 절벽이다.
+
+벤더 데모나 PoC에서는 하나의 질문에 매우 인상적으로 답할 수 있다.  
+하지만 운영으로 확장하려고 하면 문제가 드러난다.
+
+- 어떤 범위를 다음으로 만들지 정해져 있지 않다.
+- 언제 멈춰도 되는지 종료 기준이 없다.
+- 데모에서 사용한 데이터와 운영 데이터의 품질 차이가 크다.
+- 데모의 컨텍스트가 실제 현업 프로세스와 연결되지 않는다.
+- 사람의 합의 없이 LLM이 계속 그럴듯한 구조를 생성한다.
+
+결국 데모는 멋있지만, 실제 업무 프로세스에는 들어가지 못한다.
+
+DDOE는 데모 질문 하나에 답하는 것을 목표로 하지 않는다.  
+하나의 대표 업무 흐름을 선택하고, 비즈니스 질문, 핵심 의사결정, KPI 산식, 필요 입력값, 데이터 원천, 온톨로지 구조, 실데이터 검증까지 연결한다.  
+이 연결이 끝났을 때만 해당 대표 업무 흐름이 완료되었다고 본다.
+
+---
+
+# 2. DDOE의 핵심 관점
+
+DDOE의 핵심 관점은 단순하다.
+
+> 온톨로지는 데이터 모델이 아니라 의사결정을 지원하기 위한 운영 구조다.
+
+이 관점은 기존 접근과 출발점이 다르다.
+
+기존 접근은 보통 다음 질문에서 시작한다.
+
+> 우리에게 어떤 데이터가 있는가?  
+> 이 데이터를 어떤 객체와 속성으로 모델링할 수 있는가?
+
+DDOE는 다음 질문에서 시작한다.
+
+> 고객은 어떤 비즈니스 질문에 답하고 싶은가?  
+> 그 질문에 답하려면 어떤 반복 의사결정이 달라져야 하는가?  
+> 그 의사결정에 필요한 정보는 무엇인가?  
+> 그 정보는 실제 시스템에서 공급 가능한가?
+
+이 차이가 DDOE의 핵심이다.
+
+---
+
+## 2.1 대표 업무 흐름이란 무엇인가
+
+대표 업무 흐름은 이번 사이클에서 Aim부터 Prove까지 끝까지 검증할 하나의 업무 흐름이다.
+
+대표 업무 흐름은 전사 전체가 아니다.  
+또한 단순한 시스템 화면이나 데이터 테이블도 아니다.  
+고객의 핵심 비즈니스 질문과 연결되어 있고, 반복적인 현업 의사결정이 존재하며, 실제 데이터로 검증할 수 있는 업무 흐름이어야 한다.
+
+예를 들어 고객의 비즈니스 질문이 다음과 같다고 하자.
+
+> 생산 지연의 주요 원인은 무엇인가?
+
+이 질문은 너무 크다.  
+DDOE는 이 질문을 바로 전사 온톨로지로 만들지 않는다.  
+대신 이 질문을 설명할 수 있는 대표 업무 흐름 후보를 찾는다.
+
+예시는 다음과 같다.
+
+- 자재 부족이 Work Order 지연에 미치는 영향 분석
+- 설계 변경이 생산 일정에 미치는 영향 분석
+- 검사 재작업이 납기 준수율에 미치는 영향 분석
+- 협력사 납기 지연이 블록 생산 계획에 미치는 영향 분석
+
+이 중 하나를 첫 번째 대표 업무 흐름으로 선택한다.  
+그리고 그 흐름을 Aim, Frame, Build, Merge, Prove까지 끝까지 검증한다.
+
+대표 업무 흐름을 사용하는 이유는 명확하다.
+
+- 범위를 작게 유지할 수 있다.
+- 실제 의사결정과 연결할 수 있다.
+- 데이터 존재 여부를 빠르게 확인할 수 있다.
+- 실데이터 검증까지 진행할 수 있다.
+- 검증된 결과를 다음 흐름으로 확장할 수 있다.
+
+DDOE는 “넓게 시작해서 흐려지는 방식”이 아니라, “작게 시작해서 끝까지 검증하고 확장하는 방식”이다.
+
+---
+
+## 2.2 생성보다 중요한 것은 살아남을 요소를 정하는 것이다
+
+LLM은 온톨로지 초안을 빠르게 만들 수 있다.  
+문제는 초안이 아니라, 그 초안 중 무엇을 살릴지 결정하는 것이다.
+
+예를 들어 LLM이 제조업 온톨로지 초안을 만들면 다음과 같은 요소가 쉽게 생성된다.
+
+- Product
+- Material
+- Supplier
+- Work Order
+- Production Line
+- Equipment
+- Defect
+- Maintenance Event
+- Delivery Schedule
+- Quality Inspection
+
+이 목록은 그럴듯하다.  
+하지만 DDOE는 여기서 바로 온톨로지를 확정하지 않는다.
+
+각 요소에 대해 다음을 묻는다.
+
+- 이 요소는 어떤 비즈니스 질문과 연결되는가?
+- 이 요소는 어떤 반복 의사결정에 필요한가?
+- 이 요소의 정의를 현업이 승인했는가?
+- 이 요소를 실제 데이터로 뒷받침할 수 있는가?
+- 이 요소가 없으면 이번 대표 업무 흐름의 종료 기준을 만족할 수 없는가?
+
+이 질문을 통과한 요소만 온톨로지에 남는다.  
+따라서 DDOE에서 LLM은 생성자가 아니라 초안 작성자이자 보조자다.  
+최종 판단자는 사람이자 데이터 검증 결과다.
+
+---
+
+## 2.3 온톨로지는 비즈니스 수요와 데이터 공급이 만나는 지점이다
+
+DDOE는 온톨로지를 비즈니스 수요와 데이터 공급이 만나는 구조로 본다.
+
+비즈니스 수요는 위에서 아래로 내려온다.
+
+- 비즈니스 질문
+- 핵심 의사결정
+- KPI 산식
+- 필요 입력값
+- 필요한 객체와 속성
+
+데이터 공급은 아래에서 위로 올라온다.
+
+- 원천 시스템
+- 테이블
+- 컬럼
+- 조인 키
+- 데이터 품질
+- 최신성
+
+이 둘은 중간에서 만나야 한다.  
+그 지점이 DDOE의 Merge 단계다.
+
+```text
+비즈니스 수요
+BQ → 핵심 의사결정 → KPI 산식 → 필요 입력값
+                         ↓
+                       Merge
+                         ↑
+데이터 공급
+원천 시스템 → 테이블 → 컬럼 → 조인 키 → 데이터 품질
+```
+
+Merge를 통과하지 못한 요소는 온톨로지에 남지 않는다.  
+즉, “필요하지만 데이터가 없는 요소”도 확정할 수 없고, “데이터는 있지만 의사결정에 쓰이지 않는 요소”도 무조건 포함하지 않는다.
+
+---
+
+# 3. DDOE의 다섯 가지 원칙
+
+---
+
+## 3.1 원칙 1 — 의사결정 우선
+
+DDOE의 첫 번째 원칙은 의사결정 우선이다.
+
+모든 객체, 속성, 링크, 액션은 반드시 어떤 비즈니스 질문과 반복 의사결정에 연결되어야 한다.  
+연결할 의사결정이 없는 요소는 만들지 않는다.
+
+예를 들어 “Supplier Risk Score”라는 속성이 있어 보인다고 하자.  
+이 속성을 만들기 전에 다음을 물어야 한다.
+
+- 이 점수는 어떤 의사결정에 쓰이는가?
+- 구매팀이 공급사를 선택할 때 쓰는가?
+- 계약 갱신 여부를 판단할 때 쓰는가?
+- 긴급 발주 시 대체 공급사를 고를 때 쓰는가?
+- 해당 점수를 실제로 계산할 데이터가 있는가?
+
+이 질문에 답하지 못하면 해당 속성은 현재 대표 업무 흐름에서 제외해야 한다.
+
+의사결정 우선 원칙은 데이터 카탈로그 함정을 뒤집는다.  
+온톨로지는 기업이 보유한 데이터 공급의 설명서가 아니라, 기업이 실제로 필요로 하는 의사결정 수요의 구조다.
+
+---
+
+## 3.2 원칙 2 — 운영 현장 우선
+
+DDOE의 두 번째 원칙은 운영 현장 우선이다.
+
+경영진의 질문은 중요하다.  
+하지만 실제 의사결정은 대부분 현업 부서 조합에서 일어난다.
+
+예를 들어 CEO가 “납기 준수율을 개선하라”고 말할 수 있다.  
+하지만 실제로 납기 준수율을 움직이는 것은 다음과 같은 현업 판단이다.
+
+- 생산관리팀이 어떤 작업을 우선 조치할지 정한다.
+- 자재팀이 어떤 부족 자재를 긴급 발주할지 판단한다.
+- 설계팀이 어떤 설계 변경을 먼저 처리할지 결정한다.
+- 품질팀이 어떤 재검사를 우선 처리할지 판단한다.
+
+따라서 DDOE는 경영 지표에서 바로 온톨로지를 만들지 않는다.  
+경영 지표를 움직이는 운영 의사결정을 먼저 찾는다.
+
+좋은 의사결정 정의에는 다음이 들어간다.
+
+- 누가 결정하는가
+- 언제 결정하는가
+- 어떤 상황에서 결정이 발생하는가
+- 결정 직전에 어떤 입력값을 보는가
+- 결정 결과로 어떤 액션이 달라지는가
+
+이렇게 정의해야 온톨로지가 실제 업무와 연결된다.
+
+---
+
+## 3.3 원칙 3 — 표준은 넓이를 위해, 실제 운영 데이터는 깊이를 위해 사용한다
+
+DDOE는 산업 표준을 버리지 않는다.  
+오히려 초기에 넓은 지도를 그리기 위해 적극적으로 사용한다.
+
+예를 들어 다음과 같은 표준이나 참조 모델을 활용할 수 있다.
+
+- APQC
+- SCOR
+- ISA-95
+- PMBOK
+- BIAN
+- eTOM
+- 산업별 레퍼런스 프로세스
+
+하지만 표준은 출발점일 뿐이다.  
+표준이 고객의 실제 업무를 대신할 수는 없다.
+
+표준은 다음에 유용하다.
+
+- 빠뜨린 업무 흐름이 없는지 확인
+- 대표 업무 흐름 후보를 넓게 도출
+- 일반적인 객체와 프로세스 후보 생성
+- 고객과 공통 언어 형성
+
+반면 실제 깊이는 고객의 운영 데이터에서 나온다.
+
+- 고객의 KPI 산식
+- 고객의 업무 트리거
+- 고객의 SAP 또는 ERP 테이블
+- 고객의 Z-Table
+- 고객의 Excel 관리 파일
+- 고객의 예외 처리 방식
+- 고객 현업의 실제 판단 기준
+
+즉, 표준은 시야를 넓히기 위해 사용하고, 실제 온톨로지의 깊이는 고객 운영 현실에서 확보한다.
+
+---
+
+## 3.4 원칙 4 — 하나의 대표 업무 흐름을 끝까지 검증한다
+
+DDOE는 처음부터 전사를 모델링하지 않는다.  
+하나의 대표 업무 흐름을 선택하고, 그 흐름을 끝까지 검증한다.
+
+대표 업무 흐름은 다음 조건을 만족해야 한다.
+
+- 고객의 핵심 비즈니스 질문과 연결된다.
+- 반복적인 현업 의사결정이 존재한다.
+- 실제 데이터 원천이 있을 가능성이 높다.
+- 한 분기 내 Aim부터 Prove까지 진행할 수 있다.
+- 결과가 나오면 다음 대표 업무 흐름으로 확장할 수 있다.
+
+중요한 것은 “좁지만 끝까지”다.  
+객체 몇 개만 정의하고 끝나는 것이 아니라, 실제 데이터로 질문에 답할 수 있어야 한다.
+
+이 원칙은 데모 절벽을 막기 위한 장치다.  
+하나의 대표 업무 흐름을 live data까지 관통하지 못하면 확장 논의는 의미가 없다.
+
+---
+
+## 3.5 원칙 5 — 합의는 원장으로 보호한다
+
+DDOE의 다섯 번째 원칙은 합의 보호다.
+
+온톨로지 프로젝트에서 가장 위험한 것은 한 번 합의한 내용이 조용히 사라지거나 바뀌는 것이다.  
+LLM을 사용할 때 이 위험은 더 커진다.
+
+예를 들어 회의에서 어떤 속성을 제외하기로 합의했다고 하자.  
+하지만 이후 LLM에게 다시 온톨로지를 보완하라고 하면 그 속성이 다시 생성될 수 있다.  
+또는 기존 속성명이 바뀌면서 이전 합의 이력과 데이터 매핑이 끊어질 수 있다.
+
+DDOE는 이를 막기 위해 합의 이력을 원장으로 관리한다.
+
+합의 이력에는 다음이 기록된다.
+
+- 어떤 요소를 승인했는가
+- 어떤 요소를 제외했는가
+- 어떤 요소를 보강하기로 했는가
+- 어떤 요소를 계산식으로 대체했는가
+- 누가 언제 승인했는가
+- 어떤 데이터 검증 결과로 상태가 바뀌었는가
+
+이 원장은 LLM이 직접 수정할 수 없다.  
+사람의 승인이나 이후 데이터 검증 결과만 원장을 바꿀 수 있다.
+
+---
+
+# 4. DDOE Wave 모델
+
+DDOE는 여섯 개의 Wave로 진행된다.  
+각 Wave는 명확한 질문, 산출물, 게이트를 가진다.
+
+| Wave | 이름 | 이 단계에서 답하는 질문 | 게이트 |
 |---|---|---|---|
-| 0 | **Aim** | Which single end-to-end slice do we drive first? | Sponsor signs the flagship |
-| 1 | **Frame** | What is tracked, who decides, and when are we done? | Decision owners sign |
-| 2 | **Build** | What ontology does the demand side imply? | none — output is a draft |
-| 3 | **Merge** | Can the supply side actually back it? | **Joint Biz–Tech signature** |
-| 4 | **Prove** | Does live data answer the flagship question? | Stop condition confirmed |
-| 5 | **Scale** | What is the next slice? | Slice closed |
-
-Two structural ideas run through the waves.
-
-**The hourglass.** Business works top-down (standards → decisions → KPI formulas → required inputs); technology works bottom-up (source profiling → tables → columns → freshness). The two flows meet at a deliberate narrow point — the *neck* — which is Wave 3, Merge. Only what passes through the neck, with a joint signature, becomes ontology. Two named roles hold the two flows: the **Biz FDE** (forward-deployed business engineer) owns the top half; the **Tech FDE** owns the bottom half.
-
-**Reverse derivation.** Wave 2 does not ask anyone to enumerate objects. It derives them: variables in signed KPI formulas become properties; the inputs of the signed core decision become properties; the anchor object's lifecycle becomes states and transition actions. Every derived element carries provenance — `client_adopted`, `standard_generated`, or `hypothesis` — and every hypothesis must face judgment in Merge. The ontology's first draft is therefore an *audit trail of demand*, not a brainstorm.
-
-## 4. Governance for the LLM era
-
-Merge is where DDOE differs most from both classical ontology engineering and from naive LLM generation. It runs as a convergence loop: **judge → agree → resolve → judge again**, with the count of unresolved gaps as the public progress metric.
-
-**Judgment.** Demand-side elements are joined against the supply-side profile (a structured data-definition sheet owned by the Tech FDE). Each element is judged Match, Gap, Surplus, or Conflict. A judgment pass is the unit of measurement: one pass, one point on the convergence curve.
-
-**Agreement — the ledger.** Non-matching elements go to joint review. Elements touching the flagship's KPI formulas or the core decision's inputs are graded *S-critical*; the signature gate requires all S-critical items resolved, while the long tail may remain deliberately deferred. Every resolution — supplement the data, replace with a derived calculation, redefine, exclude, adopt as a new opportunity — is recorded in a per-element **consensus ledger**, keyed by element identity, with the signer. The ledger changes through exactly two paths: a human signature, or automatic completion when a previously agreed supplement returns as Match in a later judgment pass. No model writes to it.
-
-**Resolution — partial redesign under guard.** Items agreed for redesign are sent to an LLM — but only those items. Excluded elements are not mentioned in the prompt with an instruction to leave them alone; they are absent by construction. The returning patch passes a mechanical **merge guard** that blocks three moves regardless of how plausible they look: resurrecting an excluded element, modifying anything outside the agreed targets, and renaming existing elements (renames orphan every mapping and agreement attached to the old name). The guarded diff — modified, added, blocked — is displayed and merged only on explicit human approval, as a numbered *resolution round*.
-
-**Why this matters.** Probabilistic regeneration breaks human agreements in four quiet ways: excluded elements reappear, renamed elements orphan their history, confirmed values drift, and re-judgment contradicts what was signed. Prompt-level politeness ("do not change X") is not governance. Structural withholding plus mechanical guards is. To our knowledge this combination — provenance-tagged generation, a signature-only ledger, and guarded partial redesign — is not described in existing ontology methodology literature, and we consider it DDOE's primary contribution.
-
-**Instrumentation.** The toolchain records every judgment pass automatically: gap counts, resolution rate, rounds, signatures, timestamps. The engagement's headline is a sentence of the form *"Gaps N₀ → N in n judgment passes, r resolution rounds, w weeks, h hours of joint review."* The measurement protocol (what counts as a pass, when the curve resets, how human hours are logged) is fixed before the engagement starts.
-
-## 5. Case study — shipbuilding EPC *(reserved for measured data)*
-
-*This section will be populated exclusively from instrumented data (`run.json` metrics and the convergence-history sheet of the reconciliation workbook) of the first reference engagement: a Korean shipbuilding EPC, flagship slice "inquiry-to-contract" (pricing and delivery-date decision).*
-
-| Headline metric | Value |
-|---|---|
-| Gap convergence (first → final judgment pass) | *TBD* |
-| Judgment passes / resolution rounds | *TBD* |
-| Calendar duration / joint-review hours | *TBD* |
-| Property backing rate at close (share of properties with confirmed source columns) | *TBD* |
-| KPI formulas rescued from boilerplate in the Frame workshop | *TBD (observed baseline: 103 of 130 client KPI formulas were boilerplate at intake)* |
-
-*One qualitative note is already reportable: the intake finding above — 79% of client KPI definitions were non-computable boilerplate — motivated a mandatory KPI formula workshop in Wave 1, now part of the playbook.*
-
-## 6. DDOE and adjacent approaches
-
-| Approach | What it is good at | Where DDOE differs |
-|---|---|---|
-| **Enterprise architecture (TOGAF et al.)** | Comprehensive framing, governance bodies | DDOE ships one live slice before widening; gates are signatures on artifacts, not board meetings |
-| **Data mesh / data products** | Ownership and productization of supply | DDOE models the *demand* side first; a data product is the answer, the decision is the question |
-| **Semantic layer practice (dbt, Cube…)** | Metric consistency over warehouse tables | DDOE produces the semantic layer as one *output* (it exports to dbt), but adds decisions, actions, and lifecycle — things a metric store cannot carry |
-| **Classical ontology engineering (OWL/Protégé lineage)** | Formal rigor, reasoning | DDOE trades logical completeness for decision coverage and adoption speed; it exports to formal schemas (LinkML) when rigor is needed |
-| **LLM context engineering** | Fast, flexible agent grounding | DDOE is a *governed source* for it: the context pack export includes the signed ontology and — critically — the list of elements the review explicitly excluded, as an anti-hallucination guard |
-
-DDOE is complementary to most of these: it is a front-end discipline for deciding *what deserves to exist*, and it deliberately exports into the formats those ecosystems consume.
-
-## 7. Adoption path, and what DDOE does not claim
-
-**Adoption.** A first engagement needs: one flagship slice, one Biz FDE, one Tech FDE with source-system access, a sponsor willing to sign a stop condition, and roughly one quarter. The playbook (companion document) specifies gates, workshop scripts, and failure patterns per wave.
-
-**Honest limits.**
-- **Evidence base is early.** One reference engagement, instrumented; convergence numbers will be published as measured, not projected (Section 5).
-- **Cross-slice reconciliation is in design.** DDOE currently guarantees consistency *within* a slice. The promotion procedure for merging slices into a global ontology — same ledger discipline, applied between slices — is specified but not yet field-tested.
-- **Input quality is a real dependency.** Where client KPI definitions are boilerplate, Wave 1 absorbs the cost of rebuilding them. The methodology makes this visible early; it does not make it free.
-- **DDOE is not a reasoning framework.** It does not attempt OWL-grade logical inference; organizations needing formal reasoning should treat DDOE's output as input to that work.
+| 0 | Aim | 어떤 하나의 대표 업무 흐름을 먼저 끝까지 검증할 것인가? | Sponsor가 대표 업무 흐름 승인 |
+| 1 | Frame | 무엇을 추적하고, 누가 결정하며, 언제 완료로 볼 것인가? | 실제 의사결정 주체가 승인 |
+| 2 | Build | 정의된 의사결정이 요구하는 온톨로지 초안은 무엇인가? | 게이트 없음. 결과는 초안 |
+| 3 | Merge | 필요한 정보가 실제 데이터로 공급 가능한가? | Biz와 Tech 공동 승인 |
+| 4 | Prove | 실데이터로 기준 질문에 답할 수 있는가? | 정지조건 충족 확인 |
+| 5 | Scale | 다음으로 확장할 대표 업무 흐름은 무엇인가? | 현재 흐름 종료 및 다음 후보 승인 |
 
 ---
 
-*Decision-Driven Ontology Engineering (DDOE), v0.1. The methodology specification and workbook templates are published openly; the supporting toolchain and prompt assets are proprietary. Contact: jaemin.kim1187@gmail.com*
+## 4.1 Wave 0 — Aim
+
+Aim 단계에서는 첫 번째 대표 업무 흐름을 선택한다.  
+대표 업무 흐름은 이번 사이클에서 처음부터 끝까지 검증할 하나의 업무 흐름이다.
+
+이 단계의 핵심 질문은 다음이다.
+
+> 이번에 어떤 업무 흐름 하나를 끝까지 검증할 것인가?
+
+첫 흐름은 너무 넓으면 안 된다.  
+예를 들어 “전사 생산 최적화”는 너무 크다.  
+대신 “자재 부족이 특정 Work Order의 납기 지연에 미치는 영향 분석”처럼 좁고 검증 가능한 흐름이 좋다.
+
+Aim의 결과는 대표 업무 흐름 카드다.  
+이 카드에는 비즈니스 질문, 의사결정 후보, KPI 후보, 데이터 원천 후보, Sponsor 승인 내용이 들어간다.
+
+---
+
+## 4.2 Wave 1 — Frame
+
+Frame 단계에서는 선택한 대표 업무 흐름 안에서 실제로 어떤 의사결정을 지원할지 정의한다.
+
+이 단계의 핵심 질문은 다음이다.
+
+> 무엇을 추적하고, 누가 어떤 상황에서 결정하며, 무엇이 확인되면 완료로 볼 것인가?
+
+Frame에서는 네 가지를 정한다.
+
+1. 앵커 객체
+2. 핵심 의사결정
+3. KPI 산식
+4. 정지조건
+
+앵커 객체는 해당 흐름에서 계속 추적할 핵심 업무 객체다.  
+핵심 의사결정은 현업이 반복적으로 내리는 판단이다.  
+KPI 산식은 해당 판단의 성과를 측정하는 계산식이다.  
+정지조건은 실데이터로 무엇이 확인되면 이번 흐름을 완료로 볼지 정한 기준이다.
+
+Frame이 약하면 Build 이후 모든 구조가 흔들린다.  
+따라서 이 단계에서는 빠르게 넘어가는 것보다 정확히 합의하는 것이 중요하다.
+
+---
+
+## 4.3 Wave 2 — Build
+
+Build 단계에서는 Frame에서 정의한 의사결정, KPI, 입력값을 바탕으로 온톨로지 초안을 만든다.
+
+이 단계의 핵심 질문은 다음이다.
+
+> 이 의사결정을 지원하려면 어떤 객체, 속성, 링크, 액션이 필요한가?
+
+Build는 사람에게 모든 객체를 나열하라고 요구하지 않는다.  
+대신 Frame에서 승인된 요소를 기준으로 역산한다.
+
+예를 들어 다음과 같이 변환된다.
+
+- KPI 산식의 변수는 속성 후보가 된다.
+- 핵심 의사결정의 필요 입력값은 속성 또는 링크 후보가 된다.
+- 앵커 객체의 생애주기는 상태와 전이 액션 후보가 된다.
+- 표준 모델에서 유도된 항목은 검토 후보가 된다.
+
+Build 결과는 확정본이 아니다.  
+초안이며, 모든 요소는 Merge에서 검증되어야 한다.
+
+---
+
+## 4.4 Wave 3 — Merge
+
+Merge는 DDOE의 핵심 단계다.  
+이 단계에서는 Biz가 정의한 수요와 Tech가 확인한 데이터 공급을 대조한다.
+
+이 단계의 핵심 질문은 다음이다.
+
+> 이 온톨로지 요소는 실제 의사결정에 필요하며, 실제 데이터로 뒷받침되는가?
+
+Merge의 판정 유형은 네 가지다.
+
+| 판정 | 의미 |
+|---|---|
+| Match | 필요하고 데이터 근거도 확인된 항목 |
+| Gap | 필요하지만 데이터 근거가 아직 확인되지 않은 항목 |
+| Surplus | 데이터는 있지만 현재 의사결정에는 쓰이지 않는 항목 |
+| Conflict | Biz 정의와 Tech 데이터 정의가 충돌하는 항목 |
+
+Merge는 한 번에 끝나는 회의가 아니다.  
+판정, 합의, 해소, 재판정을 반복하면서 Gap과 Conflict를 줄여가는 수렴 과정이다.
+
+---
+
+## 4.5 Wave 4 — Prove
+
+Prove 단계에서는 Merge를 통과한 온톨로지가 실제 데이터로 기준 질문에 답할 수 있는지 검증한다.
+
+이 단계의 핵심 질문은 다음이다.
+
+> 이 온톨로지는 실데이터로 고객의 질문에 답할 수 있는가?
+
+검증 대상은 세 가지다.
+
+1. 구조 품질
+2. 데이터 정합성
+3. CQ 응답 가능성
+
+CQ는 Competency Question의 약자로, 온톨로지가 답할 수 있어야 하는 검증 질문이다.  
+예를 들어 “지연 위험이 가장 큰 Work Order는 무엇인가?”, “그 지연 원인은 자재 부족인가 설계 변경인가?” 같은 질문이다.
+
+정지조건이 실데이터로 충족되면 Prove를 통과한다.
+
+---
+
+## 4.6 Wave 5 — Scale
+
+Scale 단계에서는 검증된 구조를 다음 대표 업무 흐름으로 확장한다.
+
+이 단계의 핵심 질문은 다음이다.
+
+> 다음으로 어떤 대표 업무 흐름을 검증할 것인가?
+
+중요한 것은 재사용과 재검증의 균형이다.  
+첫 대표 업무 흐름에서 검증한 객체, 용어, 데이터 매핑, CQ는 다음 흐름에서 재사용할 수 있다.  
+하지만 새 흐름의 의사결정에서도 같은 의미인지 반드시 다시 확인해야 한다.
+
+---
+
+# 5. LLM 시대의 온톨로지 거버넌스
+
+LLM은 온톨로지 생성을 빠르게 만든다.  
+하지만 동시에 합의된 구조를 무너뜨릴 위험도 만든다.
+
+DDOE는 LLM 사용을 금지하지 않는다.  
+오히려 적극적으로 사용한다.  
+다만 LLM의 역할을 명확히 제한한다.
+
+> LLM은 초안을 만들고 보완안을 제안할 수 있다.  
+> 하지만 무엇이 합의된 온톨로지로 남을지는 사람이 결정하고, 데이터가 검증한다.
+
+---
+
+## 5.1 Merge는 수렴 루프다
+
+Merge는 다음 루프로 진행된다.
+
+```text
+판정 → 합의 → 해소 → 재판정
+```
+
+각 단계의 의미는 다음과 같다.
+
+| 단계 | 설명 |
+|---|---|
+| 판정 | Biz 수요와 Tech 공급을 비교해 Match, Gap, Surplus, Conflict로 분류한다. |
+| 합의 | Gap, Surplus, Conflict 항목에 대해 사람이 해소 방향을 결정한다. |
+| 해소 | 데이터 보강, 계산식 대체, 정의 재조정, 제외, 후속 후보 등록 중 하나로 처리한다. |
+| 재판정 | 변경 결과를 다시 판정해 Gap과 Conflict가 줄었는지 확인한다. |
+
+이 과정을 반복하면서 온톨로지는 점점 수렴한다.  
+DDOE에서 진행률은 “문서가 몇 장 작성되었는가”가 아니라 “해결되지 않은 Gap과 Conflict가 얼마나 줄었는가”로 측정한다.
+
+---
+
+## 5.2 합의 이력은 사람과 데이터만 바꿀 수 있다
+
+DDOE의 합의 이력은 다음 두 가지 경로로만 변경된다.
+
+1. 사람이 명시적으로 승인한 경우
+2. 이전에 보강하기로 합의한 항목이 이후 판정에서 Match로 확인된 경우
+
+LLM은 합의 이력을 읽을 수는 있지만 직접 바꿀 수 없다.
+
+이 원칙이 중요한 이유는 LLM이 확률적으로 구조를 재생성하기 때문이다.  
+LLM은 이전에 제외한 요소를 다시 만들 수 있고, 이름을 바꾸거나, 확정된 값을 조금씩 변형할 수 있다.  
+이런 변화는 겉으로는 자연스러워 보여도, 실제로는 합의 이력과 데이터 매핑을 깨뜨린다.
+
+---
+
+## 5.3 프롬프트 지시는 거버넌스가 아니다
+
+LLM에게 “이 항목은 바꾸지 마세요”라고 말하는 것만으로는 충분하지 않다.  
+프롬프트 지시는 약속이지, 통제 장치가 아니다.
+
+DDOE는 더 강한 방식을 사용한다.
+
+첫째, 제외한 요소는 LLM 프롬프트에 넣지 않는다.  
+즉, “건드리지 말라”고 말하는 것이 아니라 애초에 보이지 않게 한다.
+
+둘째, LLM이 반환한 변경안은 병합 가드를 통과해야 한다.  
+병합 가드는 다음 행동을 차단한다.
+
+- 제외한 요소를 다시 생성하는 것
+- 합의된 대상 밖의 요소를 수정하는 것
+- 기존 요소명을 임의로 바꾸는 것
+
+셋째, 병합 가드를 통과한 변경안도 사람이 승인해야 반영된다.
+
+이 방식은 LLM을 믿지 않는 것이 아니다.  
+LLM이 잘하는 일과 사람이 책임져야 하는 일을 분리하는 것이다.
+
+---
+
+## 5.4 DDOE의 기여
+
+DDOE는 출처 추적, 사람 승인, LLM 보조 생성, 거버넌스 원장, 부분 재설계를 각각 새롭게 발명했다고 주장하지 않는다.  
+이 요소들은 이미 여러 데이터·AI·소프트웨어 엔지니어링 실무에서 부분적으로 사용되어 왔다.
+
+DDOE의 기여는 이 요소들을 엔터프라이즈 온톨로지 구축의 반복 가능한 운영 모델로 묶었다는 점이다.
+
+즉, DDOE의 차별점은 다음 조합에 있다.
+
+- 의사결정에서 출발하는 온톨로지 생성
+- 대표 업무 흐름 단위의 작고 검증 가능한 시작
+- Biz 수요와 Tech 공급을 명시적으로 정합하는 Merge 게이트
+- 요소별 출처 태그
+- 사람의 승인으로만 변경되는 합의 원장
+- LLM 부분 재설계에 대한 구조적 차단과 병합 가드
+- Gap 수렴을 프로젝트 진행률로 측정하는 방식
+
+이 조합은 LLM 시대의 온톨로지 프로젝트에서 특히 중요하다.  
+생성 속도가 빨라질수록, 무엇을 남기고 무엇을 제외할지 결정하는 거버넌스가 더 중요해지기 때문이다.
+
+---
+
+# 6. 초기 현장 관찰 — 조선 EPC 사례
+
+본 섹션은 첫 레퍼런스 프로젝트의 계측 데이터가 완성되기 전까지, 공개 가능한 초기 관찰만 기록한다.  
+전체 수렴 지표는 `run.json`과 Biz-Tech 정합 워크북의 convergence history를 통해 측정된 값만 사용한다.
+
+현재 기준으로 확인된 초기 관찰은 다음과 같다.
+
+---
+
+## 6.1 대상 대표 업무 흐름
+
+초기 레퍼런스는 한국 조선 EPC 맥락의 inquiry-to-contract 흐름이다.  
+이 흐름은 가격 및 납기 의사결정과 연결된다.
+
+대표 업무 흐름은 다음 질문을 중심으로 구성된다.
+
+> 고객 문의가 계약으로 전환되는 과정에서, 가격과 납기 판단에 필요한 정보는 무엇이며, 그 정보는 실제 데이터로 뒷받침되는가?
+
+이 흐름은 다음 이유로 DDOE의 초기 적용 대상으로 적합하다.
+
+- 명확한 비즈니스 질문이 존재한다.
+- 가격과 납기라는 반복 의사결정이 있다.
+- KPI 산식과 입력값을 검증할 필요가 크다.
+- 견적, 계약, 납기, 자재, 생산 가능성 등 여러 데이터 원천이 연결된다.
+- 실데이터로 검증 가능한 정지조건을 만들 수 있다.
+
+---
+
+## 6.2 KPI 정의의 초기 문제
+
+초기 진단에서 고객 KPI 정의 130개 중 103개가 계산 가능한 산식이 아니라 형식적 문장 또는 보일러플레이트 정의에 가까웠다.  
+비율로는 약 79%다.
+
+이는 중요한 발견이다.  
+KPI 이름이 존재한다고 해서 바로 온톨로지 속성으로 변환할 수 있는 것은 아니기 때문이다.
+
+예를 들어 다음과 같은 KPI 정의는 온톨로지 구축에 바로 사용할 수 없다.
+
+> 납기 준수율: 납기를 준수한 비율  
+> 가격 경쟁력: 시장 대비 경쟁력 있는 가격 수준  
+> 생산 효율성: 생산 활동의 효율 정도
+
+이런 정의는 사람이 읽기에는 익숙하지만, 시스템이 계산하기에는 부족하다.  
+DDOE에서는 이를 다음 수준까지 풀어써야 한다.
+
+- 분자는 무엇인가?
+- 분모는 무엇인가?
+- 기준일은 무엇인가?
+- 집계 주기는 무엇인가?
+- 분석 차원은 무엇인가?
+- 이 KPI가 나쁘면 어떤 의사결정이 달라지는가?
+- 필요한 데이터 원천은 무엇인가?
+
+이 관찰을 바탕으로 DDOE 플레이북에는 Wave 1 KPI 산식 워크숍이 필수 단계로 포함된다.
+
+---
+
+## 6.3 향후 공개할 계측 지표
+
+레퍼런스 프로젝트가 완료되면 다음 지표를 공개한다.
+
+| 지표 | 설명 |
+|---|---|
+| Gap 수렴 | 첫 판정 대비 최종 판정에서 Gap이 얼마나 줄었는지 |
+| 판정 회차 | Biz 수요와 Tech 공급을 대조한 공식 판정 횟수 |
+| 해소 라운드 | Gap 또는 Conflict를 해결하기 위해 수행한 보완 회차 |
+| 캘린더 기간 | 대표 업무 흐름 시작부터 Prove까지 걸린 기간 |
+| 공동 리뷰 시간 | Biz, Tech, 현업이 함께 검토한 총 시간 |
+| 속성 근거율 | 최종 속성 중 실제 원천 컬럼으로 뒷받침되는 비율 |
+| KPI 산식 보정 수 | 보일러플레이트 KPI를 계산 가능한 산식으로 전환한 수 |
+| CQ 응답률 | Prove 단계에서 answered로 판정된 CQ 비율 |
+
+DDOE는 추정치를 성과처럼 제시하지 않는다.  
+계측된 데이터만 결과로 사용한다.
+
+---
+
+# 7. DDOE와 인접 접근법
+
+DDOE는 기존 접근법을 대체하기보다, 무엇을 만들어야 하는지 결정하는 전단의 운영 discipline으로 보는 것이 적절하다.
+
+| 접근법 | 잘하는 것 | DDOE와의 차이 |
+|---|---|---|
+| Enterprise Architecture | 전사 구조, 거버넌스 체계, 원칙 정립 | DDOE는 전사 설계보다 하나의 대표 업무 흐름을 먼저 검증한다. 게이트는 위원회 회의가 아니라 산출물과 서명이다. |
+| Data Mesh / Data Product | 데이터 소유권, 데이터 제품화, 공급 측면의 책임 구조 | DDOE는 데이터 제품보다 먼저 의사결정을 정의한다. 데이터 제품은 답이고, 의사결정은 질문이다. |
+| Semantic Layer | 지표 일관성, 웨어하우스 기반 metric 관리 | DDOE는 semantic layer를 산출물로 만들 수 있지만, 그보다 앞서 의사결정, 액션, 객체 생애주기를 정의한다. |
+| Classical Ontology Engineering | 형식 논리, 추론, 엄밀한 스키마 | DDOE는 논리적 완전성보다 의사결정 커버리지와 운영 채택 속도를 우선한다. 필요하면 LinkML 등 형식 스키마로 export한다. |
+| LLM Context Engineering | 빠른 Agent grounding, 유연한 컨텍스트 구성 | DDOE는 검증된 컨텍스트의 원천이 된다. 특히 명시적으로 제외된 요소 목록을 함께 제공해 환각을 줄인다. |
+
+DDOE의 위치를 한 문장으로 정리하면 다음과 같다.
+
+> DDOE는 온톨로지, 시맨틱 레이어, 데이터 제품, AI Agent 컨텍스트가 무엇을 포함해야 하는지 결정하는 전단 방법론이다.
+
+---
+
+# 8. 도입 경로
+
+DDOE를 처음 적용할 때 필요한 것은 대규모 전담 조직이 아니다.  
+오히려 작은 팀으로 하나의 대표 업무 흐름을 끝까지 검증하는 것이 중요하다.
+
+첫 도입에 필요한 최소 조건은 다음과 같다.
+
+- 하나의 대표 업무 흐름
+- Biz FDE 1명
+- Tech FDE 1명
+- 원천 시스템 접근 권한
+- 현업 의사결정 주체
+- Sponsor의 정지조건 승인
+- 약 한 분기 수준의 실행 기간
+
+처음부터 전사 표준을 만들려고 하지 않는다.  
+첫 번째 대표 업무 흐름에서 방법론이 실제로 작동하는지 검증하고, 그 결과를 바탕으로 다음 대표 업무 흐름으로 확장한다.
+
+---
+
+## 8.1 권장 도입 순서
+
+### 1단계 — 후보 대표 업무 흐름 도출
+
+산업 표준과 고객의 초기 비즈니스 질문을 바탕으로 후보 대표 업무 흐름을 도출한다.
+
+### 2단계 — 첫 대표 업무 흐름 선택
+
+반복 의사결정, 데이터 존재 가능성, Sponsor 우선순위를 기준으로 하나의 대표 업무 흐름만 선택한다.
+
+### 3단계 — Frame 워크숍
+
+앵커 객체, 핵심 의사결정, KPI 산식, 정지조건을 합의한다.
+
+### 4단계 — Build 및 Merge
+
+온톨로지 초안을 생성하고, Biz 수요와 Tech 공급을 정합한다.
+
+### 5단계 — Prove
+
+실데이터로 정지조건을 확인한다.
+
+### 6단계 — Scale
+
+첫 대표 업무 흐름의 재사용 요소와 보류 요소를 정리하고, 다음 대표 업무 흐름을 선택한다.
+
+---
+
+# 9. DDOE가 주장하지 않는 것
+
+백서는 방법론의 강점뿐 아니라 한계도 명확히 해야 한다.  
+DDOE는 다음을 주장하지 않는다.
+
+---
+
+## 9.1 DDOE는 모든 산업에서 이미 검증 완료된 방법론이라고 주장하지 않는다
+
+DDOE의 실증 기반은 아직 초기 단계다.  
+첫 레퍼런스 프로젝트를 통해 계측 데이터를 축적하고 있으며, 결과는 추정이 아니라 측정값으로 공개되어야 한다.
+
+---
+
+## 9.2 DDOE는 전역 온톨로지 병합 문제가 완전히 해결되었다고 주장하지 않는다
+
+DDOE는 하나의 대표 업무 흐름 내부의 일관성을 우선 보장한다.  
+여러 대표 업무 흐름을 하나의 전역 온톨로지로 병합하는 절차는 별도의 승격 및 정합 규칙이 필요하다.
+
+이 절차는 동일한 합의 원장 원칙을 업무 흐름 간에도 적용하는 방향으로 설계할 수 있지만, 충분한 현장 검증이 필요하다.
+
+---
+
+## 9.3 DDOE는 고객의 낮은 입력 품질을 없애주지 않는다
+
+고객의 KPI 정의가 형식적이면 Wave 1에서 이를 다시 풀어써야 한다.  
+고객의 데이터 정의가 불명확하면 Merge에서 이를 확인해야 한다.
+
+DDOE는 이 비용을 없애주지 않는다.  
+다만 이 비용이 프로젝트 후반이 아니라 초기에 드러나게 만든다.
+
+---
+
+## 9.4 DDOE는 OWL 수준의 형식 추론 프레임워크가 아니다
+
+DDOE는 의사결정 커버리지와 운영 채택 속도를 우선한다.  
+OWL 수준의 엄밀한 논리 추론이 필요한 조직은 DDOE 결과물을 formal ontology engineering의 입력으로 사용할 수 있다.
+
+즉, DDOE는 형식 추론을 대체하는 것이 아니라, 무엇을 형식화할 가치가 있는지 결정하는 전단 구조에 가깝다.
+
+---
+
+# 10. 결론
+
+DDOE는 LLM 시대의 엔터프라이즈 온톨로지 구축을 위한 운영 방법론이다.  
+핵심은 더 많은 객체를 더 빨리 생성하는 것이 아니다.  
+핵심은 실제 의사결정에 필요한 요소만 남기고, 그 요소가 실제 데이터로 뒷받침되는지 검증하며, 사람이 합의한 구조가 LLM에 의해 조용히 무너지지 않도록 보호하는 것이다.
+
+DDOE는 다음 질문에 답하려 한다.
+
+> 무엇을 온톨로지로 만들 가치가 있는가?  
+> 누가 그 필요성을 승인했는가?  
+> 어떤 데이터가 이를 뒷받침하는가?  
+> 이 구조는 실제 질문에 답할 수 있는가?  
+> 그리고 이 합의는 다음 생성 과정에서도 보호되는가?
+
+이 질문에 답할 수 있을 때, 온톨로지는 단순한 데이터 모델이 아니라 실제 업무 운영 구조가 된다.
+
+---
+
+# 부록 A. DDOE를 한 문단으로 설명하기
+
+DDOE는 온톨로지를 데이터 목록에서 바로 만들지 않고, 고객이 실제로 바꾸고 싶은 의사결정에서 출발하는 방법론이다. 먼저 하나의 중요한 대표 업무 흐름을 선택하고, 그 안에서 누가 어떤 판단을 내려야 하는지 정의한다. 이후 그 판단에 필요한 KPI, 입력값, 객체, 속성을 역산하고, 실제 고객 데이터에 존재하는지 Biz와 Tech가 함께 검증한다. 마지막으로 실데이터로 고객 질문에 답할 수 있는지 확인한 뒤, 검증된 구조만 다음 대표 업무 흐름으로 확장한다.
+
+---
+
+# 부록 B. 핵심 용어
+
+| 용어 | 설명 |
+|---|---|
+| DDOE | Decision-Driven Ontology Engineering. 의사결정 중심 온톨로지 엔지니어링 방법론 |
+| BQ | Business Question. 고객이 답하고 싶은 비즈니스 질문 |
+| 대표 업무 흐름 | 이번 사이클에서 Aim부터 Prove까지 끝까지 검증할 하나의 업무 흐름 |
+| 앵커 객체 | 대표 업무 흐름에서 상태를 계속 추적할 핵심 업무 객체 |
+| 핵심 의사결정 | 현업이 반복적으로 내리는 중요한 판단 |
+| 필요 입력값 | 핵심 의사결정을 내리기 위해 필요한 정보 |
+| KPI 산식 | 성과 지표를 계산 가능한 형태로 정의한 식 |
+| Merge | Biz 수요와 Tech 공급을 대조하는 정합 단계 |
+| Gap | 필요하지만 데이터 근거가 확인되지 않은 항목 |
+| Conflict | Biz 정의와 Tech 데이터 정의가 충돌하는 항목 |
+| Surplus | 데이터는 있지만 현재 의사결정에는 쓰이지 않는 항목 |
+| S급 항목 | KPI, 핵심 의사결정, 정지조건에 직접 연결된 중요 항목 |
+| 합의 원장 | 요소별 승인, 제외, 보강, 재정의 이력을 기록한 원장 |
+| CQ | Competency Question. 온톨로지가 답할 수 있어야 하는 검증 질문 |
+| Prove | 실데이터로 정지조건 충족 여부를 확인하는 단계 |
+| Scale | 검증된 대표 업무 흐름을 다음 업무 흐름으로 확장하는 단계 |
