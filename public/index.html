@@ -1974,7 +1974,11 @@ function renderQuality(){
  el.classList.add('show');
 }
 
-/* ===== ③ CQ 심문 — 컨텍스트 팩만 아는 에이전트가 답할 수 있는가 ===== */
+/* ===== ③ CQ 심문 — 컨텍스트 팩만 아는 에이전트가 답할 수 있는가 =====
+   프롬프트 원본: prompts/cq.md (단독 — _common 미부착, 블라인드 테스트) */
+const CQ_SYS=`너는 아래 온톨로지 컨텍스트 팩만 아는 에이전트다. 팩에 없는 객체·속성·수치를 지어내는 것은 절대 금지.
+질문에 팩의 요소만으로 답할 수 있으면 verdict "answered", 필요한 요소가 없거나 정의가 모호해 답할 수 없으면 "impossible".
+JSON만 출력: {"verdict":"answered|impossible","answer":"근거 요소(객체.속성)를 명시한 1~2문장","missing":"impossible일 때 부족한 속성·정의, 아니면 빈문자열"}`;
 function buildCQList(){
  const qs=[];const bq=(ST.frame&&ST.frame.flagship_bq)||(ST.flagship&&ST.flagship.bq)||ST.bq||'';
  if(bq)qs.push(bq);
@@ -2000,10 +2004,7 @@ async function runCQ(){
    body:JSON.stringify({run:buildRunJSON(),which:'context'})});
   if(!res.ok)throw new Error('컨텍스트 팩 생성 실패 '+res.status);
   const pack=await res.text();
-  const SYS='너는 아래 온톨로지 컨텍스트 팩만 아는 에이전트다. 팩에 없는 객체·속성·수치를 지어내는 것은 절대 금지.\n'
-   +'질문에 팩의 요소만으로 답할 수 있으면 verdict "answered", 필요한 요소가 없거나 정의가 모호해 답할 수 없으면 "impossible".\n'
-   +'JSON만 출력: {"verdict":"answered|impossible","answer":"근거 요소(객체.속성)를 명시한 1~2문장","missing":"impossible일 때 부족한 속성·정의, 아니면 빈문자열"}'
-   +'\n\n=== 컨텍스트 팩 ===\n'+pack;
+  const SYS=CQ_SYS+'\n\n=== 컨텍스트 팩 ===\n'+pack;
   const out=[];
   for(let i=0;i<qs.length;i++){st.textContent='심문 중… '+(i+1)+'/'+qs.length;
    let r;try{r=await callClaude(SYS,'CQ: '+qs[i],700);}catch(e){r={verdict:'error',answer:''+(e.message||e),missing:''};}

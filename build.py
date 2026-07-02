@@ -17,7 +17,7 @@ PROMPTS = os.path.join(HERE, "prompts")
 TEMPLATE = os.path.join(HERE, "src", "index.template.html")
 OUT = os.path.join(HERE, "public", "index.html")
 
-# 플레이스홀더 이름 ↔ .md 파일 매핑
+# 플레이스홀더 이름 ↔ .md 파일 매핑 (_common.md 공통 접두)
 MAP = {
     "AIM_SYS": "aim.md",
     "IMPORT_SYS": "import.md",
@@ -26,6 +26,11 @@ MAP = {
     "MERGE_SYS": "merge.md",
     "MAP_SYS": "map.md",
     "REBUILD_SYS": "rebuild.md",
+}
+
+# 단독 주입 (_common.md 미부착) — CQ 심문 에이전트는 FDE 정체성을 몰라야 한다(블라인드 테스트)
+STANDALONE = {
+    "CQ_SYS": "cq.md",
 }
 
 def load_prompt(fname):
@@ -67,6 +72,18 @@ def main():
             print(f"✗ 템플릿에 플레이스홀더 없음: {placeholder}"); sys.exit(1)
         html = html.replace(placeholder, body)
         print(f"  ✓ {var}  ← _common.md + prompts/{fname}  ({len(body)}자)")
+
+    for var, fname in STANDALONE.items():
+        if not os.path.exists(os.path.join(PROMPTS, fname)):
+            print(f"✗ 프롬프트 파일 없음: prompts/{fname}"); sys.exit(1)
+        body = load_prompt(fname)
+        if "`" in body or "${" in body:
+            print(f"  ⚠ {fname}: 백틱/${{ 포함 — JS 문자열이 깨집니다"); any_problem = True
+        placeholder = "{{" + var + "}}"
+        if placeholder not in html:
+            print(f"✗ 템플릿에 플레이스홀더 없음: {placeholder}"); sys.exit(1)
+        html = html.replace(placeholder, body)
+        print(f"  ✓ {var}  ← prompts/{fname} (단독 — _common 미부착)  ({len(body)}자)")
 
     # 남은 플레이스홀더 검사
     leftover = re.findall(r"\{\{\w+_SYS\}\}", html)
