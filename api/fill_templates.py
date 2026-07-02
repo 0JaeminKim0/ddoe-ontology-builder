@@ -6,12 +6,11 @@ run.json -> 폴리시드 채움본 (서식 100% 보존, openpyxl)
     python fill_templates.py run_P2S.json
 산출(./filled/):
     capture_workbook_FILLED.xlsx   (13시트 캡처 워크북)
-    biz_prep_FILLED.xlsx           (Biz prep ①~⑥)
     tech_workbook_FILLED.xlsx      (Tech A·B, 프로파일링)
     merge_FILLED.xlsx              (조인표·공동리뷰)
     foundry_FILLED.xlsx            (Entities·Properties·Links·Actions)
 
-블랭크 템플릿(같은 폴더): ontology_wave_IO_workbook.xlsx, p2s_prep_FDE_sheets.xlsx, tech_fde_prep_sheets.xlsx
+블랭크 템플릿(같은 폴더): ontology_wave_IO_workbook.xlsx, tech_fde_prep_sheets.xlsx, merge_result_template.xlsx
 브라우저 도구의 ⬇ run.json 을 입력으로 받는다. 도구 SheetJS와 달리 openpyxl이라 색·드롭다운·가이드가 그대로 보존된다.
 """
 import sys, json, os, re
@@ -265,28 +264,6 @@ def fill_capture(run):
             setv(s, r, 9, g("priority", "prio")); set_prov(s, r, "client_adopted"); set_status(s, r, "Aim시드")
     out = os.path.join(OUT, "capture_workbook_FILLED.xlsx"); wb.save(out); print("  ✓", out)
 
-# ---------- 2) Biz prep (①~⑥, 서식 보존) ----------
-def fill_biz(run):
-    tpl = os.path.join(HERE, "p2s_prep_FDE_sheets.xlsx")
-    if not os.path.exists(tpl):
-        print("  ⚠ Biz prep 템플릿 없음 — 건너뜀"); return
-    wb = load_workbook(tpl)
-    fr, fl = run.get("frame") or {}, run.get("flagship") or {}
-    cd = fr.get("core_decision") or {}
-    # ①앵커·BQ_Biz  (헤더 위치는 템플릿에 따라 다를 수 있어 first data row 탐색)
-    def first_blank_row(ws, col=1, start=2, limit=40):
-        for r in range(start, limit):
-            if ws.cell(r, col).value in (None, ""): return r
-        return start
-    if "①앵커·BQ_Biz" in wb.sheetnames:
-        ws = wb["①앵커·BQ_Biz"]; r = first_blank_row(ws)
-        setv(ws, r, 1, fr.get("anchor_object", "")); setv(ws, r, 2, fr.get("flagship_bq", fl.get("bq", "")))
-    if "②KPI산식_Biz" in wb.sheetnames:
-        ws = wb["②KPI산식_Biz"]; r = first_blank_row(ws)
-        for i, k in enumerate(fl.get("kpis", [])):
-            setv(ws, r+i, 1, k.get("name", "")); setv(ws, r+i, 2, k.get("formula", "")); setv(ws, r+i, 3, k.get("unit", ""))
-    out = os.path.join(OUT, "biz_prep_FILLED.xlsx"); wb.save(out); print("  ✓", out)
-
 # ---------- 3) Tech 워크북 (A·B 시드, 서식 보존) ----------
 def fill_tech(run):
     tpl = os.path.join(HERE, "tech_fde_prep_sheets.xlsx")
@@ -509,7 +486,7 @@ def main():
     run = load_run(sys.argv[1])
     print("run.json 로드 ·", run.get("meta", {}).get("industry", ""), "/", (run.get("flagship") or {}).get("code", ""))
     print("폴리시드 채움본 생성 (서식 보존):")
-    fill_capture(run); fill_biz(run); fill_tech(run); fill_merge(run); fill_foundry(run)
+    fill_capture(run); fill_tech(run); fill_merge(run); fill_foundry(run)
     print("완료 →", OUT)
 
 if __name__ == "__main__":

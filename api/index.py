@@ -100,7 +100,6 @@ def fill():
             "tech":    (F.fill_tech,    "tech_workbook_FILLED.xlsx"),
             "merge":   (F.fill_merge,   "merge_FILLED.xlsx"),
             "foundry": (F.fill_foundry, "foundry_FILLED.xlsx"),
-            "biz":     (F.fill_biz,     "biz_prep_FILLED.xlsx"),
         }
         fn, outname = fnmap.get(which, fnmap["capture"])
         fn(run)

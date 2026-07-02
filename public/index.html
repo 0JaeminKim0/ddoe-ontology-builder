@@ -1905,7 +1905,7 @@ async function serverFill(which,wv){ // wv: 내려받은 Wave 이름 — 파일�
     body:JSON.stringify({run:buildRunJSON(),which:which})});
   if(!res.ok){const e=await res.json().catch(()=>({error:res.status}));alert('서버 채움 실패: '+(e.error||res.status));return;}
   const blob=await res.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');
-  const fn={capture:'Biz_온톨로지_정의서',tech:'Tech_데이터_정의서',merge:'Biz-Tech_정합서',foundry:'Foundry',biz:'Biz_prep',
+  const fn={capture:'Biz_온톨로지_정의서',tech:'Tech_데이터_정의서',merge:'Biz-Tech_정합서',foundry:'Foundry',
     linkml:'LinkML_스키마',dbt:'dbt_semantic',context:'LLM_컨텍스트팩'}[which]||which;
   const ext={linkml:'.yaml',dbt:'.yml',context:'.md'}[which]||'.xlsx';
   a.href=url;a.download=fn+'_'+((ST.flagship&&ST.flagship.code)||'slice')+(wv?'_'+wv:'')+ext;
