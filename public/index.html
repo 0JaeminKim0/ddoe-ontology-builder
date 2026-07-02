@@ -393,6 +393,7 @@ body.devmode .usagebar.show{display:block}
 <details class="pbook"><summary>📋 이 단계 행동강령 — 상황별 분기</summary><div class="pb"><div class="row"><div class="k">목표</div><div class="v">실데이터 검증 + Foundry 템플릿 생성.</div></div><div class="row"><div class="k">시작조건</div><div class="v">확정 온톨로지 + 정지조건.</div></div><div class="row"><div class="k">분기 · 정지조건</div><div class="v"><span class="br"><span class="y">충족</span> (BQ가 실데이터로 검증됨) → 완료, 다음 대표 업무 흐름으로</span><span class="br"><span class="fde">미충족</span> → 부족 데이터 보강 루프</span></div></div><div class="row"><div class="k">Agent가</div><div class="v"><span class="ag">Core → Foundry(Entities·Properties·Links·Actions) 결정론 변환 + run.json</span></div></div><div class="row"><div class="k">FDE가</div><div class="v"><span class="fde">write-back 승인 [B]</span></div></div><div class="row"><div class="k">완료 기준</div><div class="v"><span class="gate">Foundry 적재본 + [B] 승인</span> → Scale</div></div></div></details>
 <div class="hint" style="margin-bottom:12px">CoreOntology를 Foundry 템플릿(Entities·Properties·Links·Actions)으로 결정론적 변환 + 검증 3단.</div>
 <button class="btnp" id="runProve" onclick="runProve()">🎯 실데이터 검증 및 Foundry 변환</button>
+<div class="out" id="stopcard"></div>
 <div class="out" id="mapout">
  <div class="maphead"><span class="rh" style="margin:0">온톨로지 맵</span><span class="hint">빨간 ○(백킹 미확정)이 없어지면 이 대표 업무 흐름의 검증이 완료됩니다 · 드래그로 배치 · 휠로 줌</span>
   <span class="maplg"><i class="dk" style="background:#1B7F4D"></i>백킹 확정 <i class="dk" style="background:#B96A00"></i>유도·근거 <i class="dk hollow"></i>미확정 <b style="color:#D04A02">⚓</b>앵커 <b>⚑</b>검증전</span>
@@ -1764,6 +1765,7 @@ function runProve(){if(!ST.core){stat('s3','Build 먼저 실행',1);return;}
  document.getElementById('proveout').classList.add('show');document.getElementById('provenext').style.display='flex';markDone(4);
  try{renderOntoMap();}catch(e){}
  try{renderQuality();openCQ();}catch(e){}
+ try{renderStopCard();}catch(e){}
 }
 
 /* ===== 온톨로지 맵 — 카드형 SVG, 읽기 전용 뷰 (편집은 원장 경유 원칙) ===== */
@@ -1982,6 +1984,35 @@ function renderQuality(){
  el.classList.add('show');
 }
 
+/* ===== 정지조건 카드 — 표시 전용 3단계 판정 (충족/부분 충족/미충족) =====
+   기존 신호(ST._quality·ST._cqResults)만 읽는다. 게이트·승인 로직은 바꾸지 않는다. */
+function renderStopCard(){
+ const el=document.getElementById('stopcard');if(!el||!ST.core)return;
+ const sc=(ST.frame&&ST.frame.stop_condition)||'';
+ const Q=ST._quality||null;
+ const R=(ST._cqResults&&ST._cqResults.results)||null;
+ const reasons=[];
+ if(Q&&Q.ref.viol.length)reasons.push('구조 결함 — 참조 위반 '+Q.ref.viol.length+'건');
+ if(Q&&Q.backed.list.length)reasons.push('데이터 근거 없음 — 백킹 미확정 속성 '+Q.backed.list.length+'건');
+ if(Q&&Q.hypo.list.length)reasons.push('판정·합의 미경유 가설 '+Q.hypo.list.length+'건');
+ if(!R)reasons.push('CQ 검증 미실행 — 아래 ③ 심문을 실행하세요');
+ else{const imp=R.filter(o=>o.verdict!=='answered'&&o.verdict!=='partial').length;
+  const part=R.filter(o=>o.verdict==='partial').length;
+  if(imp)reasons.push('CQ 답변 불가 '+imp+'건');
+  if(part)reasons.push('CQ 부분 답변 '+part+'건');}
+ const hard=(Q&&Q.ref.viol.length>0)||!R||(R&&R.some(o=>o.verdict!=='answered'&&o.verdict!=='partial'));
+ const state=!reasons.length?'충족':(hard?'미충족':'부분 충족');
+ const badge=state==='충족'?'<span class="ok">충족</span>'
+  :state==='부분 충족'?'<span style="display:inline-block;background:#FDF3E7;color:#B96A00;border-radius:5px;padding:1px 8px;font-weight:700">부분 충족</span>'
+  :'<span class="flag">미충족</span>';
+ el.innerHTML='<div class="rh">정지조건 — '+badge+'</div>'
+  +(sc?'<div class="hint" style="margin-bottom:6px">'+esc(sc)+'</div>':'<div class="hint" style="margin-bottom:6px">Frame에서 정지조건이 아직 정의되지 않았습니다.</div>')
+  +(reasons.length
+    ?'<div class="hint">'+(state==='미충족'?'미충족 사유':'남은 항목')+': '+reasons.map(esc).join(' · ')+'</div>'
+    :'<div class="ok" style="display:inline-block">정지조건이 실데이터 검증 기준으로 충족되었습니다 — 적재 승인 [B]로 진행하세요</div>');
+ el.classList.add('show');
+}
+
 /* ===== ③ CQ 심문 — 컨텍스트 팩만 아는 에이전트가 답할 수 있는가 =====
    프롬프트 원본: prompts/cq.md (단독 — _common 미부착, 블라인드 테스트) */
 const CQ_SYS=`# 임무 — CQ 심문
@@ -2038,6 +2069,7 @@ async function runCQ(){
    out.push({q:qs[i],verdict:(r&&r.verdict)||'error',answer:(r&&r.answer)||'',missing:(r&&r.missing)||''});
    renderCQ(out);}
   ST._cqResults={at:new Date().toISOString(),results:out};
+  try{renderStopCard();}catch(e){}
   const pass=out.filter(o=>o.verdict==='answered').length,part=out.filter(o=>o.verdict==='partial').length;
   st.textContent='완료 — 통과 '+pass+(part?' · 부분 '+part:'')+' / '+out.length
    +(pass<out.length?' · 부분·불가 항목의 missing이 온톨로지의 구멍이다 (Merge 판정대로)':' · 전 CQ 통과 ✓');
