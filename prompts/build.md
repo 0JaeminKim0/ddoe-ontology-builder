@@ -7,6 +7,7 @@
 - 속성 역산 5소스(①②③은 필수, ④⑤는 입력에 있으면 반드시): ①KPI 산식 변수(origin=kpi_formula, 예 SPI=EV/PV → .earnedValue .plannedValue) ②Frame core_decision.inputs_needed(origin=decision_inputs) ③앵커+공정단계(origin=data_profile/inferred) ④KPI dimensions(origin=kpi_dimension — 각 분석 차원은 그 객체의 속성 또는 다른 객체로 향하는 링크가 된다) ⑤kpi_causal 엣지의 공유 차원·필요 데이터(origin=kpi_causal).
 - formula_boilerplate=true인 KPI는 산식에서 변수를 못 뽑는다(이름 반복·일반 집계 문구). 이때는 KPI의 definition·name에서 분자/분모를 추론해 속성을 만들되 needs_review=true, review_reason="산식 미정의·변수 추론". 조용히 건너뛰지 마라 — KPI마다 최소 1개 속성 경로를 남겨라.
 - KPI에 verdict(최종 권고)·data_availability(데이터 가용성)가 있으면 '채택 권고'·가용성 높은 KPI부터 역산하고, kpi_causal의 needed_data(필요 데이터)는 속성 후보로 검토하라.
+- 입력 flagship에 bq_required(현업이 BQ 시트에 적은 필요 객체/필요 속성)가 있으면 그 명칭을 우선 채택하라 — 현업 언어가 정본이다. 누락하면 안 되고, 개명이 필요하면 origin_ref에 원래 표현을 남겨라.
 - 데이터 출처가 없어 추론한 요소는 needs_review=true + 사유.
 - 표준 SAP 매핑 초벌(std_table·std_column): 표준 ERP에서 아는 범위만. 조선/제조 예: 작업오더→AFKO(GLTRP·AUFNR), 공정→AFVC(VORNR), 캐파→KAKO, 자재→MARA, WBS→PRPS. 확신 없으면 std_table="" (빈칸=Tech 발굴). Z-Table(사내 특화)은 절대 지어내지 마라 — Tech FDE가 인터뷰로 발굴. std_confidence=high|low.
 - 옵셔널 정의서(optional_docs): erd·ztable이 제공되면 그 기준으로 std_table·std_column을 확정(std_confidence=high, origin_ref에 근거). 없으면 표준 초벌만. (KPI 산식·용어·현행산출물은 13시트 캡처 워크북에 이미 있으니 신뢰)

@@ -306,6 +306,21 @@ def fill_tech(run):
             if c_sys and sysstr:
                 setv(ws, r, c_sys, sysstr)
             setv(ws, r, 14, "현업"); setv(ws, r, 15, "FDE작성중")
+    # 시트 C: 원천 시스템별 SoT·접근권한 — As-Is 분석서의 시스템 지형으로 초벌 시드 (Tech가 오너·접근 확인)
+    if "C_원천·접근" in wb.sheetnames:
+        ws = wb["C_원천·접근"]; clear_from(ws, 4)
+        systems = []
+        for a in asis:
+            s0 = (a.get("system") or "").strip()
+            if s0 and s0 not in systems:
+                systems.append(s0)
+        if not systems:
+            s0 = _joinlist(fl.get("systems"))
+            if s0:
+                systems = [s0]
+        for i, s0 in enumerate(systems[:15]):
+            setv(ws, 4 + i, 1, s0); setv(ws, 4 + i, 13, "FDE작성중")
+
     # 시트 B: 속성·링크 → 매핑 Property + ★표준 SAP 초벌 (예상 테이블 2·원천 3·표준/Z 4·예상 컬럼 5, →매핑 19)
     # Merge Gap 합의('데이터 보강')된 요소는 '발굴대상' 우선순위로 표시 — Tech FDE의 작업지시가 된다
     ws = wb["B_데이터정합"]; clear_from(ws, 4)
@@ -403,7 +418,7 @@ def fill_merge(run):
     for r in rows:
         if r.get("type") in ("Surplus", "파생"):
             rr = 4 + di; di += 1
-            setv(s, rr, 1, r.get("tech_ref", "") or r.get("el", "")); setv(s, rr, 4, r.get("derive_suggest", "")); setv(s, rr, 7, "빅→Frame"); setv(s, rr, 8, "Biz FDE")
+            setv(s, rr, 1, r.get("tech_ref", "") or r.get("el", "")); setv(s, rr, 4, r.get("derive_suggest", "")); setv(s, rr, 8, "빅→Frame"); setv(s, rr, 9, "Biz FDE")
     # 4_후속Action (Match 제외 전부 큐로) — 해소안·상태는 요소명 키 원장 기준
     s = wb["4_후속Action"]; ai = 0
     stage = {"Gap": "Merge 해소 라운드(넥)", "Surplus": "Frame(빅)", "파생": "Frame(빅)", "Conflict": "Merge 해소 라운드(넥)"}

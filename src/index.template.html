@@ -1250,7 +1250,9 @@ function loadMergeSheet(ev){const f=ev.target.files[0];if(!f)return;const r=new 
     rv.slice(hi+1).forEach(rr=>{const el2=ci.el>=0?(''+rr[ci.el]).trim():'';if(!el2)return;
      const fin=ci.fin>=0?(''+rr[ci.fin]).trim():'';
      const raw=fin||(ci.res>=0?(''+rr[ci.res]).trim():'');if(!raw)return;
-     const sgn=ci.sign>=0?/서명|완료|y|o|v|✓/i.test(''+rr[ci.sign]):false;
+     // 부정 표현 선차단 — "미서명/반려/보류/미해소"가 /서명/에 오인 매치되는 것 방지
+     const sv=ci.sign>=0?(''+rr[ci.sign]).trim():'';
+     const sgn=!!sv&&!/미서명|반려|보류|미해소|n\/a|^no$|^n$|^x$/i.test(sv)&&/서명|승인|완료|y|o|v|✓/i.test(sv);
      ledgerSet(el2,{resolution:normResol(raw),signed:sgn,source:'sheet'});applied++;if(sgn)signed++;});}}
   const dv=sheet(/파생기회/);
   if(dv){const hi=dv.findIndex(rr=>rr.some(c=>/채택/.test(''+c)));
@@ -1927,7 +1929,14 @@ function loadCaptureSheet(ev){const f=ev.target.files[0];if(!f)return;const r=ne
     if(nc>=0&&start>0){const decs=p3.slice(start).filter(rr=>String(rr[nc]||'').trim()&&!/생성 필요|^\(/.test(String(rr[nc]))).map(rr=>({name:String(rr[nc]).trim(),who_operates:wc>=0?String(rr[wc]||'').split(/\+|,|·/).map(s=>s.trim()).filter(Boolean):[],level:lc>=0&&/exec|전략/.test(String(rr[lc]))?'executive':'operational'}));if(decs.length)ST.flagship.decisions=decs;}}
   const p5=sheet(/역량질문|05/);
   if(p5){const bc=hdrIdx(p5,/BQ|질문/);const start=p5.findIndex(rr=>rr.some(c=>/BQ|질문/.test(String(c))))+1;
-    if(bc>=0&&start>0){const bv=(p5.slice(start).map(rr=>String(rr[bc]||'').trim()).find(Boolean));if(bv)ST.flagship.bq=ST.bq=bv;}}
+    if(bc>=0&&start>0){const bv=(p5.slice(start).map(rr=>String(rr[bc]||'').trim()).find(Boolean));if(bv)ST.flagship.bq=ST.bq=bv;
+     // 필요 객체/속성(현업 언어) — Build 역산·CQ의 힌트로 전달
+     const oc=hdrIdx(p5,/필요 객체/),pc=hdrIdx(p5,/필요 속성/);
+     if(oc>=0||pc>=0){const req={objects:[],properties:[]};
+      p5.slice(start).forEach(rr=>{
+       if(oc>=0)String(rr[oc]||'').split(/[,·;]/).forEach(x=>{x=x.trim();if(x&&req.objects.indexOf(x)<0)req.objects.push(x);});
+       if(pc>=0)String(rr[pc]||'').split(/[,·;]/).forEach(x=>{x=x.trim();if(x&&req.properties.indexOf(x)<0)req.properties.push(x);});});
+      if(req.objects.length||req.properties.length)ST.flagship.bq_required=req;}}}
   const p8=sheet(/KPI|08/);
   if(p8){let nc=hdrIdx(p8,/표시명/);if(nc<0)nc=hdrIdx(p8,/KPI명/);const fc=hdrIdx(p8,/산식|정의/),uc=hdrIdx(p8,/단위/);
     const start=p8.findIndex(rr=>rr.some(c=>/KPI명|산식/.test(String(c))))+1;
@@ -1954,7 +1963,7 @@ function downloadCaptureSeed(){
  if(!(fl.decisions||[]).length)dec.push(['DC01','(생성 필요)',combo.join(' + '),'operational','',PROV,SEED]);
  add('03_의사결정',dec);
  add('04_현행산출물',[['산출물명','담당','한계','작성상태'],['','','',TODO]]);
- add('05_Business Question',[['역량질문ID','BQ','관련 의사결정','작성상태'],['CQ01',fl.bq||'',(fl.decisions&&fl.decisions[0]?fl.decisions[0].name:''),SEED]]);
+ add('05_Business Question',[['역량질문ID','BQ','관련 의사결정','필요 객체(현업 언어)','필요 속성(현업 언어)','작성상태'],['CQ01',fl.bq||'',(fl.decisions&&fl.decisions[0]?fl.decisions[0].name:''),'','',SEED]]);
  add('06_Pain Point',[['통증점','영향','빈도','작성상태'],['','','',TODO]]);
  add('07_용어집',[['용어(국문)','정의','SAP 테이블','작성상태'],['','','','Build 대기']]);
  const kp=[['유형','KPI명','정의/산식','단위','출처','작성상태']];
