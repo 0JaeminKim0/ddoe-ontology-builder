@@ -5,8 +5,9 @@
 - catalog: E2E/시나리오 목록. BQ(Business Question)나 통제 관점을 행 단위로 담은 시트.
 - kpi_detail: KPI 상세 명세. KPI명 + 산식/정의/단위/차원/주기 등.
 - causal: KPI 간 인과관계(원인 KPI → 영향 KPI).
-- org: 조직도·업무분류체계(L1~L5).
-- system: 시스템/화면/T-코드/테이블 인벤토리.
+- process: As-Is 프로세스 분석서/정의서. 업무 계층(L1~L5, Level 1~5)과 Activity를 행 단위로 담고, 보통 T-Code/화면 ID·담당·관련 시스템이 붙는다(SAP PI 프로젝트 표준 산출물). 코드 열 옆의 무헤더 열은 명칭 열이다 — columns에는 코드 열 헤더를 적어라.
+- org: 조직도(부서·직책 계층). 업무 계층이면 org가 아니라 process다.
+- system: 시스템/화면/T-코드/테이블 인벤토리(업무 계층 없이 목록만).
 - glossary: 용어집(용어·정의·동의어).
 - other: 위 어디에도 확실히 속하지 않음(작성기준·README·요약 등).
 
@@ -17,7 +18,8 @@
   - catalog: code, name, bq, kpiA(핵심/추천 KPI), kpiB(보조/고려 KPI), ctrl(통제 관점), out(산출물), flow(흐름), goal(목표), systems(시스템/데이터 관점)
   - kpi_detail: e2e(소속 E2E), name(KPI명), formula(산식), unit(단위), dims(분석 차원), cycle(측정 주기), definition(정의), target(측정 대상), role(용도/유형), grade(추천/고려)
   - causal: cause_e2e, cause(원인 KPI), effect_e2e, effect(영향 KPI), desc(설명/근거), dir(방향), strength(강도)
+  - process: dept(분과명), company(회사명), bu(사업부), l1~l5(업무 계층 코드 열), pi(담당 PI), it(담당 IT), system(관련 시스템), module(모듈명), desc(Activity 설명/기능), tcode(T-Code/화면 ID), issue(이슈·문제점)
 - 같은 역할의 시트가 여러 개면 전부 그 역할로 표기하라(하나만 고르지 마라).
 
 # 출력 스키마 (JSON only)
-{"sheets":[{"name":string,"role":"catalog"|"kpi_detail"|"causal"|"org"|"system"|"glossary"|"other","columns":{}}]}
+{"sheets":[{"name":string,"role":"catalog"|"kpi_detail"|"causal"|"process"|"org"|"system"|"glossary"|"other","columns":{}}]}

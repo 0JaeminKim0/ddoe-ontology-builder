@@ -663,7 +663,14 @@ const COLSYN={
    effect_e2e:/영향\s*e2e|effect\s*e2e/i,effect:/영향\s*kpi|^영향$|effect\s*kpi|결과\s*kpi/i,
    desc:/설명|근거|인과(?!.*역할)/i,dir:/^방향|direction/i,strength:/강도|strength/i,
    rel_type:/관계\s*유형|relation\s*type/i,shared:/공유.*dimension|전달.*dimension|공유\s*차원/i,
-   verify:/검증\s*로직|verify/i,needed:/필요\s*데이터|needed\s*data/i,prio:/우선순위|priority/i}
+   verify:/검증\s*로직|verify/i,needed:/필요\s*데이터|needed\s*data/i,prio:/우선순위|priority/i},
+ // As-Is 프로세스 분석서(SAP PI 표준 산출물): L1~L5 업무 계층 + Activity + T-Code. 코드·명칭이 열 쌍이면 명칭은 무헤더 인접 열에서 수확.
+ process:{dept:/분과\s*명?$|담당\s*분과/i,company:/회사\s*명?$|법인/i,bu:/사업부|사업장|플랜트/i,
+   l1:/level\s*1|^l\s*1$|레벨\s*1|대분류/i,l2:/level\s*2|^l\s*2$|레벨\s*2|중분류/i,l3:/level\s*3|^l\s*3$|레벨\s*3|소분류/i,
+   l4:/level\s*4|^l\s*4$|레벨\s*4|variant|세분류/i,l5:/level\s*5|^l\s*5$|레벨\s*5|activity|액티비티/i,
+   pi:/담당\s*pi|process\s*innovation|현업\s*담당/i,it:/담당\s*it|it\s*담당/i,
+   system:/관련\s*시스템|시스템\s*명?$|source\s*system/i,module:/모듈\s*명?|^module/i,
+   desc:/설명|기능|업무\s*내용/i,tcode:/t\s*-?\s*code|티코드|화면\s*id|트랜잭션/i,issue:/이슈|문제점|pain/i}
 };
 function sheetRows(n){return XLSX.utils.sheet_to_json(WB.Sheets[n],{header:1,defval:''}).filter(r=>r.some(c=>(''+c).trim()!==''));}
 function mapCols(hdr,spec){const m={};for(const k in spec)m[k]=hdr.findIndex(h=>spec[k].test(''+h));return m;}
@@ -672,21 +679,22 @@ function classifySheet(hdr){
  const sc={
   catalog:(has(COLSYN.catalog.bq)?3:0)+(has(/e2e|시나리오|scenario/i)?2:0)+(has(COLSYN.catalog.ctrl)?1:0)+(has(COLSYN.catalog.kpiA)?2:0)+(has(COLSYN.catalog.flow)?1:0),
   kpi_detail:(has(COLSYN.kpi_detail.formula)?3:0)+(has(COLSYN.kpi_detail.name)?2:0)+(has(COLSYN.kpi_detail.unit)?1:0)+(has(COLSYN.kpi_detail.dims)?1:0)+(has(COLSYN.kpi_detail.cycle)?1:0),
-  causal:((has(/원인/i)||has(/cause/i))&&(has(/영향|결과/i)||has(/effect/i))?4:0)+(has(COLSYN.causal.dir)?1:0)+(has(COLSYN.causal.strength)?1:0)
+  causal:((has(/원인/i)||has(/cause/i))&&(has(/영향|결과/i)||has(/effect/i))?4:0)+(has(COLSYN.causal.dir)?1:0)+(has(COLSYN.causal.strength)?1:0),
+  process:(has(COLSYN.process.l5)?3:0)+(has(COLSYN.process.l1)&&has(COLSYN.process.l2)?2:has(COLSYN.process.l1)?1:0)+(has(COLSYN.process.tcode)?2:0)+(has(COLSYN.process.dept)?1:0)+(has(COLSYN.process.pi)?1:0)
  };
- const MIN={catalog:5,kpi_detail:5,causal:4};
+ const MIN={catalog:5,kpi_detail:5,causal:4,process:5};
  let role='other',best=0;
  for(const k in sc){if(sc[k]>=MIN[k]&&sc[k]>best){role=k;best=sc[k];}}
  return {role,score:best};
 }
 function profileWorkbook(){
- const prof={catalog:[],kpi_detail:[],causal:[],other:[]};
+ const prof={catalog:[],kpi_detail:[],causal:[],process:[],other:[]};
  WB.SheetNames.forEach(n=>{const rows=sheetRows(n);
   if(!rows.length){prof.other.push({name:n,hdr:[]});return;}
   const hdr=rows[0],c=classifySheet(hdr);
   if(c.role==='other')prof.other.push({name:n,hdr});
   else prof[c.role].push({name:n,hdr,rows,score:c.score,cols:mapCols(hdr,COLSYN[c.role])});});
- ['catalog','kpi_detail','causal'].forEach(k=>prof[k].sort((a,b)=>b.score-a.score));
+ ['catalog','kpi_detail','causal','process'].forEach(k=>prof[k].sort((a,b)=>b.score-a.score));
  return prof;
 }
 // 산식이 KPI명 되풀이·일반 집계 문구뿐이면 '보일러플레이트' — Build가 변수 역산 못 함을 표시
@@ -726,6 +734,21 @@ function harvestProfile(){
    const code=V(r,c.code);if(!code)return;
    const e=ST._e2eExtra[code]=ST._e2eExtra[code]||{};
    ['flow','goal','systems'].forEach(k=>{const v=V(r,c[k]);if(v&&!e[k])e[k]=v;});});});
+ // As-Is 프로세스: L1~L5가 '코드 열 + 무헤더 명칭 열' 쌍인 문서(SAP PI 표준 양식)를 흡수해 정규 행으로.
+ // 새 업로드에 process 시트가 없으면 기존 _asis 유지 (E2E 파일과 As-Is 파일을 따로 올려도 둘 다 보존)
+ const T=s=>(''+s).trim().slice(0,120);
+ const arows=[];
+ P.process.forEach(s=>{const c=s.cols,hdr=s.hdr;
+  const pair=(r,ix)=>{if(ix<0)return '';const a=T(r[ix]);
+   const nb=ix+1<hdr.length&&!(''+hdr[ix+1]).trim()?T(r[ix+1]):'';
+   return (a+(nb?' '+nb:'')).trim();};
+  s.rows.slice(1).forEach(r=>{
+   if(arows.length>=3000)return;
+   const l5=pair(r,c.l5);if(!l5&&!pair(r,c.l4))return;
+   arows.push({dept:T(V(r,c.dept)),bu:T(V(r,c.bu)),l1:pair(r,c.l1),l2:pair(r,c.l2),l3:pair(r,c.l3),l4:pair(r,c.l4),
+     l5:l5,pi:T(V(r,c.pi)),it:T(V(r,c.it)),system:T(V(r,c.system)),module:T(V(r,c.module)),
+     desc:T(V(r,c.desc)),tcode:T(V(r,c.tcode)),issue:T(V(r,c.issue))});});});
+ if(arows.length)ST._asis={rows:arows,sheets:P.process.map(s=>s.name)};
 }
 function kpiLookup(name){const M=ST._kpiMeta||{};const k=NRM(name);if(M[k])return M[k];
  if(k.length>=4){for(const key in M){if(key.indexOf(k)>=0||k.indexOf(key)>=0)return M[key];}}
@@ -745,6 +768,7 @@ function profileGaps(){
   if(c.kpiA<0&&c.kpiB<0)gaps.push('카탈로그: KPI 열 미매핑');}
  P.kpi_detail.forEach(s=>{if(s.cols.name<0||s.cols.formula<0)gaps.push(s.name+': KPI명/산식 열 미매핑');});
  P.causal.forEach(s=>{if(s.cols.cause<0||s.cols.effect<0)gaps.push(s.name+': 원인/영향 열 미매핑');});
+ P.process.forEach(s=>{if(s.cols.l5<0)gaps.push(s.name+': L5(Activity) 열 미매핑');});
  if(!P.kpi_detail.length&&P.other.length)gaps.push('KPI 상세(산식·차원) 시트 미인식');
  if(!P.causal.length&&P.other.length)gaps.push('KPI 인과 시트 미인식');
  return gaps;
@@ -756,7 +780,9 @@ function profileReport(){
  const nc=(ST._kpiCausal||[]).length;
  const hasX=Object.values(ST._e2eExtra||{}).some(e=>e.flow||e.systems);
  const gaps=profileGaps();
- let h='<div class="hint" style="margin-top:4px">🔎 시트 프로파일: 카탈로그 '+P.catalog.length+' · KPI상세 '+P.kpi_detail.length+'('+nk+'개 KPI, 실산식 '+real+') · 인과 '+P.causal.length+'('+nc+'건) · 흐름/시스템 '+(hasX?'✓':'—')+(P.other.length?' · 미분류 '+P.other.map(o=>esc(o.name)).join(', '):'')+'</div>';
+ const na=(ST._asis&&ST._asis.rows||[]).length;
+ let h='<div class="hint" style="margin-top:4px">🔎 시트 프로파일: 카탈로그 '+P.catalog.length+' · KPI상세 '+P.kpi_detail.length+'('+nk+'개 KPI, 실산식 '+real+') · 인과 '+P.causal.length+'('+nc+'건)'+(na?' · <b>As-Is 프로세스 '+na+'행</b>':'')+' · 흐름/시스템 '+(hasX?'✓':'—')+(P.other.length?' · 미분류 '+P.other.map(o=>esc(o.name)).join(', '):'')+'</div>';
+ if(na)h+='<div class="hint" style="color:#1F6B3A">✓ As-Is 프로세스 분석서 인식 — Tech 데이터 정의서 시트 A 자동 채움 · Frame 생애주기 대조에 사용됩니다</div>';
  if(nk&&real<nk)h+='<div class="hint" style="color:#8A3103">⚠ KPI '+(nk-real)+'개의 산식이 보일러플레이트(이름 반복·일반 집계 문구) — Build가 변수 역산 대신 추론(needs_review)으로 처리합니다</div>';
  if(gaps.length)h+='<div style="margin-top:6px"><button class="nbtn" onclick="aiMapSheets()">🤖 AI로 시트 매핑 보정</button> <span class="hint">'+gaps.map(esc).join(' · ')+'</span></div>';
  else if(ST._aiMapped)h+='<div class="hint">🤖 AI 매핑 적용됨 (휴리스틱 공백을 자동 보정)</div>';
@@ -771,8 +797,8 @@ async function aiMapSheets(auto){
  // 보낼 대상: 미분류 시트 + 필수 열이 빈 분류 시트 (전체를 보내지 않아 토큰 절약)
  const need={};
  (ST._profile.other||[]).forEach(o=>{need[o.name]=1;});
- const CRIT={catalog:['bq','code'],kpi_detail:['name','formula'],causal:['cause','effect']};
- ['catalog','kpi_detail','causal'].forEach(role=>(ST._profile[role]||[]).forEach(s=>{
+ const CRIT={catalog:['bq','code'],kpi_detail:['name','formula'],causal:['cause','effect'],process:['l5']};
+ ['catalog','kpi_detail','causal','process'].forEach(role=>(ST._profile[role]||[]).forEach(s=>{
    if(CRIT[role].some(k=>s.cols[k]<0))need[s.name]=1;}));
  const names=Object.keys(need);
  if(!names.length){if(!auto)stat('s0','휴리스틱 매핑이 이미 완전합니다 — AI 보정 불필요',0);return;}
@@ -787,7 +813,7 @@ async function aiMapSheets(auto){
    const hdr=rows[0];
    // 기존 등록 제거(역할 재판정 반영), 같은 역할이었다면 휴리스틱 cols를 출발점으로
    let prevCols=null;
-   ['catalog','kpi_detail','causal'].forEach(role=>{const arr=ST._profile[role];
+   ['catalog','kpi_detail','causal','process'].forEach(role=>{const arr=ST._profile[role];
      const i=arr.findIndex(x=>x.name===m.name);
      if(i>=0){if(role===m.role)prevCols=arr[i].cols;arr.splice(i,1);}});
    const oi=ST._profile.other.findIndex(x=>x.name===m.name);if(oi>=0)ST._profile.other.splice(oi,1);
@@ -798,7 +824,7 @@ async function aiMapSheets(auto){
      if(ix<0)ix=hdr.findIndex(h=>NRM(h).indexOf(NRM(t))>=0);
      if(ix>=0)cols[k]=ix;}
    ST._profile[m.role].push({name:m.name,hdr,rows,score:99,cols});});
-  ['catalog','kpi_detail','causal'].forEach(k=>ST._profile[k].sort((a,b)=>b.score-a.score));
+  ['catalog','kpi_detail','causal','process'].forEach(k=>ST._profile[k].sort((a,b)=>b.score-a.score));
   ST._aiMapped=true;
   harvestProfile();parseE2E();statClear('s0');
  }catch(e){stat('s0','AI 매핑 '+(auto?'자동 보정 실패 — 휴리스틱 결과로 진행':'실패')+': '+(e.message||e),auto?0:1);}}
@@ -886,10 +912,22 @@ async function filterE2E(){
 }
 
 /* ========== FRAME ========== */
+// As-Is 프로세스가 있으면 L4(업무 단위)별 활동 시퀀스로 압축 — 생애주기·트리거를 실제 흐름에 근거시키는 재료
+function asisFlows(){
+ const rows=(ST._asis&&ST._asis.rows)||[]; if(!rows.length)return [];
+ const G={},order=[];
+ rows.forEach(r=>{const k=r.l4||r.l3||r.l2; if(!k)return;
+  if(!G[k]){G[k]={unit:k,path:[r.l1,r.l2,r.l3].filter(Boolean).join(' > '),dept:r.dept,systems:{},acts:[]};order.push(k);}
+  if(r.system)G[k].systems[r.system]=1;
+  if(r.l5&&G[k].acts.length<10)G[k].acts.push(r.l5+(r.tcode&&!/offline/i.test(r.tcode)?' ['+r.tcode+']':''));});
+ return order.slice(0,30).map(k=>({unit:G[k].unit,path:G[k].path,dept:G[k].dept,
+   systems:Object.keys(G[k].systems).join(', '),activities:G[k].acts}));
+}
 const FRAME_SYS=`{{FRAME_SYS}}`;
 function primeFrame(){document.getElementById('frameCtx').innerHTML='대표 업무 흐름: <b>'+esc(ST.flagship.code)+' · '+esc(ST.flagship.name)+'</b> — '+esc(ST.flagship.bq);}
 async function runFrame(){document.getElementById('runFrame').disabled=true;stat('s1','앵커·BQ·정지조건·의사결정-동인 맵 생성 중…');
  try{const fctx=Object.assign({},ST.flagship,{kpi_causal:relevantCausal()});
+  const flows=asisFlows(); if(flows.length)fctx.as_is_flows=flows;
   const d=await callClaude(FRAME_SYS,'깃발 E2E:\n'+JSON.stringify(fctx)); ST.frame=d; renderFrame(d); statClear('s1');
  }catch(e){stat('s1','Frame 실패: '+(e.message||e),1);}finally{document.getElementById('runFrame').disabled=false;}
 }
@@ -1715,7 +1753,8 @@ function buildRunJSON(){
      resolutions:(typeof resolMap==='function'?resolMap():null)},
    ledger:ST._ledger||null, rebuild_rounds:ST._rounds||null, metrics:ST._history||null,
    quality:ST._quality||null, cq:ST._cqResults||null, tech_sheetB:ST._techB||null,
-   kpi_causal:(rc.length?rc:ST._kpiCausal)||null, optional_docs:ST._opt||null
+   kpi_causal:(rc.length?rc:ST._kpiCausal)||null, optional_docs:ST._opt||null,
+   process_asis:ST._asis||null
  };
 }
 async function serverFill(which,wv){ // wv: 내려받은 Wave 이름 — 파일명 접미사로 구분
