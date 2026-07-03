@@ -273,25 +273,39 @@ def fill_tech(run):
     fr, core = run.get("frame") or {}, run.get("core") or {}
     cd = fr.get("core_decision") or {}
     fl = run.get("flagship") or {}
-    # 시트 A: 현업 '분과'를 각각 한 행으로 (조합을 + 로 합치지 않음 — Tech가 분과별로 화면·T-코드를 개별 파악)
+    # 시트 A: 고객 As-Is 프로세스 분석서가 있으면 그대로 자동 적재 (수기 전사 대체)
+    #         없으면 현업 '분과'를 각각 한 행으로 시드 (조합을 + 로 합치지 않음 — Tech가 분과별로 개별 파악)
     ws = wb["A_업무·화면매핑"]; clear_from(ws, 4)
-    depts = []
-    for d in (cd.get("who_operates") or []) + (fl.get("who_combo") or []):
-        if d and d not in depts:
-            depts.append(d)
-    dec_ctx = ", ".join(([cd["name"]] if cd.get("name") else [])
-                        + [m["decision"] for m in (fr.get("driver_map") or [])
-                           if m.get("decision") and m["decision"] != cd.get("name")])
-    c_sys = _hcol(ws, r"시스템", header_row=3)      # '관련시스템' 열 (헤더는 3행)
-    sysstr = _joinlist(fl.get("systems"))            # 카탈로그의 시스템/데이터 관점 → 초벌 시드
-    for i, dept in enumerate(depts or ["(현업 분과)"]):
-        r = 4 + i
-        setv(ws, r, 1, dept)                        # 분과명 — 각 분과 개별 행
-        if dec_ctx:
-            setv(ws, r, 12, "관련 의사결정: " + dec_ctx)   # L5설명(문맥 시드, Tech가 실제 L5로 교체)
-        if c_sys and sysstr:
-            setv(ws, r, c_sys, sysstr)
-        setv(ws, r, 14, "현업"); setv(ws, r, 15, "FDE작성중")
+    asis = ((run.get("process_asis") or {}).get("rows")) or []
+    if asis:
+        for i, a in enumerate(asis[:3000]):
+            r = 4 + i
+            desc = a.get("desc", "") or ""
+            if a.get("issue"):
+                desc += (" · " if desc else "") + "이슈: " + a["issue"]
+            for c, k in ((1, "dept"), (2, "bu"), (3, "l1"), (4, "l2"), (5, "l3"), (6, "l4"),
+                         (7, "pi"), (8, "it"), (9, "system"), (10, "module"), (11, "l5"), (13, "tcode")):
+                setv(ws, r, c, a.get(k, ""))
+            setv(ws, r, 12, desc)
+            setv(ws, r, 14, "As-Is 분석서"); setv(ws, r, 15, "자동적재·검증要")
+    else:
+        depts = []
+        for d in (cd.get("who_operates") or []) + (fl.get("who_combo") or []):
+            if d and d not in depts:
+                depts.append(d)
+        dec_ctx = ", ".join(([cd["name"]] if cd.get("name") else [])
+                            + [m["decision"] for m in (fr.get("driver_map") or [])
+                               if m.get("decision") and m["decision"] != cd.get("name")])
+        c_sys = _hcol(ws, r"시스템", header_row=3)      # '관련시스템' 열 (헤더는 3행)
+        sysstr = _joinlist(fl.get("systems"))            # 카탈로그의 시스템/데이터 관점 → 초벌 시드
+        for i, dept in enumerate(depts or ["(현업 분과)"]):
+            r = 4 + i
+            setv(ws, r, 1, dept)                        # 분과명 — 각 분과 개별 행
+            if dec_ctx:
+                setv(ws, r, 12, "관련 의사결정: " + dec_ctx)   # L5설명(문맥 시드, Tech가 실제 L5로 교체)
+            if c_sys and sysstr:
+                setv(ws, r, c_sys, sysstr)
+            setv(ws, r, 14, "현업"); setv(ws, r, 15, "FDE작성중")
     # 시트 B: 속성·링크 → 매핑 Property + ★표준 SAP 초벌 (예상 테이블 2·표준/Z 3·예상 컬럼 4, →매핑 18)
     # Merge Gap 합의('데이터 보강')된 요소는 '발굴대상' 우선순위로 표시 — Tech FDE의 작업지시가 된다
     ws = wb["B_데이터정합"]; clear_from(ws, 4)
