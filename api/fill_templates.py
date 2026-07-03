@@ -352,12 +352,21 @@ def fill_tech(run):
         setv(ws, r, 24, "★발굴대상(Gap 합의)" if is_gap else ("표준제시·확인要" if st else "미작성"))
         setv(ws, r, 25, ("Merge 합의: 데이터 보강 · " if is_gap else "") + "origin:" + (p.get("origin", "") or "") + (" · 표준초벌" if st else " · 원천 확인要(Z/Legacy/수작업)"))
     base = 4 + len(props)
-    for j, l in enumerate(core.get("links", [])):
-        r = base + j
-        setv(ws, r, 20, l.get("from", "") + "→" + l.get("to", "")); setv(ws, r, 22, l.get("name", ""))
-        setv(ws, r, 24, "미작성"); setv(ws, r, 25, "관계(링크) · Z 발굴要")
+    # 링크: 시트 D(관계맵)가 있으면 거기에 시드 — 링크는 컬럼이 아니라 관계이므로 전용 지면
+    if "D_관계맵(링크)" in wb.sheetnames:
+        wd = wb["D_관계맵(링크)"]; clear_from(wd, 4)
+        for j, l in enumerate(core.get("links", [])):
+            setv(wd, 4 + j, 1, l.get("name", ""))
+            setv(wd, 4 + j, 6, l.get("from", "") + "→" + l.get("to", "") + " (Biz 링크)")
+            setv(wd, 4 + j, 7, "미작성")
+    else:
+        for j, l in enumerate(core.get("links", [])):
+            r = base + j
+            setv(ws, r, 20, l.get("from", "") + "→" + l.get("to", "")); setv(ws, r, 22, l.get("name", ""))
+            setv(ws, r, 24, "미작성"); setv(ws, r, 25, "관계(링크) · Z 발굴要")
+        base = base + len(core.get("links", []))
     # 속성 목록에 없는 Gap 합의 요소(추정 판정 등)는 발굴 대상 행으로 추가
-    r = base + len(core.get("links", []))
+    r = base
     for k in gapset:
         if k and k not in seen_gap:
             el_name = next((str(L.get("el", "")) for kk, L in ledger.items() if kk == k and isinstance(L, dict)), k)

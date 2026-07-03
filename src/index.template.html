@@ -1067,7 +1067,18 @@ function loadSheetB(ev){const f=ev.target.files[0];if(!f)return;const r=new File
     return {prop:''+rr[ci.prop],table:table,col:col,newFmt:newFmt,
       tconf:newFmt?!!tC:!!V(rr,ci.tblL),grain:V(rr,ci.grain),
       nullr:V(rr,ci.nul),fit:V(rr,ci.fit),rel:V(rr,ci.rel),src:V(rr,ci.src)};});
-  document.getElementById('bprev').innerHTML='✓ 시트 <b>'+esc(best)+'</b> 인식 · 매핑된 컬럼 <b>'+ST._techB.length+'행</b>';
+  // 시트 D(관계맵): 링크의 데이터 백킹 — 있으면 링크는 관계맵으로 판정
+  ST._techL=null;
+  wb.SheetNames.forEach(n=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}).filter(rr=>rr.some(c=>(''+c).trim()!==''));
+   const hi2=rows.findIndex(rr=>rr.some(c=>/링크명/.test(''+c)));
+   if(hi2<0)return;
+   const hd=rows[hi2];const ix2=re=>hd.findIndex(h=>re.test(''+h));
+   const cj={name:ix2(/링크명/),src:ix2(/시작/),tgt:ix2(/대상/),rtype:ix2(/관계\s*유형/),integ:ix2(/무결성/)};
+   const L=rows.slice(hi2+1).filter(rr=>(''+(rr[cj.name]||'')).trim()!=='').map(rr=>({
+     name:(''+rr[cj.name]).trim(),src:cj.src>=0?(''+rr[cj.src]).trim():'',tgt:cj.tgt>=0?(''+rr[cj.tgt]).trim():'',
+     rtype:cj.rtype>=0?(''+rr[cj.rtype]).trim():'',integ:cj.integ>=0?(''+rr[cj.integ]).trim():''}));
+   if(L.length)ST._techL=L;});
+  document.getElementById('bprev').innerHTML='✓ 시트 <b>'+esc(best)+'</b> 인식 · 매핑된 컬럼 <b>'+ST._techB.length+'행</b>'+(ST._techL?' · 관계맵 <b>'+ST._techL.length+'링크</b>':'');
   document.getElementById('joinbtn').disabled=false;};
  r.readAsArrayBuffer(f);}
 function pctNum(s){const m=(''+s).match(/([\d.]+)/);return m?parseFloat(m[1]):0;}
@@ -1077,7 +1088,17 @@ function runJoin(){
  const tIndex={}; ST._techB.forEach(t=>{tIndex[nrm(t.prop)]=t;});
  const biz=[].concat(props.map(p=>({el:p.of_object+'.'+p.name,raw:p.name,kind:'속성'})),links.map(l=>({el:l.name,raw:l.name,kind:'링크'})));
  const matched={}; const rows=[];
- biz.forEach(b=>{const t=tIndex[nrm(b.el)]||tIndex[nrm(b.raw)];
+ const lIndex={},lMatched={};(ST._techL||[]).forEach(l=>{lIndex[nrm(l.name)]=l;});
+ biz.forEach(b=>{
+  if(b.kind==='링크'&&ST._techL){ // 관계맵이 있으면 링크는 관계로 판정 (컬럼 대조 아님)
+   const l=lIndex[nrm(b.el)];
+   if(!l){rows.push({el:b.el,kind:b.kind,type:'Gap',basis:'관계맵에 없음 — 링크 백킹 미확보'});return;}
+   lMatched[nrm(l.name)]=1;
+   const ok=!!(l.src&&l.tgt), weak=l.integ&&pctNum(l.integ)<60;
+   rows.push({el:b.el,kind:b.kind,type:(ok&&!weak)?'Match':'Gap',
+     basis:ok?(l.src+' → '+l.tgt+(l.rtype?' · '+l.rtype:'')+(l.integ?' · 무결성 '+l.integ:'')+(weak?' (60% 미만 — 보강 필요)':'')):'시작/대상 미기입 — Tech 확인 필요'});
+   return;}
+  const t=tIndex[nrm(b.el)]||tIndex[nrm(b.raw)];
   if(t){matched[nrm(t.prop)]=1; let type=t.fit&&/match|gap|surplus/i.test(t.fit)?(t.fit[0].toUpperCase()+t.fit.slice(1).toLowerCase()):(pctNum(t.nullr)>=20?'Gap':'Match');
    const srcNote=t.src?' · 원천:'+t.src+(type==='Gap'&&/legacy|수작업|외부|offline/i.test(t.src)?'(비SAP — Z발굴 아닌 인터페이스·수집 검토)':''):'';
    let basis=(t.table?t.table+'.'+t.col:'')+(t.grain?' · grain:'+t.grain:'')+(t.nullr?(' · null '+t.nullr):'')+(t.rel&&t.rel!=='-'?' · '+t.rel:'')+srcNote;
@@ -1086,6 +1107,7 @@ function runJoin(){
    rows.push({el:b.el,kind:b.kind,type:type,basis:basis});}
   else rows.push({el:b.el,kind:b.kind,type:'Gap',basis:'Tech 컬럼 없음 — 데이터 미확보'});});
  ST._techB.forEach(t=>{if(!matched[nrm(t.prop)]) rows.push({el:t.prop,kind:'데이터',type:'Surplus',basis:(t.table?t.table+'.'+t.col:'')+(t.src?' · 원천:'+t.src:'')+' (Biz 미사용)'});});
+ (ST._techL||[]).forEach(l=>{if(!lMatched[nrm(l.name)]&&l.src&&l.tgt) rows.push({el:l.name,kind:'데이터 관계',type:'Surplus',basis:l.src+' → '+l.tgt+' (Biz 미사용 관계)'});});
  const tcls=ty=>ty==='Match'?'ok':ty==='Surplus'?'b-dec':'flag';
  const cnt={Match:0,Gap:0,Surplus:0}; rows.forEach(r=>cnt[r.type]=(cnt[r.type]||0)+1);
  document.getElementById('mergeout').innerHTML=
