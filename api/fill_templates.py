@@ -321,7 +321,8 @@ def fill_tech(run):
         for i, s0 in enumerate(systems[:15]):
             setv(ws, 4 + i, 1, s0); setv(ws, 4 + i, 13, "FDE작성중")
 
-    # 시트 B: 속성·링크 → 매핑 Property + ★표준 SAP 초벌 (예상 테이블 2·원천 3·표준/Z 4·예상 컬럼 5, →매핑 19)
+    # 시트 B: 속성·링크 → 매핑 Property + ★표준 SAP 초벌 (예상 테이블 2·확인 3·원천 4·표준/Z 5·Grain 6·예상 컬럼 7·확인 8, →매핑 22)
+    # 예상=Agent 초벌 / 확인=Tech 실측 — 확인 열이 채워진 행만 실조인 근거 (전환율이 수렴 지표)
     # Merge Gap 합의('데이터 보강')된 요소는 '발굴대상' 우선순위로 표시 — Tech FDE의 작업지시가 된다
     ws = wb["B_데이터정합"]; clear_from(ws, 4)
     ledger = run.get("ledger") or {}
@@ -346,22 +347,22 @@ def fill_tech(run):
         is_gap = _gap_of(prop, p.get("name", ""))
         if is_gap:
             seen_gap.add(_nrm(prop)); seen_gap.add(_nrm(p.get("name", "")))
-        setv(ws, r, 2, st); setv(ws, r, 3, "SAP(추정)" if st else ""); setv(ws, r, 4, "표준" if st else ""); setv(ws, r, 5, sc)
-        setv(ws, r, 19, prop)
-        setv(ws, r, 21, "★발굴대상(Gap 합의)" if is_gap else ("표준제시·확인要" if st else "미작성"))
-        setv(ws, r, 22, ("Merge 합의: 데이터 보강 · " if is_gap else "") + "origin:" + (p.get("origin", "") or "") + (" · 표준초벌" if st else " · 원천 확인要(Z/Legacy/수작업)"))
+        setv(ws, r, 2, st); setv(ws, r, 4, "SAP(추정)" if st else ""); setv(ws, r, 5, "표준" if st else ""); setv(ws, r, 7, sc)
+        setv(ws, r, 22, prop)
+        setv(ws, r, 24, "★발굴대상(Gap 합의)" if is_gap else ("표준제시·확인要" if st else "미작성"))
+        setv(ws, r, 25, ("Merge 합의: 데이터 보강 · " if is_gap else "") + "origin:" + (p.get("origin", "") or "") + (" · 표준초벌" if st else " · 원천 확인要(Z/Legacy/수작업)"))
     base = 4 + len(props)
     for j, l in enumerate(core.get("links", [])):
         r = base + j
-        setv(ws, r, 17, l.get("from", "") + "→" + l.get("to", "")); setv(ws, r, 19, l.get("name", ""))
-        setv(ws, r, 21, "미작성"); setv(ws, r, 22, "관계(링크) · Z 발굴要")
+        setv(ws, r, 20, l.get("from", "") + "→" + l.get("to", "")); setv(ws, r, 22, l.get("name", ""))
+        setv(ws, r, 24, "미작성"); setv(ws, r, 25, "관계(링크) · Z 발굴要")
     # 속성 목록에 없는 Gap 합의 요소(추정 판정 등)는 발굴 대상 행으로 추가
     r = base + len(core.get("links", []))
     for k in gapset:
         if k and k not in seen_gap:
             el_name = next((str(L.get("el", "")) for kk, L in ledger.items() if kk == k and isinstance(L, dict)), k)
-            setv(ws, r, 19, el_name); setv(ws, r, 21, "★발굴대상(Gap 합의)")
-            setv(ws, r, 22, "Merge 합의: 데이터 보강 · 원천 미확보")
+            setv(ws, r, 22, el_name); setv(ws, r, 24, "★발굴대상(Gap 합의)")
+            setv(ws, r, 25, "Merge 합의: 데이터 보강 · 원천 미확보")
             r += 1
     out = os.path.join(OUT, "tech_workbook_FILLED.xlsx"); wb.save(out); print("  ✓", out)
 
@@ -391,14 +392,15 @@ def fill_merge(run):
     hist = run.get("metrics") or []
     if hist:
         hs = wb.create_sheet("0_수렴이력", 1)
-        hs.append(["판정 회차", "시각", "모드", "비Match", "Gap", "Surplus", "Conflict", "해소 완료", "해소율(%)", "해소 라운드 수", "서명 여부"])
-        style_header(hs, 11)
+        hs.append(["판정 회차", "시각", "모드", "비Match", "Gap", "Surplus", "Conflict", "해소 완료", "해소율(%)", "해소 라운드 수", "서명 여부", "확인 전환율(%)"])
+        style_header(hs, 12)
         for h in hist:
             hs.append([h.get("n", ""), h.get("ts", ""), h.get("mode", ""), h.get("nonmatch", ""),
                        h.get("gap", ""), h.get("surplus", ""), h.get("conflict", ""),
                        h.get("resolved", ""), h.get("pct", ""), h.get("rounds", ""),
-                       "서명" if h.get("signed") else ""])
-        for col, w in zip("ABCDEFGHIJK", [9, 21, 8, 8, 7, 8, 8, 9, 9, 12, 9]):
+                       "서명" if h.get("signed") else "",
+                       h.get("confirm", "") if h.get("confirm") is not None else ""])
+        for col, w in zip("ABCDEFGHIJKL", [9, 21, 8, 8, 7, 8, 8, 9, 9, 12, 9, 12]):
             hs.column_dimensions[col].width = w
     # 1_조인판정
     s = wb["1_조인판정"]

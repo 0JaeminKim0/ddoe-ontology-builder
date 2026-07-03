@@ -1055,11 +1055,18 @@ function loadSheetB(ev){const f=ev.target.files[0];if(!f)return;const r=new File
    if(hi>=0){const sc=rows[hi].filter(c=>/property|컬럼|테이블|정합|null/i.test(''+c)).length; if(sc>bs){bs=sc;best=n;bestRows=rows.slice(hi);}}});
   if(!bestRows){document.getElementById('bprev').innerHTML='<span class="flag">시트 B 형식을 못 찾음 — 헤더에 "매핑 (대상) Property" 열이 있어야 함</span>';return;}
   const hdr=bestRows[0]; const ix=re=>hdr.findIndex(h=>re.test(''+h));
-  const ci={prop:ix(/매핑.*property/i),tbl:ix(/테이블/),col:ix(/^컬럼|컬럼$/),nul:ix(/null/i),fit:ix(/정합\s*유형/),rel:ix(/선후/),src:ix(/원천\s*시스템|^원천/i)};
-  ST._techB=bestRows.slice(1).filter(rr=>(''+(rr[ci.prop]||'')).trim()!=='').map(rr=>({
-    prop:''+rr[ci.prop],table:ci.tbl>=0?''+rr[ci.tbl]:'',col:ci.col>=0?''+rr[ci.col]:'',
-    nullr:ci.nul>=0?''+rr[ci.nul]:'',fit:ci.fit>=0?''+rr[ci.fit]:'',rel:ci.rel>=0?''+rr[ci.rel]:'',
-    src:ci.src>=0?(''+rr[ci.src]).trim():''}));
+  // 예상(초벌)/확인(실측) 분리 양식 지원 — 구양식(한 칸)은 기입값을 확인으로 간주 (하위호환)
+  const ci={prop:ix(/매핑.*property/i),tblE:ix(/예상\s*테이블/),tblC:ix(/확인\s*테이블/),tblL:ix(/테이블/),
+    colE:ix(/예상\s*컬럼/),colC:ix(/확인\s*컬럼/),colL:ix(/^컬럼|컬럼$/),grain:ix(/grain/i),
+    nul:ix(/null/i),fit:ix(/정합\s*유형/),rel:ix(/선후/),src:ix(/원천\s*시스템|^원천/i)};
+  const newFmt=ci.tblC>=0;
+  const V=(rr,i)=>i>=0?(''+rr[i]).trim():'';
+  ST._techB=bestRows.slice(1).filter(rr=>(''+(rr[ci.prop]||'')).trim()!=='').map(rr=>{
+    const tE=V(rr,ci.tblE),tC=V(rr,ci.tblC),cE=V(rr,ci.colE),cC=V(rr,ci.colC);
+    const table=newFmt?(tC||tE):V(rr,ci.tblL), col=newFmt?(cC||cE):V(rr,ci.colL);
+    return {prop:''+rr[ci.prop],table:table,col:col,newFmt:newFmt,
+      tconf:newFmt?!!tC:!!V(rr,ci.tblL),grain:V(rr,ci.grain),
+      nullr:V(rr,ci.nul),fit:V(rr,ci.fit),rel:V(rr,ci.rel),src:V(rr,ci.src)};});
   document.getElementById('bprev').innerHTML='✓ 시트 <b>'+esc(best)+'</b> 인식 · 매핑된 컬럼 <b>'+ST._techB.length+'행</b>';
   document.getElementById('joinbtn').disabled=false;};
  r.readAsArrayBuffer(f);}
@@ -1073,7 +1080,10 @@ function runJoin(){
  biz.forEach(b=>{const t=tIndex[nrm(b.el)]||tIndex[nrm(b.raw)];
   if(t){matched[nrm(t.prop)]=1; let type=t.fit&&/match|gap|surplus/i.test(t.fit)?(t.fit[0].toUpperCase()+t.fit.slice(1).toLowerCase()):(pctNum(t.nullr)>=20?'Gap':'Match');
    const srcNote=t.src?' · 원천:'+t.src+(type==='Gap'&&/legacy|수작업|외부|offline/i.test(t.src)?'(비SAP — Z발굴 아닌 인터페이스·수집 검토)':''):'';
-   rows.push({el:b.el,kind:b.kind,type:type,basis:(t.table?t.table+'.'+t.col:'')+(t.nullr?(' · null '+t.nullr):'')+(t.rel&&t.rel!=='-'?' · '+t.rel:'')+srcNote});}
+   let basis=(t.table?t.table+'.'+t.col:'')+(t.grain?' · grain:'+t.grain:'')+(t.nullr?(' · null '+t.nullr):'')+(t.rel&&t.rel!=='-'?' · '+t.rel:'')+srcNote;
+   if(t.newFmt&&!t.tconf){ // 확인(실측) 열이 비어 있으면 백킹 미확정 — 서명 근거는 실측만
+    type='Gap'; basis=(t.table?'미확인(예상 '+t.table+(t.col?'.'+t.col:'')+') — Tech 확인 필요':'Tech 미기입')+srcNote;}
+   rows.push({el:b.el,kind:b.kind,type:type,basis:basis});}
   else rows.push({el:b.el,kind:b.kind,type:'Gap',basis:'Tech 컬럼 없음 — 데이터 미확보'});});
  ST._techB.forEach(t=>{if(!matched[nrm(t.prop)]) rows.push({el:t.prop,kind:'데이터',type:'Surplus',basis:(t.table?t.table+'.'+t.col:'')+(t.src?' · 원천:'+t.src:'')+' (Biz 미사용)'});});
  const tcls=ty=>ty==='Match'?'ok':ty==='Surplus'?'b-dec':'flag';
@@ -1140,10 +1150,13 @@ function recordMetrics(rows,mode){
  const cnt={Match:0,Gap:0,Surplus:0,Conflict:0};rows.forEach(r=>cnt[r.type]=(cnt[r.type]||0)+1);
  const nm=rows.filter(r=>r.type!=='Match').length;
  const done=rows.filter(r=>r.type!=='Match'&&laneOf(r)==='done').length;
+ // 확인 전환율: 시트 B에서 '확인(실측)' 열이 채워진 행 비율 — 추정→실측 수렴의 두 번째 축
+ let confirm=null;
+ if(ST._techB&&ST._techB.length){confirm=Math.round(ST._techB.filter(t=>t.tconf).length/ST._techB.length*100);}
  ST._history.push({n:ST._history.length+1,ts:new Date().toISOString(),mode:mode||'',
   match:cnt.Match,gap:cnt.Gap,surplus:cnt.Surplus,conflict:cnt.Conflict,
   nonmatch:nm,resolved:done,pct:nm?Math.round(done/nm*100):100,
-  rounds:(ST._rounds||[]).length,signed:!!ST._signed});}
+  rounds:(ST._rounds||[]).length,signed:!!ST._signed,confirm:confirm});}
 function sparkline(){ // Gap 수렴 곡선 (인라인 SVG)
  const H=ST._history||[];if(H.length<2)return '';
  const gaps=H.map(h=>h.gap),mx=Math.max.apply(null,gaps.concat([1]));
@@ -1152,7 +1165,7 @@ function sparkline(){ // Gap 수렴 곡선 (인라인 SVG)
  return '<span style="display:inline-flex;align-items:center;gap:7px;margin-left:10px">'
   +'<svg width="'+W+'" height="'+Ht+'" style="vertical-align:middle"><polyline points="'+pts+'" fill="none" stroke="#8A3103" stroke-width="2"/>'
   +gaps.map((g,i)=>'<circle cx="'+((i/(gaps.length-1))*(W-8)+4)+'" cy="'+(Ht-6-(g/mx)*(Ht-12))+'" r="2.5" fill="#8A3103"/>').join('')+'</svg>'
-  +'<span class="hint">Gap '+gaps.join(' → ')+'</span></span>';}
+  +'<span class="hint">Gap '+gaps.join(' → ')+((H[H.length-1].confirm!=null)?' · 확인 전환율 '+H[H.length-1].confirm+'%':'')+'</span></span>';}
 
 function renderQueue(rows){
  const el=document.getElementById('queueout');if(!el)return;
