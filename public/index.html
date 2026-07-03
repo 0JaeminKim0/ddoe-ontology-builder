@@ -1368,14 +1368,15 @@ function loadSheetB(ev){const f=ev.target.files[0];if(!f)return;const r=new File
  r.onload=e=>{const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
   let best=wb.SheetNames[0],bs=-1,bestRows=null;
   wb.SheetNames.forEach(n=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}).filter(rr=>rr.some(c=>(''+c).trim()!==''));
-   const hi=rows.findIndex(rr=>rr.some(c=>/매핑\s*property|정합/i.test(''+c)));
+   const hi=rows.findIndex(rr=>rr.some(c=>/매핑.*property/i.test(''+c)));
    if(hi>=0){const sc=rows[hi].filter(c=>/property|컬럼|테이블|정합|null/i.test(''+c)).length; if(sc>bs){bs=sc;best=n;bestRows=rows.slice(hi);}}});
-  if(!bestRows){document.getElementById('bprev').innerHTML='<span class="flag">시트 B 형식을 못 찾음 — 헤더에 "→ 매핑 Property"가 있어야 함</span>';return;}
+  if(!bestRows){document.getElementById('bprev').innerHTML='<span class="flag">시트 B 형식을 못 찾음 — 헤더에 "매핑 (대상) Property" 열이 있어야 함</span>';return;}
   const hdr=bestRows[0]; const ix=re=>hdr.findIndex(h=>re.test(''+h));
-  const ci={prop:ix(/매핑\s*property/i),tbl:ix(/테이블/),col:ix(/^컬럼|컬럼$/),nul:ix(/null/i),fit:ix(/정합/),rel:ix(/선후행|관계/)};
+  const ci={prop:ix(/매핑.*property/i),tbl:ix(/테이블/),col:ix(/^컬럼|컬럼$/),nul:ix(/null/i),fit:ix(/정합\s*유형/),rel:ix(/선후/),src:ix(/원천\s*시스템|^원천/i)};
   ST._techB=bestRows.slice(1).filter(rr=>(''+(rr[ci.prop]||'')).trim()!=='').map(rr=>({
     prop:''+rr[ci.prop],table:ci.tbl>=0?''+rr[ci.tbl]:'',col:ci.col>=0?''+rr[ci.col]:'',
-    nullr:ci.nul>=0?''+rr[ci.nul]:'',fit:ci.fit>=0?''+rr[ci.fit]:'',rel:ci.rel>=0?''+rr[ci.rel]:''}));
+    nullr:ci.nul>=0?''+rr[ci.nul]:'',fit:ci.fit>=0?''+rr[ci.fit]:'',rel:ci.rel>=0?''+rr[ci.rel]:'',
+    src:ci.src>=0?(''+rr[ci.src]).trim():''}));
   document.getElementById('bprev').innerHTML='✓ 시트 <b>'+esc(best)+'</b> 인식 · 매핑된 컬럼 <b>'+ST._techB.length+'행</b>';
   document.getElementById('joinbtn').disabled=false;};
  r.readAsArrayBuffer(f);}
@@ -1388,9 +1389,10 @@ function runJoin(){
  const matched={}; const rows=[];
  biz.forEach(b=>{const t=tIndex[nrm(b.el)]||tIndex[nrm(b.raw)];
   if(t){matched[nrm(t.prop)]=1; let type=t.fit&&/match|gap|surplus/i.test(t.fit)?(t.fit[0].toUpperCase()+t.fit.slice(1).toLowerCase()):(pctNum(t.nullr)>=20?'Gap':'Match');
-   rows.push({el:b.el,kind:b.kind,type:type,basis:(t.table?t.table+'.'+t.col:'')+(t.nullr?(' · null '+t.nullr):'')+(t.rel&&t.rel!=='-'?' · '+t.rel:'')});}
+   const srcNote=t.src?' · 원천:'+t.src+(type==='Gap'&&/legacy|수작업|외부|offline/i.test(t.src)?'(비SAP — Z발굴 아닌 인터페이스·수집 검토)':''):'';
+   rows.push({el:b.el,kind:b.kind,type:type,basis:(t.table?t.table+'.'+t.col:'')+(t.nullr?(' · null '+t.nullr):'')+(t.rel&&t.rel!=='-'?' · '+t.rel:'')+srcNote});}
   else rows.push({el:b.el,kind:b.kind,type:'Gap',basis:'Tech 컬럼 없음 — 데이터 미확보'});});
- ST._techB.forEach(t=>{if(!matched[nrm(t.prop)]) rows.push({el:t.prop,kind:'데이터',type:'Surplus',basis:(t.table?t.table+'.'+t.col:'')+' (Biz 미사용)'});});
+ ST._techB.forEach(t=>{if(!matched[nrm(t.prop)]) rows.push({el:t.prop,kind:'데이터',type:'Surplus',basis:(t.table?t.table+'.'+t.col:'')+(t.src?' · 원천:'+t.src:'')+' (Biz 미사용)'});});
  const tcls=ty=>ty==='Match'?'ok':ty==='Surplus'?'b-dec':'flag';
  const cnt={Match:0,Gap:0,Surplus:0}; rows.forEach(r=>cnt[r.type]=(cnt[r.type]||0)+1);
  document.getElementById('mergeout').innerHTML=
@@ -2227,10 +2229,10 @@ function downloadTechFilled(){
  decs.forEach(d=>A.push([who,'','','','','',who,'','','',d.name,d.desc,'','현업','FDE작성중']));
  add('A_업무·화면매핑',A);
  // 시트 B — Build 속성·링크 → 매핑 Property + ★표준 SAP 초벌(Tech는 확인·발굴·프로파일)
- const B=[['사용 화면(T-코드/화면ID)','테이블명(예상→확인)','구분(표준/Z)','컬럼명(예상→확인)','신뢰도','데이터 타입','NULL 비율','고유값 수준','샘플값(예시)','선후·연관 관계','매핑 대상 Property(Biz)','작성/검증 상태','비고']];
- (c.properties||[]).forEach(p=>B.push(['',p.std_table||'',p.std_table?'표준':'',p.std_column||'',p.std_confidence||'','','','','','',p.of_object+'.'+p.name,(p.std_table?'표준제시·확인要':'미작성'),'origin: '+(p.origin||'')+(p.std_table?' · 표준초벌':' · Z-Table 발굴要')+(p.needs_review?' · 확인필요':'')]));
- (c.links||[]).forEach(l=>B.push(['','','','','','','','','',l.from+'→'+l.to,l.name,'미작성','관계(링크) · Z 발굴要']));
- if((c.properties||[]).length===0&&(c.links||[]).length===0)B.push(['','','','','','','','','','','(Build 먼저 실행)','미작성','']);
+ const B=[['사용 화면(T-코드/화면ID)','테이블명(예상→확인)','원천 시스템(SAP/Legacy/수작업/외부)','구분(표준/Z)','컬럼명(예상→확인)','신뢰도','데이터 타입','NULL 비율','고유값 수준','샘플값(예시)','선후·연관 관계','매핑 대상 Property(Biz)','작성/검증 상태','비고']];
+ (c.properties||[]).forEach(p=>B.push(['',p.std_table||'',p.std_table?'SAP(추정)':'',p.std_table?'표준':'',p.std_column||'',p.std_confidence||'','','','','','',p.of_object+'.'+p.name,(p.std_table?'표준제시·확인要':'미작성'),'origin: '+(p.origin||'')+(p.std_table?' · 표준초벌':' · 원천 확인要(Z/Legacy/수작업)')+(p.needs_review?' · 확인필요':'')]));
+ (c.links||[]).forEach(l=>B.push(['','','','','','','','','','',l.from+'→'+l.to,l.name,'미작성','관계(링크) · Z 발굴要']));
+ if((c.properties||[]).length===0&&(c.links||[]).length===0)B.push(['','','','','','','','','','','','(Build 먼저 실행)','미작성','']);
  add('B_데이터정합',B);
  XLSX.writeFile(wb,'tech_workbook_seeded_'+(fl.code||'slice')+'.xlsx');
 }
@@ -2334,10 +2336,10 @@ function downloadCaptureSeed(){
  const st=[['이해관계자ID','역할','현업 조합(부서)','who신뢰도','출처','작성상태']];
  (combo.length?combo:['(미도출)']).forEach((d,i)=>st.push(['ST'+String(i+1).padStart(2,'0'),'현업',d,whoConf,PROV,SEED]));
  add('01_이해관계자',st);
- add('02_트리거시나리오',[['시나리오ID','시나리오명','흐름','출처','작성상태'],['SC01',fl.name||'',fl.flow||'',PROV,SEED]]);
- const dec=[['의사결정ID','의사결정명','현업 조합(운영)','층위','출처','작성상태']];
- (fl.decisions||[]).forEach((d,i)=>dec.push(['DC'+String(i+1).padStart(2,'0'),d.name||'',(d.who_operates||combo).join(' + '),d.level||'operational',PROV,SEED]));
- if(!(fl.decisions||[]).length)dec.push(['DC01','(생성 필요)',combo.join(' + '),'operational',PROV,SEED]);
+ add('02_트리거시나리오',[['시나리오ID','시나리오명','흐름','업무구간/프로세스 참조(L코드)','선행 시나리오ID','후행 시나리오ID','출처','작성상태'],['SC01',fl.name||'',fl.flow||'','','','',PROV,SEED]]);
+ const dec=[['의사결정ID','의사결정명','현업 조합(운영)','층위','업무구간/프로세스 참조(L코드)','출처','작성상태']];
+ (fl.decisions||[]).forEach((d,i)=>dec.push(['DC'+String(i+1).padStart(2,'0'),d.name||'',(d.who_operates||combo).join(' + '),d.level||'operational','',PROV,SEED]));
+ if(!(fl.decisions||[]).length)dec.push(['DC01','(생성 필요)',combo.join(' + '),'operational','',PROV,SEED]);
  add('03_의사결정',dec);
  add('04_현행산출물',[['산출물명','담당','한계','작성상태'],['','','',TODO]]);
  add('05_Business Question',[['역량질문ID','BQ','관련 의사결정','작성상태'],['CQ01',fl.bq||'',(fl.decisions&&fl.decisions[0]?fl.decisions[0].name:''),SEED]]);

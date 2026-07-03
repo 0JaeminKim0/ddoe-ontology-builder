@@ -306,7 +306,7 @@ def fill_tech(run):
             if c_sys and sysstr:
                 setv(ws, r, c_sys, sysstr)
             setv(ws, r, 14, "현업"); setv(ws, r, 15, "FDE작성중")
-    # 시트 B: 속성·링크 → 매핑 Property + ★표준 SAP 초벌 (예상 테이블 2·표준/Z 3·예상 컬럼 4, →매핑 18)
+    # 시트 B: 속성·링크 → 매핑 Property + ★표준 SAP 초벌 (예상 테이블 2·원천 3·표준/Z 4·예상 컬럼 5, →매핑 19)
     # Merge Gap 합의('데이터 보강')된 요소는 '발굴대상' 우선순위로 표시 — Tech FDE의 작업지시가 된다
     ws = wb["B_데이터정합"]; clear_from(ws, 4)
     ledger = run.get("ledger") or {}
@@ -331,22 +331,22 @@ def fill_tech(run):
         is_gap = _gap_of(prop, p.get("name", ""))
         if is_gap:
             seen_gap.add(_nrm(prop)); seen_gap.add(_nrm(p.get("name", "")))
-        setv(ws, r, 2, st); setv(ws, r, 3, "표준" if st else ""); setv(ws, r, 4, sc)
-        setv(ws, r, 18, prop)
-        setv(ws, r, 20, "★발굴대상(Gap 합의)" if is_gap else ("표준제시·확인要" if st else "미작성"))
-        setv(ws, r, 21, ("Merge 합의: 데이터 보강 · " if is_gap else "") + "origin:" + (p.get("origin", "") or "") + (" · 표준초벌" if st else " · Z-Table 발굴要"))
+        setv(ws, r, 2, st); setv(ws, r, 3, "SAP(추정)" if st else ""); setv(ws, r, 4, "표준" if st else ""); setv(ws, r, 5, sc)
+        setv(ws, r, 19, prop)
+        setv(ws, r, 21, "★발굴대상(Gap 합의)" if is_gap else ("표준제시·확인要" if st else "미작성"))
+        setv(ws, r, 22, ("Merge 합의: 데이터 보강 · " if is_gap else "") + "origin:" + (p.get("origin", "") or "") + (" · 표준초벌" if st else " · 원천 확인要(Z/Legacy/수작업)"))
     base = 4 + len(props)
     for j, l in enumerate(core.get("links", [])):
         r = base + j
-        setv(ws, r, 16, l.get("from", "") + "→" + l.get("to", "")); setv(ws, r, 18, l.get("name", ""))
-        setv(ws, r, 20, "미작성"); setv(ws, r, 21, "관계(링크) · Z 발굴要")
+        setv(ws, r, 17, l.get("from", "") + "→" + l.get("to", "")); setv(ws, r, 19, l.get("name", ""))
+        setv(ws, r, 21, "미작성"); setv(ws, r, 22, "관계(링크) · Z 발굴要")
     # 속성 목록에 없는 Gap 합의 요소(추정 판정 등)는 발굴 대상 행으로 추가
     r = base + len(core.get("links", []))
     for k in gapset:
         if k and k not in seen_gap:
             el_name = next((str(L.get("el", "")) for kk, L in ledger.items() if kk == k and isinstance(L, dict)), k)
-            setv(ws, r, 18, el_name); setv(ws, r, 20, "★발굴대상(Gap 합의)")
-            setv(ws, r, 21, "Merge 합의: 데이터 보강 · 원천 미확보")
+            setv(ws, r, 19, el_name); setv(ws, r, 21, "★발굴대상(Gap 합의)")
+            setv(ws, r, 22, "Merge 합의: 데이터 보강 · 원천 미확보")
             r += 1
     out = os.path.join(OUT, "tech_workbook_FILLED.xlsx"); wb.save(out); print("  ✓", out)
 
