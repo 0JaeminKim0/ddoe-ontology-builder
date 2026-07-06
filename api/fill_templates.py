@@ -16,6 +16,7 @@ run.json -> 폴리시드 채움본 (서식 100% 보존, openpyxl)
 import sys, json, os, re
 from openpyxl import load_workbook, Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.worksheet.datavalidation import DataValidation
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "filled")
@@ -142,6 +143,37 @@ def set_conf(ws, r, val):
     if c:
         setv(ws, r, c, val)
 
+def _link_token(name):
+    """관계명 '국문(영문)' 관용구에서 영문 토큰 추출 → Foundry link id (개명 내성). 없으면 kebab 폴백."""
+    m = re.search(r"\(([A-Za-z0-9_\- ]+)\)\s*$", str(name or ""))
+    if m:
+        tok = re.sub(r"[^a-z0-9_]+", "_", m.group(1).strip().lower()).strip("_")
+        if tok:
+            return tok
+    return kebab(name)
+
+def _reg_map(run, kind, names):
+    """영속 ID 레지스트리(run.registry) 우선 — 이름 정규화 키. 미등록 이름만 최대번호+1부터 발급(재사용 금지).
+    SC(업무단계)는 예외: 순서 체인이 원천이라 위치 기반 유지(기존 flow_stages 계약)."""
+    K = {str(k): str(v) for k, v in ((run.get("registry") or {}).get(kind) or {}).items()
+         if not str(k).startswith("_")}
+    mx = 0
+    for v in K.values():
+        mm = re.match(re.escape(kind) + r"(\d+)$", v)
+        if mm:
+            mx = max(mx, int(mm.group(1)))
+    out = {}
+    for nm in names:
+        k = _nrm(nm)
+        if not k or k in out:
+            continue
+        if k in K:
+            out[k] = K[k]
+            continue
+        mx += 1
+        out[k] = "%s%02d" % (kind, mx)
+    return out
+
 def fill_capture(run):
     tpl = os.path.join(HERE, "ontology_wave_IO_workbook.xlsx")
     if not os.path.exists(tpl):
@@ -158,14 +190,12 @@ def fill_capture(run):
     PROV = fl.get("provenance") or ("standard_generated" if stds else "client_adopted")
     CONF = "문서기반" if aim.get("who_from_taxonomy") else "추론"
 
-    # ── ID 발급 — 워크북 내 순번, 이름 정규화 키 (영속 레지스트리 승격은 2단계)
+    # ── ID 매핑 — 브라우저 레지스트리(run.registry)와 정합, 미등록만 순번 발급
     combo = [d for d in (fl.get("who_combo") or (cd.get("who_operates") or [])) if str(d).strip()][:15]
-    ST = {_nrm(d): "ST%02d" % (i + 1) for i, d in enumerate(combo)}
     appr = str(ex.get("who_approves") or cd.get("who_approves") or "").strip()
-    if fr and appr and _nrm(appr) not in ST:
-        ST[_nrm(appr)] = "ST%02d" % (len(combo) + 1)
+    STM = _reg_map(run, "ST", combo + ([appr] if (fr and appr) else []))
     def st_ref(nm):
-        return _bi(ST.get(_nrm(nm), ""), nm)
+        return _bi(STM.get(_nrm(nm), ""), nm)
 
     stages = [s for s in (fl.get("flow_stages") or []) if str(s).strip()][:20]
     unsplit = len(stages) < 2 and bool(str(fl.get("flow") or "").strip())
@@ -179,22 +209,24 @@ def fill_capture(run):
     if cd.get("name") and not any((d or {}).get("name") == cd.get("name") for d in decs):
         decs.insert(0, dict(cd))
     decs = [d for d in decs if d and d.get("name")][:20]
-    DC = {_nrm(d.get("name", "")): "DC%02d" % (i + 1) for i, d in enumerate(decs)}
+    DCM = _reg_map(run, "DC", [d.get("name", "") for d in decs] + ([ex.get("name")] if ex.get("name") else []))
     def dc_ref(nm):
-        return _bi(DC.get(_nrm(nm), ""), nm)
+        return _bi(DCM.get(_nrm(nm), ""), nm)
+    def dc_id(nm):
+        return DCM.get(_nrm(nm), "")
 
     kpis = (fl.get("kpis") or [])[:15]
-    KP = {_nrm(k.get("name", "")): "KP%02d" % (i + 1) for i, k in enumerate(kpis)}
+    KPM = _reg_map(run, "KP", [k.get("name", "") for k in kpis])
     def kp_ref(nm):
-        return _bi(KP.get(_nrm(nm), ""), nm)
+        return _bi(KPM.get(_nrm(nm), ""), nm)
 
-    # 용어(TM) — 앵커(Frame) → 객체(Build) → 속성(Build) → KPI 차원 순 등재, 앵커=TM01
-    TM, terms = {}, []  # terms: (이름, 유형, 정의, 앵커, 비고, 상태)
+    # 용어(TM) — 앵커(Frame) → 객체(Build) → 속성(Build) → KPI 차원 순 등재
+    term_names, terms = [], []  # terms: (이름, 유형, 정의, 앵커, 비고, 상태)
     def reg_term(name, typ, definition="", anchor=False, note="", status="Build반영"):
         name = str(name or "").strip()
-        if not name or _nrm(name) in TM:
+        if not name or any(_nrm(name) == _nrm(t[0]) for t in terms):
             return
-        TM[_nrm(name)] = "TM%02d" % (len(terms) + 1)
+        term_names.append(name)
         terms.append((name, typ, definition, anchor, note, status))
     if fr.get("anchor_object"):
         reg_term(fr.get("anchor_object"), "객체", "앵커(추적 대상)", True, "", "Frame반영")
@@ -206,8 +238,9 @@ def fill_capture(run):
     for k in kpis:
         for dim in (k.get("dimensions") or []):
             reg_term(dim, "차원", "", False, "KPI 분석 차원", "Aim시드")
+    TMM = _reg_map(run, "TM", term_names)
     def tm_ref(nm):
-        return _bi(TM.get(_nrm(nm), ""), nm)
+        return _bi(TMM.get(_nrm(nm), ""), nm)
 
     NOW = "Build" if core.get("objects") else ("Frame" if fr else "Aim")
 
@@ -231,19 +264,18 @@ def fill_capture(run):
     # ═══ 01_이해관계자 ← who_combo (+ Frame 승인자 행) ═══
     ws = _sheet(wb, "01_이해관계자")
     r = 2
-    for i, dept in enumerate(combo):
-        _put(ws, r, r"이해관계자ID", "ST%02d" % (i + 1))
+    for dept in combo:
+        _put(ws, r, r"이해관계자ID", STM.get(_nrm(dept), ""))
         _put(ws, r, r"^역할", "현업"); _put(ws, r, r"부서/조직", dept)
         set_prov(ws, r, PROV); set_conf(ws, r, CONF); set_status(ws, r, "Aim시드")
         r += 1
-    if fr and appr and ST.get(_nrm(appr)) == "ST%02d" % (len(combo) + 1):
-        _put(ws, r, r"이해관계자ID", ST[_nrm(appr)])
+    if fr and appr and _nrm(appr) not in [_nrm(d) for d in combo]:
+        _put(ws, r, r"이해관계자ID", STM.get(_nrm(appr), ""))
         _put(ws, r, r"^역할", "경영진"); _put(ws, r, r"이름/직책", appr)
         set_prov(ws, r, PROV); set_conf(ws, r, "추론"); set_status(ws, r, "Frame반영")
 
     # ═══ 02_업무단계 ← flow_stages (LLM 분해 배열 소비만 — 파싱 없음) ═══
     #    '하는 일(동사문)'·'봐야 하는 것'은 인터뷰 지면 — 단계명 복붙 시드는 보일러플레이트라 하지 않는다.
-    #    참여자ID는 그 단계에서 발동되는 의사결정의 who_operates 합집합으로 초벌.
     ws = _sheet(wb, "02_업무단계")
     stage_who = {}
     for d in decs:
@@ -268,7 +300,7 @@ def fill_capture(run):
     ws = _sheet(wb, "03_용어집")
     for i, (nm, typ, dfn, anc, note, stt) in enumerate(terms):
         r = 2 + i
-        _put(ws, r, r"^용어ID", "TM%02d" % (i + 1)); _put(ws, r, r"용어\(국문\)", nm)
+        _put(ws, r, r"^용어ID", TMM.get(_nrm(nm), "")); _put(ws, r, r"용어\(국문\)", nm)
         _put(ws, r, r"^유형", typ)
         if anc:
             _put(ws, r, r"앵커", "Y")
@@ -283,7 +315,7 @@ def fill_capture(run):
     for i, d in enumerate(decs):
         r = 2 + i
         is_core = bool(fr) and d.get("name") == cd.get("name")
-        _put(ws, r, r"의사결정ID", "DC%02d" % (i + 1)); _put(ws, r, r"의사결정명", d.get("name", ""))
+        _put(ws, r, r"의사결정ID", dc_id(d.get("name", ""))); _put(ws, r, r"의사결정명", d.get("name", ""))
         ref, trig = d.get("stage_ref", "") or "", str(d.get("trigger", "") or "").replace(",", " ")
         _put(ws, r, r"발생 단계ID", (ref + " · " + trig) if (ref and trig) else (ref or trig))
         _put(ws, r, r"^층위", d.get("level", "operational"))
@@ -302,9 +334,9 @@ def fill_capture(run):
         set_prov(ws, r, PROV); set_conf(ws, r, CONF)
         set_status(ws, r, "Frame반영" if is_core else "Aim시드")
     # exec_decision이 별도 행으로 없으면 추가
-    if fr and ex.get("name") and _nrm(ex.get("name")) not in DC:
+    if fr and ex.get("name") and not any(_nrm(d.get("name", "")) == _nrm(ex.get("name")) for d in decs):
         r = 2 + len(decs)
-        _put(ws, r, r"의사결정ID", "DC%02d" % (len(decs) + 1)); _put(ws, r, r"의사결정명", ex.get("name", ""))
+        _put(ws, r, r"의사결정ID", dc_id(ex.get("name", ""))); _put(ws, r, r"의사결정명", ex.get("name", ""))
         _put(ws, r, r"^층위", "executive")
         if appr:
             _put(ws, r, r"승인자ID", st_ref(appr))
@@ -335,7 +367,7 @@ def fill_capture(run):
         formula = k.get("formula", "")
         if k.get("formula_boilerplate") and k.get("definition"):
             formula = k.get("definition", "")  # 보일러플레이트 산식이면 정의문이 더 유용
-        _put(ws, r, r"^KPI_ID", "KP%02d" % (i + 1)); _put(ws, r, r"^KPI명", k.get("name", ""))
+        _put(ws, r, r"^KPI_ID", KPM.get(_nrm(k.get("name", "")), "")); _put(ws, r, r"^KPI명", k.get("name", ""))
         _put(ws, r, r"정의/산식|산식", formula); _put(ws, r, r"^단위", k.get("unit", ""))
         dims = k.get("dimensions") or []
         if dims:
@@ -399,6 +431,73 @@ def fill_capture(run):
         _put(ws, 2, r"목표값", fr.get("stop_condition", ""))
     set_prov(ws, 2, PROV); set_conf(ws, 2, "문서기반" if fr.get("stop_condition") else "추론")
     set_status(ws, 2, "Frame반영" if fr else "Aim시드")
+
+    # ═══ 99_인터뷰기록 ← run.capture_log — 검증본 재업로드 diff 자동 추기 ═══
+    ws = _sheet(wb, "99_인터뷰기록")
+    if ws is not None:
+        for i, L in enumerate((run.get("capture_log") or [])[:50]):
+            if not isinstance(L, dict):
+                continue
+            r = 2 + i
+            _put(ws, r, r"^기록ID", "IL%02d" % (i + 1))
+            _put(ws, r, r"^일자", str(L.get("d", ""))[:10])
+            _put(ws, r, r"다룬 시트", str(L.get("sheets", "") or "재업로드"))
+            _put(ws, r, r"핵심 인사이트", str(L.get("note", "") or "검증본 재업로드 반영"))
+            _put(ws, r, r"갱신된 ID", ", ".join((L.get("ids") or [])[:30]))
+
+    # ═══ 참조 열 드롭다운(제안형) — 병기 목록을 숨김 시트 99_참조목록에서 공급 ═══
+    #    다중 참조·'SCnn · 조건' 접미가 있으므로 강제하지 않는다(showErrorMessage=False)
+    lists = {
+        "SC": [sc_ref("SC%02d" % (i + 1)) for i in range(len(stages))],
+        "ST": [st_ref(d) for d in combo] + ([st_ref(appr)] if (fr and appr and _nrm(appr) not in [_nrm(x) for x in combo]) else []),
+        "DC": [dc_ref(d.get("name", "")) for d in decs] + ([dc_ref(ex.get("name"))] if (fr and ex.get("name") and not any(_nrm(d.get("name", "")) == _nrm(ex.get("name")) for d in decs)) else []),
+        "KP": [kp_ref(k.get("name", "")) for k in kpis],
+        "TM": [tm_ref(t[0]) for t in terms],
+        "LC": [_bi("LC%02d" % (i + 1), s) for i, s in enumerate((fr.get("anchor_lifecycle") or [])[:12])],
+        "CQ": [_bi("CQ01", (bq or "")[:30])] if bq else [],
+    }
+    if "99_참조목록" in wb.sheetnames:
+        del wb["99_참조목록"]
+    ref = wb.create_sheet("99_참조목록")
+    ref.sheet_state = "hidden"
+    kinds = ["SC", "ST", "DC", "KP", "TM", "LC", "CQ"]
+    letter = {}
+    for ci, kind in enumerate(kinds, 1):
+        ref.cell(1, ci, kind)
+        letter[kind] = ref.cell(1, ci).column_letter
+        for ri, v in enumerate(lists.get(kind) or [], 2):
+            ref.cell(ri, ci, v)
+    def dv_ref(sheet_key, pat, kind):
+        w2 = _sheet(wb, sheet_key)
+        if w2 is None or not lists.get(kind):
+            return
+        c = _hcol(w2, pat)
+        if not c:
+            return
+        dv = DataValidation(type="list",
+                            formula1="'99_참조목록'!$%s$2:$%s$%d" % (letter[kind], letter[kind], 1 + len(lists[kind])),
+                            allow_blank=True, showErrorMessage=False)
+        w2.add_data_validation(dv)
+        L = w2.cell(1, c).column_letter
+        dv.add("%s2:%s200" % (L, L))
+    for sk, pat, kind in [
+        ("02_업무단계", r"선행 단계ID", "SC"), ("02_업무단계", r"참여자ID", "ST"),
+        ("04_현행산출물", r"소유자ID", "ST"), ("04_현행산출물", r"관련 단계ID", "SC"),
+        ("05_PainPoint", r"겪는 사람ID", "ST"), ("05_PainPoint", r"발생 단계ID", "SC"), ("05_PainPoint", r"연결 질문ID", "CQ"),
+        ("06_의사결정", r"발생 단계ID", "SC"), ("06_의사결정", r"참여자ID", "ST"), ("06_의사결정", r"승인자ID", "ST"),
+        ("06_의사결정", r"필요 입력", "TM"), ("06_의사결정", r"참조 지표", "KP"),
+        ("07_BQ", r"질문자ID", "ST"), ("07_BQ", r"대상 의사결정ID", "DC"), ("07_BQ", r"관련 단계ID", "SC"),
+        ("07_BQ", r"필요 KPI", "KP"), ("07_BQ", r"필요 용어ID", "TM"),
+        ("08_KPI", r"차원 용어", "TM"),
+        ("09_KPI인과", r"원인 KPI", "KP"), ("09_KPI인과", r"영향 KPI", "KP"), ("09_KPI인과", r"공유 차원", "TM"),
+        ("10_객체관계", r"원 객체", "TM"), ("10_객체관계", r"대상 객체", "TM"),
+        ("11_상태생애주기", r"대상 객체", "TM"),
+        ("12_Action", r"발동 의사결정", "DC"), ("12_Action", r"대상 객체", "TM"), ("12_Action", r"변경 속성", "TM"),
+        ("13_규칙", r"적용 용어", "TM"), ("13_규칙", r"발동 의사결정", "DC"), ("13_규칙", r"오너ID", "ST"),
+        ("14_예외", r"발생 단계ID", "SC"), ("14_예외", r"관련 상태ID", "LC"),
+        ("15_성공기준", r"측정 KPI", "KP"), ("15_성공기준", r"검증 질문", "CQ"), ("15_성공기준", r"담당자ID", "ST"),
+    ]:
+        dv_ref(sk, pat, kind)
 
     out = os.path.join(OUT, "capture_workbook_FILLED.xlsx"); wb.save(out); print("  ✓", out)
 
@@ -618,7 +717,7 @@ def fill_foundry(run):
                   p.get("origin_ref", ""), "", "needs_review" if p.get("needs_review") else ""])
     L = wb.create_sheet("Links"); L.append(["link_id", "from_entity", "to_entity", "cardinality", "backing", "note"])
     for l in core.get("links", []):
-        L.append([kebab(l.get("name", "")), kebab(l.get("from", "")), kebab(l.get("to", "")), "MANY_TO_ONE", "", ""])
+        L.append([_link_token(l.get("name", "")), kebab(l.get("from", "")), kebab(l.get("to", "")), "MANY_TO_ONE", "", ""])
     # ★ KPI 인과 link: 공유 Dimension을 link로 수렴
     for e in (run.get("kpi_causal") or []):
         dims = e.get("shared_dimension", "")

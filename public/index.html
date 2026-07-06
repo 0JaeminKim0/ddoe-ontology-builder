@@ -704,6 +704,29 @@ function ensureStages(fl){
  fl.flow_unsplit=fl.flow_stages.length<2&&!!((''+(fl.flow||'')).trim());
  (fl.decisions||[]).forEach(d=>{if(d&&!d.stage_ref)d.stage_ref=stageRefFor(d,fl.flow_stages);});
 }
+/* ===== ID 레지스트리 — 이름 정규화 키 영속: 개명에도 참조 유지 · 번호 재사용 금지 =====
+   SC(업무단계)는 예외 — 순서 체인이 원천이라 위치 기반 scId 유지(flow_stages 계약).
+   프로젝트 저장(ST 직렬화)에 함께 영속되고 buildRunJSON으로 서버 채움과 정합된다. */
+function regAlloc(kind,name){ if(!name)return '';
+ const R=ST._registry=ST._registry||{}; const K=R[kind]=R[kind]||{};
+ const k=NRM(name); if(!k)return '';
+ if(K[k])return K[k];
+ if(!K._n){let mx=0;Object.keys(K).forEach(x=>{if(x==='_n')return;
+  const n=parseInt(String(K[x]).replace(/^\D+/,''),10)||0;if(n>mx)mx=n;});K._n=mx;}
+ K._n++; K[k]=kind+String(K._n).padStart(2,'0'); return K[k];}
+function ensureRegistry(){ const fl=ST.flagship||{}, f=ST.frame||{}, c=ST.core||{};
+ (fl.who_combo||[]).forEach(d=>regAlloc('ST',d));
+ const ap=(f.exec_decision&&f.exec_decision.who_approves)||(f.core_decision&&f.core_decision.who_approves)||'';
+ if(ap)regAlloc('ST',ap);
+ (fl.decisions||[]).forEach(d=>{if(d&&d.name)regAlloc('DC',d.name);});
+ if(f.core_decision&&f.core_decision.name)regAlloc('DC',f.core_decision.name);
+ if(f.exec_decision&&f.exec_decision.name)regAlloc('DC',f.exec_decision.name);
+ if(f.anchor_object)regAlloc('TM',f.anchor_object);
+ (c.objects||[]).forEach(o=>{if(o&&o.name)regAlloc('TM',o.name);});
+ (c.properties||[]).forEach(p=>{if(p&&p.name)regAlloc('TM',p.name);});
+ (fl.kpis||[]).forEach(k=>{if(!k)return;if(k.name)regAlloc('KP',k.name);
+  (k.dimensions||[]).forEach(d=>regAlloc('TM',d));});
+}
 function pick(code){
  document.querySelectorAll('.e2e').forEach(e=>e.classList.remove('sel'));
  const card=document.getElementById('card-'+code); if(card)card.classList.add('sel');
@@ -1906,10 +1929,14 @@ function structReset(){
 
 /* ========== PROVE : JSON → Foundry (deterministic) ========== */
 function kebab(s){return(''+s).trim().toLowerCase().replace(/[^a-z0-9가-힣]+/g,'-').replace(/^-|-$/g,'')||'item';}
+/* 관계명 '국문(영문)' 관용구 → 영문 토큰이 link id (개명 내성 · 서버 _link_token과 동일 계약) */
+function linkToken(name){const m=String(name||'').match(/\(([A-Za-z0-9_\- ]+)\)\s*$/);
+ if(m){const t=m[1].trim().toLowerCase().replace(/[^a-z0-9_]+/g,'_').replace(/^_+|_+$/g,'');if(t)return t;}
+ return kebab(name);}
 function buildFoundry(){const c=ST.core;
  const ent=(c.objects||[]).map(o=>[kebab(o.name),o.name,o.definition||'','','']); // id,display,desc,pk,backing
  const prop=[];(c.properties||[]).forEach(p=>prop.push([kebab(p.of_object),kebab(p.name),p.name,'string',p.origin_ref||(p.needs_review?'확인필요':''),'',(p.needs_review?'needs_review':'')]));
- const lnk=(c.links||[]).map(l=>[kebab(l.name),kebab(l.from),kebab(l.to),'MANY_TO_ONE','','']);
+ const lnk=(c.links||[]).map(l=>[linkToken(l.name),kebab(l.from),kebab(l.to),'MANY_TO_ONE','','']);
  const act=(c.actions||[]).map(a=>[kebab(a.name),a.name,'FUNCTION_BACKED',kebab(a.on_object),a.decision_ref||'']);
  return {ent,prop,lnk,act};
 }
@@ -2263,8 +2290,10 @@ function buildRunJSON(){
  if(ST.flagship){ensureStages(ST.flagship);
   const cd=ST.frame&&ST.frame.core_decision;
   if(cd&&!cd.stage_ref)cd.stage_ref=stageRefFor(cd,ST.flagship.flow_stages||[]);}
+ ensureRegistry(); // ID 발급을 채움 요청 전에 확정 — 서버는 registry를 조회만
  return {
    meta:{industry:ST.industry||'',bq:bq,exported:new Date().toISOString()},
+   registry:ST._registry||null, capture_log:ST._capLog||null,
    aim:ST._aim||null, flagship:ST.flagship||null, frame:ST.frame||null, core:ST.core||null,
    merge:{rows:ST._rows||((ST.gap&&ST.gap.gap)?ST.gap.gap.map(g=>({el:g.element,type:g.type,basis:g.basis,usability:g.usability_est,derive_suggest:g.derive_suggest})):null),
      resolutions:(typeof resolMap==='function'?resolMap():null)},
@@ -2422,9 +2451,62 @@ function downloadPrepFilled(){
  if(g.gap){const gg=[['요소','유형','점수(추정)','근거','후속','needs_data']];g.gap.forEach(x=>gg.push([x.element,x.type,x.score_est,x.basis,x.action,x.needs_data?'Y':'']));XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(gg),'Gap레지스터');}
  XLSX.writeFile(wb,'prep_filled_'+(fl.code||'slice')+'.xlsx');
 }
+/* ===== 참조 무결성 린트 — 재업로드된 정의서(v2)를 행 단위로 검사 (수행가이드 §5 이슈 11의 8종) ===== */
+function lintCaptureWB(wb){
+ const S={}; wb.SheetNames.forEach(n=>{S[n]=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''});});
+ const issues=[];
+ const own={'이해관계자ID':'ST','단계ID':'SC','용어ID':'TM','산출물ID':'DL','통증점ID':'PP','의사결정ID':'DC','질문ID':'CQ','KPI_ID':'KP','인과ID':'KC','관계ID':'RL','상태ID':'LC','ActionID':'AC','규칙ID':'BR','예외ID':'EX','기준ID':'CR','기록ID':'IL'};
+ const hidx=(rows,re)=>((rows[0]||[]).findIndex(c=>re.test(String(c))));
+ // ① 정의된 ID 수집 (각 시트의 자체 ID 열)
+ const ids={};
+ wb.SheetNames.forEach(n=>{const rows=S[n];if(!rows||!rows.length)return;
+  (rows[0]||[]).forEach((h,ci)=>{if(!own[String(h).trim()])return;
+   rows.slice(1).forEach(r=>{const m=String(r[ci]||'').trim().match(/^([A-Z]{2})(\d+)/);
+    if(m)(ids[m[1]]=ids[m[1]]||{})[m[1]+m[2]]=1;});});});
+ // ② 참조 열 검사 — 헤더에 ID가 있되 자체 ID 열이 아닌 열: 선두 ID 토큰이 실존 행을 가리키는지
+ wb.SheetNames.forEach(n=>{const rows=S[n];if(!rows||rows.length<2||/참조목록|값사전/.test(n))return;
+  (rows[0]||[]).forEach((h,ci)=>{const hd=String(h);if(!/ID/.test(hd)||own[hd.trim()])return;
+   rows.slice(1).forEach((r,ri)=>{String(r[ci]||'').split(',').forEach(tok=>{
+    const m=tok.trim().match(/^([A-Z]{2})(\d+)/);if(!m)return;const id=m[1]+m[2];
+    if(ids[m[1]]&&!ids[m[1]][id])issues.push(n+' '+(ri+2)+'행 '+hd.replace(/\(.*/,'')+': '+id+' — 대상 행 없음');});});});});
+ // ③ executive 결정은 승인자ID 필수
+ const dcn=wb.SheetNames.find(x=>/의사결정/.test(x));
+ if(dcn){const rows=S[dcn],li=hidx(rows,/층위/),ai=hidx(rows,/승인자/),ni=hidx(rows,/의사결정명/);
+  if(li>=0&&ai>=0&&ni>=0)rows.slice(1).forEach((r,ri)=>{
+   if(/exec/.test(String(r[li]))&&String(r[ni]||'').trim()&&!String(r[ai]||'').trim())
+    issues.push(dcn+' '+(ri+2)+'행: executive인데 승인자ID 없음');});}
+ // ④ 앵커는 정확히 1행
+ const tmn=wb.SheetNames.find(x=>/용어집/.test(x));
+ if(tmn){const rows=S[tmn],anc=hidx(rows,/앵커/);
+  if(anc>=0&&rows.length>1){const c=rows.slice(1).filter(r=>String(r[anc]||'').trim()==='Y').length;
+   if(c!==1)issues.push(tmn+': 앵커 Y가 '+c+'행 — 도메인당 정확히 1행이어야 함');}}
+ // ⑤ 02 '하는 일' 보일러플레이트(단계명 반복)
+ const scn=wb.SheetNames.find(x=>/업무단계|트리거시나리오/.test(x));
+ if(scn){const rows=S[scn],sm=hidx(rows,/^단계명|시나리오명/),dm=hidx(rows,/하는\s*일/);
+  if(sm>=0&&dm>=0)rows.slice(1).forEach((r,ri)=>{const a=NRM(r[sm]),b=NRM(r[dm]);
+   if(b&&a&&a.length>=3&&(b===a||b.indexOf(a)>=0))issues.push(scn+' '+(ri+2)+'행: 하는 일이 단계명 반복 — 동사문으로 재작성 필요');});}
+ // ⑥ 15 측정 KPI는 도메인=이번 도메인만
+ const kpn=wb.SheetNames.find(x=>/^08_KPI$|KPI·차원/.test(x)), crn=wb.SheetNames.find(x=>/성공기준/.test(x));
+ if(kpn&&crn){const kr=S[kpn],di=hidx(kr,/^도메인/),ki=hidx(kr,/^KPI_ID/);
+  if(di>=0&&ki>=0){const out={};kr.slice(1).forEach(r=>{const id=String(r[ki]||'').trim();
+    const dv=String(r[di]||'').trim();if(id&&dv&&dv!=='이번 도메인')out[id]=1;});
+   const cr=S[crn],mi=hidx(cr,/측정 KPI/);
+   if(mi>=0)cr.slice(1).forEach((r,ri)=>{String(r[mi]||'').split(',').forEach(t=>{
+    const m=t.trim().match(/^KP\d+/);if(m&&out[m[0]])issues.push(crn+' '+(ri+2)+'행: 측정 KPI '+m[0]+'는 이번 도메인이 아님 — 실측 불가');});});}}
+ // ⑦ 12 상태 전이의 LC는 11에 실존
+ const acn=wb.SheetNames.find(x=>/Action/.test(x));
+ if(acn){const rows=S[acn],ti=hidx(rows,/상태 전이/);
+  if(ti>=0)rows.slice(1).forEach((r,ri)=>{(String(r[ti]||'').match(/LC\d+/g)||[]).forEach(id=>{
+   if(!(ids['LC']&&ids['LC'][id]))issues.push(acn+' '+(ri+2)+'행: 상태 전이 '+id+' — 11_상태생애주기에 없음');});});}
+ return issues;
+}
 function loadCaptureSheet(ev){const f=ev.target.files[0];if(!f)return;const r=new FileReader();
  r.onload=e=>{try{
   const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+  // diff 스냅샷 — 재업로드가 무엇을 바꿨는지 ID로 기록 (99_인터뷰기록 자동 추기의 원천)
+  const _fl0=ST.flagship||{};
+  const prev={st:JSON.stringify(_fl0.flow_stages||[]),de:JSON.parse(JSON.stringify(_fl0.decisions||[])),
+   kp:JSON.parse(JSON.stringify(_fl0.kpis||[])),wc:JSON.stringify(_fl0.who_combo||[]),bq:_fl0.bq||''};
   const sheet=re=>{const n=wb.SheetNames.find(x=>re.test(x));return n?XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}):null;};
   const hdrIdx=(rows,re)=>{if(!rows)return -1;const hr=rows.find(rr=>rr.some(c=>re.test(String(c))))||[];return hr.findIndex(c=>re.test(String(c)));};
   // 'ID · 명칭' 병기 계약(v2): 파서는 선두 ID 또는 명칭만 취한다
@@ -2477,8 +2559,29 @@ function loadCaptureSheet(ev){const f=ev.target.files[0];if(!f)return;const r=ne
   if(p8){let nc=hdrIdx(p8,/표시명/);if(nc<0)nc=hdrIdx(p8,/KPI명/);const fc=hdrIdx(p8,/산식|정의/),uc=hdrIdx(p8,/단위/);
     const start=p8.findIndex(rr=>rr.some(c=>/KPI명|산식/.test(String(c))))+1;
     if(nc>=0&&start>0){const ks=p8.slice(start).filter(rr=>String(rr[nc]||'').trim()).map(rr=>({name:String(rr[nc]).trim(),formula:fc>=0?String(rr[fc]||''):'',unit:uc>=0?String(rr[uc]||''):''}));if(ks.length)ST.flagship.kpis=ks;}}
+  // ── diff → 갱신 ID 기록 (다음 서버 채움 시 99_인터뷰기록에 자동 추기)
+  try{
+   const ids=[],sheets=[];
+   const dj=x=>JSON.stringify(x||null);
+   if(prev.st!==JSON.stringify(ST.flagship.flow_stages||[]))sheets.push('02 업무단계');
+   (ST.flagship.decisions||[]).forEach(d=>{const p=prev.de.find(x=>x&&NRM(x.name)===NRM(d.name));
+    if(!p||dj(p)!==dj(d))ids.push(regAlloc('DC',d.name));});
+   prev.de.forEach(p=>{if(p&&!(ST.flagship.decisions||[]).some(d=>NRM(d.name)===NRM(p.name)))ids.push(regAlloc('DC',p.name));}); // 삭제도 기록
+   (ST.flagship.kpis||[]).forEach(k=>{const p=prev.kp.find(x=>x&&NRM(x.name)===NRM(k.name||''));
+    if(!p||dj(p)!==dj(k))ids.push(regAlloc('KP',k.name));});
+   if(prev.wc!==JSON.stringify(ST.flagship.who_combo||[]))sheets.push('01 이해관계자');
+   if(prev.bq!==(ST.flagship.bq||''))ids.push('CQ01');
+   if(ids.length||sheets.length)(ST._capLog=ST._capLog||[]).push({d:new Date().toISOString().slice(0,10),
+    sheets:sheets.join('·')||'재업로드',ids:[...new Set(ids.filter(Boolean))],note:'검증본 재업로드 반영'});
+  }catch(_e){}
+  // ── 참조 무결성 린트 (수행가이드 8종)
+  let lint=[]; try{lint=lintCaptureWB(wb);ST._lastLint=lint;
+   if(lint.length)console.warn('정의서 린트 '+lint.length+'건:\n'+lint.join('\n'));}catch(_e){}
   const el=ev.target.closest('div').querySelector('span.hint');
-  if(el){el.textContent='✓ 검증 정의서 반영됨 — 의사결정 '+(ST.flagship.decisions||[]).length+' · KPI '+(ST.flagship.kpis||[]).length+' · who '+((ST.flagship.who_combo||[]).length);el.style.color='#8A3103';}
+  if(el){el.textContent='✓ 검증 정의서 반영됨 — 의사결정 '+(ST.flagship.decisions||[]).length+' · KPI '+(ST.flagship.kpis||[]).length+' · who '+((ST.flagship.who_combo||[]).length)
+    +(lint.length?' · ⚠ 린트 '+lint.length+'건(hover)':' · 린트 통과');
+   el.style.color=lint.length?'#B3261E':'#8A3103';
+   el.title=lint.length?lint.slice(0,20).join('\n'):'참조 무결성 검사 통과';}
  }catch(err){alert('정의서 파싱 실패: '+(err.message||err));}};
  r.readAsArrayBuffer(f);}
 /* ===== Biz 온톨로지 정의서 v2 — 클라이언트 생성 공용 빌더 (서버 fill_capture와 동일 계약) =====
@@ -2509,11 +2612,11 @@ function buildCaptureV2(layered){
  const pad=i=>String(i).padStart(2,'0');
  const nz=s=>String(s||'').replace(/,/g,' ').trim();
  const bi=(id,nm)=>id?(id+(nz(nm)?' · '+nz(nm):'')):nz(nm);
- // ── ID 순번 발급 (서버와 동일 규칙)
+ // ── ID 발급 — 영속 레지스트리(regAlloc) 사용: 개명에도 참조 유지 · 번호 재사용 금지 (서버와 정합)
  const combo=(fl.who_combo||(cd.who_operates||[])).filter(Boolean).slice(0,15);
- const STm={}; combo.forEach((d,i)=>STm[NRM(d)]='ST'+pad(i+1));
+ const STm={}; combo.forEach(d=>STm[NRM(d)]=regAlloc('ST',d));
  const appr=String(ex.who_approves||cd.who_approves||'').trim();
- if(layered&&appr&&!STm[NRM(appr)])STm[NRM(appr)]='ST'+pad(combo.length+1);
+ if(layered&&appr&&!STm[NRM(appr)])STm[NRM(appr)]=regAlloc('ST',appr);
  const stRef=n=>bi(STm[NRM(n)]||'',n);
  const stages=(fl.flow_stages||[]).filter(s=>String(s).trim());
  const scName={}; stages.forEach((s,i)=>scName[scId(i)]=s);
@@ -2521,14 +2624,14 @@ function buildCaptureV2(layered){
  let decs=(fl.decisions||[]).filter(d=>d&&d.name);
  if(layered&&cd.name&&!decs.some(d=>d.name===cd.name))decs=[Object.assign({},cd)].concat(decs);
  decs=decs.slice(0,20);
- const DCm={}; decs.forEach((d,i)=>DCm[NRM(d.name)]='DC'+pad(i+1));
+ const DCm={}; decs.forEach(d=>DCm[NRM(d.name)]=regAlloc('DC',d.name));
  const dcRef=n=>bi(DCm[NRM(n)]||'',n);
  const kpis=(fl.kpis||[]).slice(0,15);
- const KPm={}; kpis.forEach((k,i)=>KPm[NRM(k.name||'')]='KP'+pad(i+1));
+ const KPm={}; kpis.forEach(k=>{if(k.name)KPm[NRM(k.name)]=regAlloc('KP',k.name);});
  const kpRef=n=>bi(KPm[NRM(n)]||'',n);
  const TMm={}, terms=[];
  const regTerm=(nm,typ,dfn,anc,note,stt)=>{nm=String(nm||'').trim();if(!nm||TMm[NRM(nm)])return;
-  TMm[NRM(nm)]='TM'+pad(terms.length+1);terms.push([nm,typ,dfn||'',anc?'Y':'',note||'',stt]);};
+  TMm[NRM(nm)]=regAlloc('TM',nm);terms.push([nm,typ,dfn||'',anc?'Y':'',note||'',stt]);};
  if(f.anchor_object)regTerm(f.anchor_object,'객체','앵커(추적 대상)',true,'','Frame반영');
  (c.objects||[]).slice(0,15).forEach(o=>regTerm(o.name,'객체',o.definition,false,'','Build반영'));
  (c.properties||[]).slice(0,25).forEach(p=>regTerm(p.name,'속성','',false,p.of_object?('객체: '+p.of_object):'','Build반영'));
@@ -2548,8 +2651,8 @@ function buildCaptureV2(layered){
   ['앵커 객체(용어ID · 명칭)',f.anchor_object?tmRef(f.anchor_object):''],['한줄 목표(초기 BQ)',ST.bq||fl.bq||''],
   ['산업/도메인',ST.industry||''],['비즈니스 스폰서',''],['비즈니스 오너',''],['IT 오너',''],['현재 단계',NOW],
   ['후속/인접 도메인',''],['적용 표준',(aim.standards_used||[]).map(s=>typeof s==='object'?(s.name+'·'+(s.covers||'')):s).join(' / ')]]);
- const stR=[V2H.st]; combo.forEach((d,i)=>stR.push(['ST'+pad(i+1),'현업','',d,'','','',PROV,CONF,SEED]));
- if(layered&&appr&&STm[NRM(appr)]==='ST'+pad(combo.length+1))
+ const stR=[V2H.st]; combo.forEach(d=>stR.push([STm[NRM(d)],'현업','',d,'','','',PROV,CONF,SEED]));
+ if(layered&&appr&&!combo.some(d=>NRM(d)===NRM(appr)))
   stR.push([STm[NRM(appr)],'경영진',appr,'','','','',PROV,'추론','Frame반영']);
  add('01_이해관계자',stR);
  const whoAt={}; decs.forEach(d=>(d.who_operates||[]).forEach(w=>{const k=d.stage_ref||'';const L=whoAt[k]=whoAt[k]||[];if(L.indexOf(w)<0)L.push(w);}));
@@ -2559,7 +2662,7 @@ function buildCaptureV2(layered){
    (layered&&cd.stage_ref===sid?nz(cd.trigger):''),'','','','','','','','',PROV,CONF,
    (fl.flow_unsplit&&stages.length<2)?SEED+'·단계미분해(인터뷰 분해要)':SEED]);});
  add('02_업무단계',scR);
- const tmR=[V2H.tm]; terms.forEach((t,i)=>tmR.push(['TM'+pad(i+1),t[0],'',t[1],t[3],t[2],'','','','',t[4],PROV,'추론',t[5]]));
+ const tmR=[V2H.tm]; terms.forEach(t=>tmR.push([TMm[NRM(t[0])],t[0],'',t[1],t[3],t[2],'','','','',t[4],PROV,'추론',t[5]]));
  add('03_용어집',tmR);
  add('04_현행산출물',[V2H.dl]);
  add('05_PainPoint',[V2H.pp]);
@@ -2569,20 +2672,20 @@ function buildCaptureV2(layered){
   if(isCore){inputs=(cd.inputs_needed&&cd.inputs_needed.length)?cd.inputs_needed:
    (f.driver_map||[]).filter(m=>m.decision===d.name).reduce((a,m)=>a.concat(m.drivers||[]),[]);inputs=inputs.slice(0,8);}
   const mk=(f.driver_map||[]).find(m=>m.decision===d.name);
-  dcR.push(['DC'+pad(i+1),d.name,
+  dcR.push([DCm[NRM(d.name)],d.name,
    d.stage_ref?(nz(d.trigger)?d.stage_ref+' · '+nz(d.trigger):d.stage_ref):nz(d.trigger),
    d.level||'operational',(d.who_operates||[]).slice(0,6).map(stRef).join(', '),
    d.who_approves?stRef(d.who_approves):'',inputs.map(tmRef).join(', '),
    (mk&&mk.kpis?mk.kpis.slice(0,5).map(kpRef).join(', '):''),'','','','','',PROV,CONF,isCore?'Frame반영':SEED]);});
  if(layered&&ex.name&&!DCm[NRM(ex.name)])
-  dcR.push(['DC'+pad(decs.length+1),ex.name,'','executive','',appr?stRef(appr):'','','','','','','','',PROV,CONF,'Frame반영']);
+  dcR.push([regAlloc('DC',ex.name),ex.name,'','executive','',appr?stRef(appr):'','','','','','','','',PROV,CONF,'Frame반영']);
  add('06_의사결정',dcR);
  const coreNm=(layered&&cd.name)||((decs[0]||{}).name||'');
  add('07_BQ',[V2H.cq,['CQ01',(layered&&f.flagship_bq)||fl.bq||ST.bq||'','',coreNm?dcRef(coreNm):'',
   (layered&&cd.stage_ref)?scRef(cd.stage_ref):'','','','',kpis.slice(0,3).map(k=>kpRef(k.name)).join(', '),
   f.anchor_object?tmRef(f.anchor_object):'','','',PROV,CONF,(layered&&f.flagship_bq)?'Frame반영':SEED]]);
- const kpR=[V2H.kp]; kpis.forEach((k,i)=>{let fm=k.formula||'';if(k.formula_boilerplate&&k.definition)fm=k.definition;
-  kpR.push(['KP'+pad(i+1),k.name||'',fm,k.unit||'','',(k.dimensions||[]).slice(0,6).map(tmRef).join(', '),'이번 도메인','','',PROV,'추론',SEED]);});
+ const kpR=[V2H.kp]; kpis.forEach(k=>{let fm=k.formula||'';if(k.formula_boilerplate&&k.definition)fm=k.definition;
+  kpR.push([KPm[NRM(k.name||'')]||'',k.name||'',fm,k.unit||'','',(k.dimensions||[]).slice(0,6).map(tmRef).join(', '),'이번 도메인','','',PROV,'추론',SEED]);});
  add('08_KPI',kpR);
  const kcR=[V2H.kc];
  ((typeof relevantCausal==='function'?relevantCausal():null)||ST._kpiCausal||[]).slice(0,30).forEach((e2,i)=>{
