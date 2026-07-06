@@ -1335,18 +1335,23 @@ const BUILD_SYS=`# 정체성 & 범위
 - 데이터 출처가 없어 추론한 요소는 needs_review=true + 사유.
 - 표준 SAP 매핑 초벌(std_table·std_column): 표준 ERP에서 아는 범위만. 조선/제조 예: 작업오더→AFKO(GLTRP·AUFNR), 공정→AFVC(VORNR), 캐파→KAKO, 자재→MARA, WBS→PRPS. 확신 없으면 std_table="" (빈칸=Tech 발굴). Z-Table(사내 특화)은 절대 지어내지 마라 — Tech FDE가 인터뷰로 발굴. std_confidence=high|low.
 - 옵셔널 정의서(optional_docs): erd·ztable이 제공되면 그 기준으로 std_table·std_column을 확정(std_confidence=high, origin_ref에 근거). 없으면 표준 초벌만. (KPI 산식·용어·현행산출물은 13시트 캡처 워크북에 이미 있으니 신뢰)
-- 링크는 BQ가 묻는 연쇄/비교에 닿는 것 위주.
+- 링크는 BQ가 묻는 연쇄/비교에 닿는 것 위주. 링크 name은 "국문(영문)" 형식 — 영문은 스네이크케이스 (예: "발주된다(belongs_to)"). 영문 토큰이 Foundry link id가 된다.
+- 규칙(rules): 의사결정·KPI 산식·승인 조건에 **실재 근거가 있는** 판단 기준만 추출한다. executive 결정이 있으면 그 판정 기준(임계 기준)은 반드시 1건 — 결정의 존재 자체가 기준의 증거다. threshold(기준값)를 모르면 "미확인 — 인터뷰" (지어내지 마라). logic은 IF-THEN 의사코드 1줄.
+- 예외(exceptions): 흐름·생애주기의 비정상 경로(중단·역행·미기록)만. stage는 입력 flow_stages의 단계명 그대로(새 이름 금지), rule_ref는 rules의 description 그대로.
 
 # 좋은 답 / 나쁜 답
 - 속성 GOOD: name="plannedValue" of_object="WorkOrder" origin="kpi_formula" origin_ref="SPI 산식" — BAD: name="데이터" origin=""(출처 불명)
 - std_table GOOD: "AFKO"(아는 표준) 또는 ""(모르면 빈칸) — BAD: "ZPROD_CUSTOM"(Z-Table 날조)
+- 규칙 GOOD: kind="임계 기준" logic="IF 마진율 < 한계마진 THEN 임원 승인" threshold="미확인 — 인터뷰" — BAD: threshold="5%"(수치 날조)
 
 # 출력 스키마 (JSON only)
 {"objects":[{"name":string,"definition":string,"lifecycle":[string]}],
 "properties":[{"name":string,"of_object":string,"origin":string,"origin_ref":string,"std_table":string,"std_column":string,"std_confidence":string,"needs_review":boolean,"review_reason":string}],
 "links":[{"name":string,"from":string,"to":string,"needs_review":boolean,"review_reason":string}],
-"actions":[{"name":string,"on_object":string,"decision_ref":string}]}
-출력은 간결하게: 객체 ≤10, 속성 ≤20, 링크 ≤10, 액션 ≤6. definition·review_reason은 40자 이내.`;
+"actions":[{"name":string,"on_object":string,"decision_ref":string}],
+"rules":[{"kind":string,"description":string,"applies_to":string,"decision_ref":string,"action_ref":string,"threshold":string,"logic":string,"owner":string}],
+"exceptions":[{"description":string,"stage":string,"condition":string,"expected":string,"impact":string,"rule_ref":string}]}
+출력은 간결하게: 객체 ≤10, 속성 ≤20, 링크 ≤10, 액션 ≤6, 규칙 ≤5, 예외 ≤5. definition·review_reason은 40자 이내.`;
 ST._opt=ST._opt||{};
 function loadOpt(key,ev){const f=ev.target.files[0];if(!f)return;const r=new FileReader();
  const done=t=>{ST._opt[key]=(t||'').slice(0,4000);const el=document.getElementById('opt-'+key);if(el){el.textContent='✓ '+f.name;el.style.color='#8A3103';}};
@@ -1370,13 +1375,17 @@ function renderBuild(d){
   const pr=(d.properties||[]).map(p=>'<tr><td><b>'+esc(p.name)+'</b></td><td>'+esc(p.of_object)+'</td><td><span class="badge '+(bmap[p.origin]||'b-inf')+'">'+esc(p.origin)+'</span> '+esc(p.origin_ref||'')+'</td><td>'+(p.needs_review?'<span class="flag">확인필요</span> '+esc(p.review_reason||''):'<span class="ok">ok</span>')+'</td></tr>').join('');
   const lk=(d.links||[]).map(l=>'<tr><td><b>'+esc(l.name)+'</b></td><td>'+esc(l.from)+' → '+esc(l.to)+'</td><td>'+(l.needs_review?'<span class="flag">확인필요</span> '+esc(l.review_reason||''):'<span class="ok">ok</span>')+'</td></tr>').join('');
   const ac=(d.actions||[]).map(a=>'<tr><td><b>'+esc(a.name)+'</b></td><td>'+esc(a.on_object)+'</td><td>'+esc(a.decision_ref||'')+'</td></tr>').join('');
+  const ru=(d.rules||[]).map(x=>'<tr><td><b>'+esc(x.kind||'')+'</b></td><td>'+esc(x.description||'')+'</td><td class="mono" style="font-size:11px">'+esc(x.logic||'')+'</td><td>'+(/미확인/.test(''+(x.threshold||''))?'<span class="flag">기준값 인터뷰要</span>':esc(x.threshold||''))+'</td></tr>').join('');
+  const ec=(d.exceptions||[]).map(x=>'<tr><td><b>'+esc(x.description||'')+'</b></td><td>'+esc(x.stage||'')+'</td><td>'+esc(x.expected||'')+'</td></tr>').join('');
   const nrev=(d.properties||[]).filter(p=>p.needs_review).length+(d.links||[]).filter(l=>l.needs_review).length;
   document.getElementById('buildout').innerHTML=
    '<div style="margin:6px 0 2px"><span class="ok">✓ 생성 완료</span> '+(nrev?('<span class="flag">⚑ needs_review '+nrev+'건</span>'):'')+'</div>'
    +'<div class="rh">Objects</div><table class="t"><tr><th>객체</th><th>정의</th><th>'+lcLabel()+'</th></tr>'+ob+'</table>'
    +'<div class="rh">Properties · 출처(origin)</div><table class="t"><tr><th>속성</th><th>객체</th><th>origin · ref</th><th>검증</th></tr>'+pr+'</table>'
    +'<div class="rh">Links</div><table class="t"><tr><th>링크</th><th>from → to</th><th>검증</th></tr>'+lk+'</table>'
-   +'<div class="rh">Actions</div><table class="t"><tr><th>액션</th><th>on</th><th>decision</th></tr>'+ac+'</table>';
+   +'<div class="rh">Actions</div><table class="t"><tr><th>액션</th><th>on</th><th>decision</th></tr>'+ac+'</table>'
+   +(ru?'<div class="rh">Rules · 판단 기준 (정의서 13)</div><table class="t"><tr><th>종류</th><th>설명</th><th>로직</th><th>기준값</th></tr>'+ru+'</table>':'')
+   +(ec?'<div class="rh">Exceptions · 비정상 경로 (정의서 14)</div><table class="t"><tr><th>예외</th><th>단계</th><th>기대 동작</th></tr>'+ec+'</table>':'');
   document.getElementById('buildout').classList.add('show');document.getElementById('buildnext').style.display='flex';markDone(2);
 }
 function loadCoreSheet(ev){const file=ev.target.files[0];if(!file)return;const r=new FileReader();
@@ -2697,10 +2706,32 @@ function buildCaptureV2(layered){
  add('10_객체관계',rlR);
  const lcR=[V2H.lc]; ((layered&&f.anchor_lifecycle)||[]).slice(0,12).forEach((s2,i)=>lcR.push(['LC'+pad(i+1),tmRef(f.anchor_object||''),s2,String(i+1),'','','','','','standard_generated','추론','Frame반영']));
  add('11_상태생애주기',lcR);
- const acR=[V2H.ac]; (c.actions||[]).slice(0,15).forEach((a,i)=>acR.push(['AC'+pad(i+1),a.name||'',a.decision_ref?dcRef(a.decision_ref):'',a.on_object?tmRef(a.on_object):'','','','','','','','standard_generated','추론','Build반영']));
+ // 12~14: Action ← core.actions · 규칙 ← core.rules(+exec 폴백) · 예외 ← core.exceptions
+ const acts=(c.actions||[]).slice(0,15);
+ const ACm={}; acts.forEach((a,i)=>ACm[NRM(a.name||'')]='AC'+pad(i+1));
+ const acRef=n=>bi(ACm[NRM(n)]||'',n);
+ let rules=(c.rules||[]).filter(x=>x&&(x.description||x.name)).slice(0,10);
+ const llmRules=rules.length>0;
+ if(!rules.length&&layered&&ex.name)rules=[{kind:'임계 기준',description:ex.name+' 판정 기준',decision_ref:ex.name,
+  action_ref:(acts.find(a=>NRM(a.decision_ref||'')===NRM(ex.name))||{}).name||'',threshold:'미확인 — 인터뷰',logic:'',owner:appr,
+  note:'exec 결정 존재 자체가 기준의 증거 — 기준값 인터뷰 확보要'}];
+ const BRm={}; rules.forEach((ru,i)=>BRm[NRM(ru.description||ru.name||'')]='BR'+pad(i+1));
+ const brOfAction={}; rules.forEach((ru,i)=>{if(ru.action_ref)brOfAction[NRM(ru.action_ref)]='BR'+pad(i+1);});
+ const acR=[V2H.ac]; acts.forEach((a,i)=>acR.push(['AC'+pad(i+1),a.name||'',a.decision_ref?dcRef(a.decision_ref):'',a.on_object?tmRef(a.on_object):'','','',brOfAction[NRM(a.name||'')]||'','','','','standard_generated','추론','Build반영']));
  add('12_Action',acR);
- add('13_규칙',[V2H.br]);
- add('14_예외',[V2H.exx]);
+ const brR=[V2H.br]; rules.forEach((ru,i)=>brR.push(['BR'+pad(i+1),ru.kind||'',ru.description||ru.name||'',
+  ru.applies_to?String(ru.applies_to).split(',').map(x=>tmRef(x.trim())).filter(Boolean).join(', '):'',
+  ru.decision_ref?dcRef(ru.decision_ref):'',ru.action_ref?acRef(ru.action_ref):'',ru.threshold||'',ru.logic||'',
+  ru.owner?stRef(ru.owner):'','',ru.note||'','standard_generated','추론',llmRules?'Build반영':'Frame반영']));
+ add('13_규칙',brR);
+ const scByName={}; stages.forEach((s,i)=>scByName[NRM(s)]=scId(i));
+ const lcByName={}; ((layered&&f.anchor_lifecycle)||[]).slice(0,12).forEach((s,i)=>lcByName[NRM(s)]='LC'+pad(i+1));
+ const exR=[V2H.exx]; (c.exceptions||[]).filter(x=>x&&x.description).slice(0,10).forEach((e3,i)=>{
+  const sid=scByName[NRM(e3.stage||'')]||'', lid=lcByName[NRM(e3.state||'')]||'';
+  exR.push(['EX'+pad(i+1),e3.description||'',e3.stage?(sid?bi(sid,e3.stage):e3.stage):'',
+   e3.state?(lid?bi(lid,e3.state):e3.state):'',e3.condition||'',e3.expected||'',e3.impact||'',
+   e3.rule_ref?(BRm[NRM(e3.rule_ref)]||String(e3.rule_ref).slice(0,30)):'','','','standard_generated','추론','Build반영']);});
+ add('14_예외',exR);
  add('15_성공기준',[V2H.cr,['CR01','검증게이트','BQ 1개 실데이터 관통',kpis.slice(0,3).map(k=>kpRef(k.name)).join(', '),'CQ01','',(layered&&f.stop_condition)||'','','','','',PROV,(layered&&f.stop_condition)?'문서기반':'추론',(layered&&f.stop_condition)?'Frame반영':SEED]]);
  add('99_인터뷰기록',[V2H.il]);
  return wb;

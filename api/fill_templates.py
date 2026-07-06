@@ -411,13 +411,82 @@ def fill_capture(run):
 
     # ═══ 12_Action ← core.actions — 기록 시스템은 (Tech확인) ═══
     ws = _sheet(wb, "12_Action")
-    for i, a in enumerate((core.get("actions") or [])[:15]):
+    acts = (core.get("actions") or [])[:15]
+    ACM = {_nrm(a.get("name", "")): "AC%02d" % (i + 1) for i, a in enumerate(acts)}
+    def ac_ref(nm):
+        return _bi(ACM.get(_nrm(nm), ""), nm)
+    for i, a in enumerate(acts):
         r = 2 + i
         _put(ws, r, r"^ActionID", "AC%02d" % (i + 1)); _put(ws, r, r"^Action명", a.get("name", ""))
         if a.get("decision_ref"):
             _put(ws, r, r"발동 의사결정", dc_ref(a.get("decision_ref")))
         if a.get("on_object"):
             _put(ws, r, r"대상 객체", tm_ref(a.get("on_object")))
+        set_prov(ws, r, "standard_generated"); set_conf(ws, r, "추론"); set_status(ws, r, "Build반영")
+
+    # ═══ 13_규칙 ← core.rules — LLM 추출 + exec_decision 결정적 폴백(결정의 존재=기준의 증거) ═══
+    rules = [ru for ru in (core.get("rules") or []) if isinstance(ru, dict) and (ru.get("description") or ru.get("name"))][:10]
+    llm_rules = bool(rules)
+    if not rules and fr and ex.get("name"):
+        rules = [{"kind": "임계 기준", "description": ex.get("name", "") + " 판정 기준",
+                  "decision_ref": ex.get("name", ""),
+                  "action_ref": next((a.get("name", "") for a in acts if _nrm(a.get("decision_ref", "")) == _nrm(ex.get("name"))), ""),
+                  "threshold": "미확인 — 인터뷰", "logic": "", "owner": appr,
+                  "note": "exec 결정 존재 자체가 기준의 증거 — 기준값 인터뷰 확보要"}]
+    BRM = {_nrm(ru.get("description") or ru.get("name") or ""): "BR%02d" % (i + 1) for i, ru in enumerate(rules)}
+    ws = _sheet(wb, "13_규칙")
+    for i, ru in enumerate(rules):
+        r = 2 + i
+        _put(ws, r, r"^규칙ID", "BR%02d" % (i + 1))
+        _put(ws, r, r"규칙 종류", ru.get("kind", ""))
+        _put(ws, r, r"^설명", ru.get("description", "") or ru.get("name", ""))
+        if ru.get("applies_to"):
+            _put(ws, r, r"적용 용어", ", ".join(tm_ref(x.strip()) for x in str(ru["applies_to"]).split(",") if x.strip()))
+        if ru.get("decision_ref"):
+            _put(ws, r, r"발동 의사결정", dc_ref(ru.get("decision_ref")))
+        if ru.get("action_ref"):
+            _put(ws, r, r"연계 Action", ac_ref(ru.get("action_ref")))
+        _put(ws, r, r"^기준값", ru.get("threshold", ""))
+        _put(ws, r, r"로직", ru.get("logic", ""))
+        if ru.get("owner"):
+            _put(ws, r, r"오너ID", st_ref(ru.get("owner")))
+        if ru.get("note"):
+            _put(ws, r, r"^비고", ru.get("note"))
+        set_prov(ws, r, "standard_generated"); set_conf(ws, r, "추론")
+        set_status(ws, r, "Build반영" if llm_rules else "Frame반영")
+    # 12 역채움 — 발동 규칙ID(2차): 규칙이 로직의 주인, Action 쪽은 도구가 되쓴다
+    wsa = _sheet(wb, "12_Action")
+    for i, ru in enumerate(rules):
+        aref = ru.get("action_ref") or ""
+        if not aref:
+            continue
+        for j, a in enumerate(acts):
+            if _nrm(a.get("name", "")) == _nrm(aref):
+                _put(wsa, 2 + j, r"발동 규칙ID", "BR%02d" % (i + 1))
+
+    # ═══ 14_예외 ← core.exceptions — 단계·상태·규칙은 이름→ID 해소(병기) ═══
+    SCBYNAME = {_nrm(s): "SC%02d" % (i + 1) for i, s in enumerate(stages)}
+    LCBYNAME = {_nrm(s): "LC%02d" % (i + 1) for i, s in enumerate((fr.get("anchor_lifecycle") or [])[:12])}
+    ws = _sheet(wb, "14_예외")
+    for i, ecx in enumerate([e2 for e2 in (core.get("exceptions") or []) if isinstance(e2, dict) and e2.get("description")][:10]):
+        r = 2 + i
+        _put(ws, r, r"^예외ID", "EX%02d" % (i + 1))
+        _put(ws, r, r"^설명", ecx.get("description", ""))
+        stg = str(ecx.get("stage", "") or "")
+        if stg:
+            sid = SCBYNAME.get(_nrm(stg), "")
+            _put(ws, r, r"발생 단계ID", _bi(sid, stg) if sid else stg)
+        stv = str(ecx.get("state", "") or "")
+        if stv:
+            lid = LCBYNAME.get(_nrm(stv), "")
+            _put(ws, r, r"관련 상태ID", _bi(lid, stv) if lid else stv)
+        _put(ws, r, r"발생 조건", ecx.get("condition", ""))
+        _put(ws, r, r"기대 동작", ecx.get("expected", ""))
+        _put(ws, r, r"미처리 시 영향", ecx.get("impact", ""))
+        rr = ecx.get("rule_ref") or ""
+        if rr:
+            bid = BRM.get(_nrm(rr), "")
+            _put(ws, r, r"연결 규칙ID", bid or str(rr)[:30])
         set_prov(ws, r, "standard_generated"); set_conf(ws, r, "추론"); set_status(ws, r, "Build반영")
 
     # ═══ 15_성공기준 ← stop_condition (검증게이트) ═══
@@ -455,12 +524,14 @@ def fill_capture(run):
         "TM": [tm_ref(t[0]) for t in terms],
         "LC": [_bi("LC%02d" % (i + 1), s) for i, s in enumerate((fr.get("anchor_lifecycle") or [])[:12])],
         "CQ": [_bi("CQ01", (bq or "")[:30])] if bq else [],
+        "AC": [ac_ref(a.get("name", "")) for a in acts],
+        "BR": [_bi("BR%02d" % (i + 1), (ru.get("description") or ru.get("name") or "")[:30]) for i, ru in enumerate(rules)],
     }
     if "99_참조목록" in wb.sheetnames:
         del wb["99_참조목록"]
     ref = wb.create_sheet("99_참조목록")
     ref.sheet_state = "hidden"
-    kinds = ["SC", "ST", "DC", "KP", "TM", "LC", "CQ"]
+    kinds = ["SC", "ST", "DC", "KP", "TM", "LC", "CQ", "AC", "BR"]
     letter = {}
     for ci, kind in enumerate(kinds, 1):
         ref.cell(1, ci, kind)
@@ -493,8 +564,9 @@ def fill_capture(run):
         ("10_객체관계", r"원 객체", "TM"), ("10_객체관계", r"대상 객체", "TM"),
         ("11_상태생애주기", r"대상 객체", "TM"),
         ("12_Action", r"발동 의사결정", "DC"), ("12_Action", r"대상 객체", "TM"), ("12_Action", r"변경 속성", "TM"),
-        ("13_규칙", r"적용 용어", "TM"), ("13_규칙", r"발동 의사결정", "DC"), ("13_규칙", r"오너ID", "ST"),
-        ("14_예외", r"발생 단계ID", "SC"), ("14_예외", r"관련 상태ID", "LC"),
+        ("12_Action", r"발동 규칙ID", "BR"),
+        ("13_규칙", r"적용 용어", "TM"), ("13_규칙", r"발동 의사결정", "DC"), ("13_규칙", r"연계 Action", "AC"), ("13_규칙", r"오너ID", "ST"),
+        ("14_예외", r"발생 단계ID", "SC"), ("14_예외", r"관련 상태ID", "LC"), ("14_예외", r"연결 규칙ID", "BR"),
         ("15_성공기준", r"측정 KPI", "KP"), ("15_성공기준", r"검증 질문", "CQ"), ("15_성공기준", r"담당자ID", "ST"),
     ]:
         dv_ref(sk, pat, kind)
