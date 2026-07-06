@@ -221,10 +221,21 @@ body.devmode .usagebar.show{display:block}
 .proj .pj-meta{font-family:var(--mono);font-size:11px;color:var(--faint);margin-top:3px}
 .proj .pj-del{border:0;border-left:1px solid var(--lineS);background:#fff;color:var(--red);font-size:11.5px;font-weight:700;padding:0 15px;cursor:pointer}
 .proj .pj-del:hover{background:#FCEBEB}
+/* playbook onboarding — 첫 방문 유도 (한 번 열면 localStorage로 해제) */
+.pbguide{display:none;gap:12px;align-items:center;background:var(--signalS);border:1px solid #F0C9AE;border-radius:11px;padding:12px 14px;margin:0 0 16px}
+.pbguide.show{display:flex}
+.pbguide .gi{font-size:20px;line-height:1}
+.pbguide .gt{flex:1;font-size:12.5px;line-height:1.5;color:var(--ink2)}
+.pbguide .gt b{color:var(--ink)}
+.pbguide .gbtn{font-family:var(--sans);font-size:12.5px;font-weight:700;background:var(--signal);color:#fff;border-radius:8px;padding:9px 15px;text-decoration:none;white-space:nowrap}
+.pbguide .gbtn:hover{background:#B54004}
+@keyframes pbpulse{0%,100%{box-shadow:0 0 0 0 rgba(240,130,74,.55)}50%{box-shadow:0 0 0 8px rgba(240,130,74,0)}}
+.docsbar a.pulse{border-color:#F0824A}
+@media(prefers-reduced-motion:no-preference){.docsbar a.pulse{animation:pbpulse 2s ease-in-out infinite}}
 </style></head>
 <body>
 <header><div class="wrap">
-<div class="docsbar"><a href="/docs/ddoe-playbook.html" target="_blank" rel="noopener">📘 DDOE 플레이북</a><a href="/docs/ddoe-whitepaper.html" target="_blank" rel="noopener">📄 Whitepaper</a></div>
+<div class="docsbar"><a href="/docs/ddoe-playbook.html" target="_blank" rel="noopener" id="pbLink" onclick="playbookSeen()">📘 DDOE 플레이북</a><a href="/docs/ddoe-whitepaper.html" target="_blank" rel="noopener">📄 Whitepaper</a></div>
 <div class="eb">Full Cycle · Live</div>
 <h1>비즈니스 질문에서 Foundry 적재본까지</h1>
 <p>하나의 대표 업무 흐름을 선택하고, 해당 흐름의 의사결정·KPI·필요 입력값을 정의합니다. 이후 온톨로지 초안을 생성하고, 실제 데이터 공급 가능성과 정합한 뒤, 실데이터 검증을 통과한 구조만 Foundry 템플릿(.xlsx)으로 내보냅니다.</p>
@@ -433,6 +444,7 @@ body.devmode .usagebar.show{display:block}
 
 <div class="home" id="home"><div class="homebox">
   <div class="hb-h">🗂 온톨로지 프로젝트<button class="hb-x" id="homeClose" onclick="closeHome()">✕</button></div>
+  <div class="pbguide" id="pbguide"><span class="gi">📘</span><div class="gt"><b>처음이신가요?</b> DDOE 플레이북에서 Aim→Scale 전체 여정과 단계별 산출물·게이트를 먼저 훑어보면 진행이 훨씬 수월합니다.</div><a class="gbtn" href="/docs/ddoe-playbook.html" target="_blank" rel="noopener" onclick="playbookSeen()">플레이북 열기</a></div>
   <div id="homeAuth" style="display:none">
     <div class="hb-sub">공용 암호를 입력하세요. 팀이 공유하는 서버에 저장됩니다.</div>
     <div class="hb-new"><input class="tin" id="passInput" type="password" placeholder="공용 암호" onkeydown="if(event.key==='Enter')submitPass()"><button class="nbtn" onclick="submitPass()">입장</button></div>
@@ -525,6 +537,12 @@ let DEVMODE=false; try{ DEVMODE=localStorage.getItem('ontology_devmode')==='1'; 
 function applyDevMode(){ document.body.classList.toggle('devmode',DEVMODE); const t=document.getElementById('devtoggle'); if(t)t.classList.toggle('on',DEVMODE); }
 function toggleDevMode(){ DEVMODE=!DEVMODE; try{ localStorage.setItem('ontology_devmode',DEVMODE?'1':'0'); }catch(e){} applyDevMode(); }
 applyDevMode();
+/* 플레이북 첫 방문 유도 — 홈 모달 배너 + 헤더 버튼 펄스, 한 번 열면 해제 (localStorage 유지) */
+let PB_SEEN=false; try{ PB_SEEN=localStorage.getItem('ontology_playbook_seen')==='1'; }catch(e){}
+function applyPbGuide(){ const g=document.getElementById('pbguide'); if(g)g.classList.toggle('show',!PB_SEEN);
+ const a=document.getElementById('pbLink'); if(a)a.classList.toggle('pulse',!PB_SEEN); }
+function playbookSeen(){ if(PB_SEEN)return; PB_SEEN=true; try{ localStorage.setItem('ontology_playbook_seen','1'); }catch(e){} applyPbGuide(); }
+applyPbGuide();
 
 // ---- Claude call ----
 async function callClaude(system,userText,maxtok){
