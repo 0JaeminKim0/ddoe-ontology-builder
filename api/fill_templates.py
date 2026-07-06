@@ -43,11 +43,14 @@ def is_locked(ws, r):
         return False
     return str(ws.cell(r, sc).value or "").strip() == "확정"
 
+_PASS2 = re.compile(r"\(2차|\(Tech확인")  # 확정 행에서도 갱신 가능한 열 — 2차 역채움(도구)·Tech 실측
+
 def setv(ws, r, c, v, force=False):
-    """기존 셀 서식 유지하며 값만 기록. 단, 그 행이 '확정'이면 보호(건너뜀).
-    force=True면 작성상태 칸 자체를 갱신할 때 등 예외적으로 덮어씀."""
+    """기존 셀 서식 유지하며 값만 기록. 잠금은 3주체 규칙:
+    행이 '확정'이면 1차 열 보호, 단 (2차)·(Tech확인) 열은 각각 도구·Tech가 이후에도 갱신."""
     if not force and is_locked(ws, r):
-        return  # 확정 칸 보호 — 검증값 덮어쓰기 금지
+        if not _PASS2.search(str(ws.cell(1, c).value or "")):
+            return  # 확정 행의 1차 열 보호 — 검증값 덮어쓰기 금지
     ws.cell(r, c).value = v
 
 def who_str(cd):
@@ -120,7 +123,25 @@ def _res(resol, el, idx):
         return ""
     return resol.get(el) or resol.get(_nrm(el)) or resol.get(str(idx)) or ""
 
-# ---------- 1) 캡처 워크북 (13시트, 서식 보존) — 단계 레이어링 ----------
+# ---------- 1) 캡처 워크북 (v2 · 업무 수행 순서 19시트, 서식 보존) — 단계 레이어링 ----------
+def _put(ws, r, pat, v, force=False):
+    """헤더 정규식으로 열을 찾아 기록 — v2 템플릿은 고정 열번호 대신 전부 헤더 기준."""
+    c = _hcol(ws, pat)
+    if c:
+        setv(ws, r, c, v, force)
+
+def _bi(idstr, name):
+    """'ID · 명칭' 병기 계약 — 파서는 선두 ID만 읽는다. 병기 명칭의 쉼표는 제거(다중 참조 구분자 충돌 방지)."""
+    name = str(name or "").replace(",", " ").strip()
+    if not idstr:
+        return name
+    return idstr + (" · " + name if name else "")
+
+def set_conf(ws, r, val):
+    c = _hcol(ws, r"^신뢰도")
+    if c:
+        setv(ws, r, c, val)
+
 def fill_capture(run):
     tpl = os.path.join(HERE, "ontology_wave_IO_workbook.xlsx")
     if not os.path.exists(tpl):
@@ -135,156 +156,250 @@ def fill_capture(run):
     stds = aim.get("standards_used") or []
     # 출처: 깃발 E2E 자체의 provenance 우선 (Import 채택=client_adopted). 없으면 표준 사용 여부로 추정.
     PROV = fl.get("provenance") or ("standard_generated" if stds else "client_adopted")
+    CONF = "문서기반" if aim.get("who_from_taxonomy") else "추론"
 
-    # ═══ 레이어 A: AIM 시드 (골격) ═══
-    # 00_프로젝트정보
-    ws = _sheet(wb, "00_프로젝트정보")
-    meta = {2: fl.get("name", ""), 3: m.get("bq", "") or fl.get("bq", ""), 4: m.get("industry", ""), 10: "Aim"}
-    for r, v in meta.items(): setv(ws, r, 2, v)
-    # 적용표준 (백본+1~3)
-    for i, s in enumerate(stds[:8]):
-        setv(ws, 12 + i, 2, (s.get("name", "") + " · " + s.get("covers", "")) if isinstance(s, dict) else str(s))
+    # ── ID 발급 — 워크북 내 순번, 이름 정규화 키 (영속 레지스트리 승격은 2단계)
+    combo = [d for d in (fl.get("who_combo") or (cd.get("who_operates") or [])) if str(d).strip()][:15]
+    ST = {_nrm(d): "ST%02d" % (i + 1) for i, d in enumerate(combo)}
+    appr = str(ex.get("who_approves") or cd.get("who_approves") or "").strip()
+    if fr and appr and _nrm(appr) not in ST:
+        ST[_nrm(appr)] = "ST%02d" % (len(combo) + 1)
+    def st_ref(nm):
+        return _bi(ST.get(_nrm(nm), ""), nm)
 
-    # 01_이해관계자 ← who_combo (부서 조합)
-    ws = _sheet(wb, "01_이해관계자")
-    combo = fl.get("who_combo") or (cd.get("who_operates") or [])
-    for i, dept in enumerate(combo[:15]):
-        rid = "ST%02d" % (i + 1)
-        setv(ws, 2 + i, 1, rid); setv(ws, 2 + i, 2, "현업"); setv(ws, 2 + i, 4, dept)
-        set_prov(ws, 2 + i, PROV)
-        # who_confidence 열
-        for c in range(1, ws.max_column + 1):
-            if str(ws.cell(1, c).value or "").strip() == "who신뢰도":
-                setv(ws, 2 + i, c, "문서기반" if aim.get("who_from_taxonomy") else "추론")
-        set_status(ws, 2 + i, "Aim시드")
+    stages = [s for s in (fl.get("flow_stages") or []) if str(s).strip()][:20]
+    unsplit = len(stages) < 2 and bool(str(fl.get("flow") or "").strip())
+    if not stages:
+        stages = [fl.get("name") or ""]
+    SCNAME = {"SC%02d" % (i + 1): s for i, s in enumerate(stages)}
+    def sc_ref(scid):
+        return _bi(scid, SCNAME.get(scid, ""))
 
-    # 02_트리거시나리오 ← flow_stages (브라우저가 분해한 정규 배열 — 여기서는 소비만, 파싱 없음)
-    #   구버전 run.json(flow_stages 없음)은 기존처럼 1행 시드 + '단계미분해' 표시
-    ws = _sheet(wb, "02_트리거시나리오")
-    stages = [s for s in (fl.get("flow_stages") or []) if str(s).strip()]
-    c_do = _hcol(ws, r"하는\s*일")
-    c_pre = _hcol(ws, r"선행"); c_post = _hcol(ws, r"후행")
-    if len(stages) >= 2:
-        for i, sname in enumerate(stages[:20]):
-            r = 2 + i
-            setv(ws, r, 1, "SC%02d" % (i + 1)); setv(ws, r, 2, sname)
-            setv(ws, r, 3, "ST01")
-            if c_do:
-                setv(ws, r, c_do, sname)
-            if c_pre and i > 0:
-                setv(ws, r, c_pre, "SC%02d" % i)
-            if c_post and i < len(stages) - 1:
-                setv(ws, r, c_post, "SC%02d" % (i + 2))
-            set_prov(ws, r, PROV); set_status(ws, r, "Aim시드")
-    else:
-        setv(ws, 2, 1, "SC01"); setv(ws, 2, 2, (stages[0] if stages else fl.get("name", "")))
-        setv(ws, 2, 3, "ST01"); setv(ws, 2, 5, cd.get("trigger", "") or fl.get("flow", ""))
-        if c_do and fl.get("flow"):
-            setv(ws, 2, c_do, fl.get("flow", ""))   # E2E 흐름 원문 → '하는 일' 시드
-        set_prov(ws, 2, PROV)
-        set_status(ws, 2, "Aim시드·단계미분해" if fl.get("flow") else "Aim시드")
-
-    # 03_의사결정 ← flagship.decisions (Aim) → 이후 Frame 덧칠
-    #   col4(트리거 시나리오ID)는 "SC02 · 발동조건" 혼합형 — 템플릿에 트리거 텍스트 전용 열이 없어 FK와 병기
-    ws = _sheet(wb, "03_의사결정")
     decs = list(fl.get("decisions") or [])
-    if cd.get("name") and not any(d.get("name") == cd.get("name") for d in decs):
-        decs.insert(0, cd)
-    def _fk_trig(d):
-        ref, trig = d.get("stage_ref", "") or "", d.get("trigger", "") or ""
-        if ref and trig: return ref + " · " + trig
-        return ref or trig
-    for i, d in enumerate(decs[:20]):
+    if cd.get("name") and not any((d or {}).get("name") == cd.get("name") for d in decs):
+        decs.insert(0, dict(cd))
+    decs = [d for d in decs if d and d.get("name")][:20]
+    DC = {_nrm(d.get("name", "")): "DC%02d" % (i + 1) for i, d in enumerate(decs)}
+    def dc_ref(nm):
+        return _bi(DC.get(_nrm(nm), ""), nm)
+
+    kpis = (fl.get("kpis") or [])[:15]
+    KP = {_nrm(k.get("name", "")): "KP%02d" % (i + 1) for i, k in enumerate(kpis)}
+    def kp_ref(nm):
+        return _bi(KP.get(_nrm(nm), ""), nm)
+
+    # 용어(TM) — 앵커(Frame) → 객체(Build) → 속성(Build) → KPI 차원 순 등재, 앵커=TM01
+    TM, terms = {}, []  # terms: (이름, 유형, 정의, 앵커, 비고, 상태)
+    def reg_term(name, typ, definition="", anchor=False, note="", status="Build반영"):
+        name = str(name or "").strip()
+        if not name or _nrm(name) in TM:
+            return
+        TM[_nrm(name)] = "TM%02d" % (len(terms) + 1)
+        terms.append((name, typ, definition, anchor, note, status))
+    if fr.get("anchor_object"):
+        reg_term(fr.get("anchor_object"), "객체", "앵커(추적 대상)", True, "", "Frame반영")
+    for o in (core.get("objects") or [])[:15]:
+        reg_term(o.get("name", ""), "객체", o.get("definition", ""))
+    for p in (core.get("properties") or [])[:25]:
+        reg_term(p.get("name", ""), "속성", "", False,
+                 ("객체: " + p.get("of_object", "")) if p.get("of_object") else "")
+    for k in kpis:
+        for dim in (k.get("dimensions") or []):
+            reg_term(dim, "차원", "", False, "KPI 분석 차원", "Aim시드")
+    def tm_ref(nm):
+        return _bi(TM.get(_nrm(nm), ""), nm)
+
+    NOW = "Build" if core.get("objects") else ("Frame" if fr else "Aim")
+
+    # ═══ 00_프로젝트정보 — 필드 라벨 기준 ═══
+    ws = _sheet(wb, "00_프로젝트정보")
+    def meta_put(pat, v):
+        if v in ("", None):
+            return
+        for rr in range(2, max(ws.max_row, 12) + 1):
+            if re.search(pat, str(ws.cell(rr, 1).value or "")):
+                setv(ws, rr, 2, v); return
+    meta_put(r"프로젝트명", ((fl.get("code", "") + " · ") if fl.get("code") else "") + fl.get("name", ""))
+    meta_put(r"도메인 코드", fl.get("code", ""))
+    meta_put(r"한줄 목표", m.get("bq", "") or fl.get("bq", ""))
+    meta_put(r"산업", m.get("industry", ""))
+    meta_put(r"현재 단계", NOW)
+    meta_put(r"적용 표준", " / ".join((s.get("name", "") + "·" + s.get("covers", "")) if isinstance(s, dict) else str(s) for s in stds[:8]))
+    if fr.get("anchor_object"):
+        meta_put(r"앵커 객체", tm_ref(fr.get("anchor_object")))
+
+    # ═══ 01_이해관계자 ← who_combo (+ Frame 승인자 행) ═══
+    ws = _sheet(wb, "01_이해관계자")
+    r = 2
+    for i, dept in enumerate(combo):
+        _put(ws, r, r"이해관계자ID", "ST%02d" % (i + 1))
+        _put(ws, r, r"^역할", "현업"); _put(ws, r, r"부서/조직", dept)
+        set_prov(ws, r, PROV); set_conf(ws, r, CONF); set_status(ws, r, "Aim시드")
+        r += 1
+    if fr and appr and ST.get(_nrm(appr)) == "ST%02d" % (len(combo) + 1):
+        _put(ws, r, r"이해관계자ID", ST[_nrm(appr)])
+        _put(ws, r, r"^역할", "경영진"); _put(ws, r, r"이름/직책", appr)
+        set_prov(ws, r, PROV); set_conf(ws, r, "추론"); set_status(ws, r, "Frame반영")
+
+    # ═══ 02_업무단계 ← flow_stages (LLM 분해 배열 소비만 — 파싱 없음) ═══
+    #    '하는 일(동사문)'·'봐야 하는 것'은 인터뷰 지면 — 단계명 복붙 시드는 보일러플레이트라 하지 않는다.
+    #    참여자ID는 그 단계에서 발동되는 의사결정의 who_operates 합집합으로 초벌.
+    ws = _sheet(wb, "02_업무단계")
+    stage_who = {}
+    for d in decs:
+        for w in (d.get("who_operates") or []):
+            lst = stage_who.setdefault(d.get("stage_ref", ""), [])
+            if w not in lst:
+                lst.append(w)
+    for i, sname in enumerate(stages):
         r = 2 + i
-        setv(ws, r, 1, "DC%02d" % (i + 1)); setv(ws, r, 2, d.get("name", ""))
-        setv(ws, r, 3, who_str(d)); setv(ws, r, 10, d.get("level", "operational"))
-        setv(ws, r, 4, _fk_trig(d))
-        set_prov(ws, r, PROV); set_status(ws, r, "Aim시드")
+        sid = "SC%02d" % (i + 1)
+        _put(ws, r, r"^단계ID", sid); _put(ws, r, r"^단계명", sname)
+        if i > 0:
+            _put(ws, r, r"선행 단계ID", sc_ref("SC%02d" % i))
+        if stage_who.get(sid):
+            _put(ws, r, r"참여자ID", ", ".join(st_ref(w) for w in stage_who[sid][:6]))
+        if fr and cd.get("stage_ref") == sid and cd.get("trigger"):
+            _put(ws, r, r"트리거", cd.get("trigger", ""))
+        set_prov(ws, r, PROV); set_conf(ws, r, CONF)
+        set_status(ws, r, "Aim시드·단계미분해(인터뷰 분해要)" if (unsplit and len(stages) == 1) else "Aim시드")
 
-    # 05_역량질문 ← rough BQ
-    ws = _sheet(wb, "05_Business Question")
-    setv(ws, 2, 1, "CQ01"); setv(ws, 2, 2, fl.get("bq", "") or m.get("bq", "")); setv(ws, 2, 9, "SC01"); setv(ws, 2, 10, "KPI01")
-    set_status(ws, 2, "Aim시드")
+    # ═══ 03_용어집 ← 등재된 용어 (SoT 열은 (Tech확인) — 비워 둠) ═══
+    ws = _sheet(wb, "03_용어집")
+    for i, (nm, typ, dfn, anc, note, stt) in enumerate(terms):
+        r = 2 + i
+        _put(ws, r, r"^용어ID", "TM%02d" % (i + 1)); _put(ws, r, r"용어\(국문\)", nm)
+        _put(ws, r, r"^유형", typ)
+        if anc:
+            _put(ws, r, r"앵커", "Y")
+        if dfn:
+            _put(ws, r, r"^정의", dfn)
+        if note:
+            _put(ws, r, r"^비고", note)
+        set_prov(ws, r, PROV); set_conf(ws, r, "추론"); set_status(ws, r, stt)
 
-    # 08_KPI·차원 ← flagship.kpis (산식·단위·분석차원은 헤더 기준으로 기록)
-    ws = _sheet(wb, "08_KPI·차원")
-    c_def = _hcol(ws, r"정의|산식") or 4
-    c_unit = _hcol(ws, r"단위") or 5
-    c_dim = _hcol(ws, r"차원")
-    for i, k in enumerate((fl.get("kpis") or [])[:15]):
+    # ═══ 06_의사결정 ← decisions — 발생 단계ID='SCnn · 발동조건' 라운드트립 계약 유지 ═══
+    ws = _sheet(wb, "06_의사결정")
+    for i, d in enumerate(decs):
+        r = 2 + i
+        is_core = bool(fr) and d.get("name") == cd.get("name")
+        _put(ws, r, r"의사결정ID", "DC%02d" % (i + 1)); _put(ws, r, r"의사결정명", d.get("name", ""))
+        ref, trig = d.get("stage_ref", "") or "", str(d.get("trigger", "") or "").replace(",", " ")
+        _put(ws, r, r"발생 단계ID", (ref + " · " + trig) if (ref and trig) else (ref or trig))
+        _put(ws, r, r"^층위", d.get("level", "operational"))
+        if d.get("who_operates"):
+            _put(ws, r, r"참여자ID", ", ".join(st_ref(w) for w in d.get("who_operates")[:6]))
+        if d.get("who_approves"):
+            _put(ws, r, r"승인자ID", st_ref(d.get("who_approves")))
+        if is_core:
+            inputs = cd.get("inputs_needed") or [dd for mm in (fr.get("driver_map") or [])
+                                                 if mm.get("decision") == d.get("name") for dd in (mm.get("drivers") or [])]
+            if inputs:
+                _put(ws, r, r"필요 입력", ", ".join(tm_ref(x) for x in inputs[:8]))
+        mk = [mm for mm in (fr.get("driver_map") or []) if mm.get("decision") == d.get("name")]
+        if mk and mk[0].get("kpis"):
+            _put(ws, r, r"참조 지표", ", ".join(kp_ref(x) for x in mk[0]["kpis"][:5]))  # (2차) 역채움
+        set_prov(ws, r, PROV); set_conf(ws, r, CONF)
+        set_status(ws, r, "Frame반영" if is_core else "Aim시드")
+    # exec_decision이 별도 행으로 없으면 추가
+    if fr and ex.get("name") and _nrm(ex.get("name")) not in DC:
+        r = 2 + len(decs)
+        _put(ws, r, r"의사결정ID", "DC%02d" % (len(decs) + 1)); _put(ws, r, r"의사결정명", ex.get("name", ""))
+        _put(ws, r, r"^층위", "executive")
+        if appr:
+            _put(ws, r, r"승인자ID", st_ref(appr))
+        set_prov(ws, r, PROV); set_conf(ws, r, CONF); set_status(ws, r, "Frame반영")
+
+    # ═══ 07_BQ ← rough/flagship BQ ═══
+    ws = _sheet(wb, "07_BQ")
+    bq = fr.get("flagship_bq") or fl.get("bq") or m.get("bq", "")
+    _put(ws, 2, r"^질문ID", "CQ01"); _put(ws, 2, r"자연어 질문", bq)
+    core_nm = cd.get("name") or (decs[0].get("name") if decs else "")
+    if core_nm:
+        _put(ws, 2, r"대상 의사결정ID", dc_ref(core_nm))
+    if cd.get("stage_ref"):
+        _put(ws, 2, r"관련 단계ID", sc_ref(cd.get("stage_ref")))
+    if kpis:
+        _put(ws, 2, r"필요 KPI", ", ".join(kp_ref(k.get("name", "")) for k in kpis[:3]))  # (2차) 역채움
+    req = fl.get("bq_required") or {}
+    need_terms = ([fr.get("anchor_object")] if fr.get("anchor_object") else []) + (req.get("objects") or [])
+    if need_terms:
+        _put(ws, 2, r"필요 용어ID", ", ".join(tm_ref(x) for x in need_terms[:6]))
+    set_prov(ws, 2, PROV); set_conf(ws, 2, CONF)
+    set_status(ws, 2, "Frame반영" if fr.get("flagship_bq") else "Aim시드")
+
+    # ═══ 08_KPI ← flagship.kpis — 도메인 경계 표기 ═══
+    ws = _sheet(wb, "08_KPI")
+    for i, k in enumerate(kpis):
         r = 2 + i
         formula = k.get("formula", "")
         if k.get("formula_boilerplate") and k.get("definition"):
-            formula = k.get("definition", "")        # 보일러플레이트 산식이면 정의문이 더 유용
-        setv(ws, r, 1, "KPI"); setv(ws, r, 2, k.get("name", "")); setv(ws, r, 3, k.get("name", ""))
-        setv(ws, r, c_def, formula); setv(ws, r, c_unit, k.get("unit", ""))
-        if c_dim:
-            setv(ws, r, c_dim, _joinlist(k.get("dimensions")))
-        setv(ws, r, 10, "1")
-        set_prov(ws, r, PROV); set_status(ws, r, "Aim시드")
+            formula = k.get("definition", "")  # 보일러플레이트 산식이면 정의문이 더 유용
+        _put(ws, r, r"^KPI_ID", "KP%02d" % (i + 1)); _put(ws, r, r"^KPI명", k.get("name", ""))
+        _put(ws, r, r"정의/산식|산식", formula); _put(ws, r, r"^단위", k.get("unit", ""))
+        dims = k.get("dimensions") or []
+        if dims:
+            _put(ws, r, r"차원 용어", ", ".join(tm_ref(x) for x in dims[:6]))
+        _put(ws, r, r"^도메인", "이번 도메인")
+        set_prov(ws, r, PROV); set_conf(ws, r, "추론"); set_status(ws, r, "Aim시드")
 
-    # ═══ 레이어 B: FRAME 덧칠 (깊이 + 새 시트) ═══
-    if fr:
-        # 00: 현재단계 갱신
-        setv(_sheet(wb, "00_프로젝트정보"), 10, 2, "Frame")
-        # 03 심화: 핵심 의사결정 행에 트리거·필요입력·승인자·층위
-        ws = _sheet(wb, "03_의사결정")
-        # core_decision 행 찾기
-        for r in range(2, ws.max_row + 1):
-            nm = str(ws.cell(r, 2).value or "")
-            if nm and nm == cd.get("name", ""):
-                setv(ws, r, 4, _fk_trig(cd) or "SC01")                   # 트리거 시나리오 (발동 단계 FK + 조건)
-                setv(ws, r, 5, ", ".join(cd.get("inputs_needed", []) or [dm2 for mm in (fr.get("driver_map") or []) if mm.get("decision") == nm for dm2 in (mm.get("drivers") or [])]))
-                setv(ws, r, 3, who_str(cd))
-                set_status(ws, r, "Frame반영")
-            # exec_decision 행: 승인자
-            if nm and nm == ex.get("name", ""):
-                setv(ws, r, 10, "executive"); setv(ws, r, 11, ex.get("who_approves", ""))
-                set_status(ws, r, "Frame반영")
-        # exec_decision이 별도 행으로 없으면 추가
-        if ex.get("name") and not any(str(ws.cell(r, 2).value or "") == ex.get("name") for r in range(2, ws.max_row + 1)):
-            r = 2 + len(decs)
-            setv(ws, r, 1, "DC%02d" % (len(decs) + 1)); setv(ws, r, 2, ex.get("name", ""))
-            setv(ws, r, 3, ex.get("who_approves", "")); setv(ws, r, 10, "executive"); setv(ws, r, 11, ex.get("who_approves", ""))
-            set_prov(ws, r, PROV); set_status(ws, r, "Frame반영")
-        # 05 BQ 정교화 (flagship_bq)
-        ws = _sheet(wb, "05_Business Question")
-        if fr.get("flagship_bq"):
-            setv(ws, 2, 2, fr.get("flagship_bq")); set_status(ws, 2, "Frame반영")
-        # 07 용어집: 앵커 등록
-        ws = _sheet(wb, "07_용어집")
-        if fr.get("anchor_object"):
-            setv(ws, 2, 1, fr.get("anchor_object")); setv(ws, 2, 2, kebab(fr.get("anchor_object")))
-            setv(ws, 2, 3, "앵커(추적 대상)"); setv(ws, 2, 10, "1")
-        # 11 성공기준 ← stop_condition (Frame이 처음 여는 시트)
-        ws = _sheet(wb, "11_성공기준")
-        setv(ws, 2, 1, "CR01"); setv(ws, 2, 2, "BQ 1개 실데이터 관통")
-        setv(ws, 2, 3, ", ".join(k.get("name", "") for k in (fl.get("kpis") or [])[:3]))
-        setv(ws, 2, 5, fr.get("stop_condition", ""))
+    # ═══ 09_KPI인과 ← run.kpi_causal ═══
+    ws = _sheet(wb, "09_KPI인과")
+    for i, e in enumerate((run.get("kpi_causal") or [])[:30]):
+        g = lambda *ks: next((e[k] for k in ks if e.get(k) not in (None, "")), "")
+        r = 2 + i
+        _put(ws, r, r"^인과ID", "KC%02d" % (i + 1))
+        _put(ws, r, r"원인 KPI", kp_ref(g("cause_kpi", "cause")))
+        _put(ws, r, r"영향 KPI", kp_ref(g("effect_kpi", "effect")))
+        _put(ws, r, r"관계 유형", g("relation", "rel", "rel_type")); _put(ws, r, r"^방향", g("direction", "dir"))
+        _put(ws, r, r"^강도", g("strength"))
+        sd = g("shared_dimension", "shared_dim", "dimension")
+        if sd:
+            _put(ws, r, r"공유 차원", ", ".join(tm_ref(x.strip()) for x in str(sd).split(",") if x.strip()))
+        _put(ws, r, r"검증 로직", g("verify_logic", "verify", "logic")); _put(ws, r, r"필요 데이터", g("needed_data", "data"))
+        set_prov(ws, r, "client_adopted"); set_conf(ws, r, "문서기반"); set_status(ws, r, "Aim시드")
 
-    # ═══ 레이어 C: BUILD 덧칠 (용어집 객체·속성) ═══
-    if core.get("objects"):
-        setv(_sheet(wb, "00_프로젝트정보"), 10, 2, "Build")
-        ws = _sheet(wb, "07_용어집")
-        r = 3 if fr.get("anchor_object") else 2   # 앵커는 r2에 이미
-        for o in core.get("objects", [])[:15]:
-            if o.get("name") == fr.get("anchor_object"):
-                continue
-            setv(ws, r, 1, o.get("name", "")); setv(ws, r, 2, kebab(o.get("name", "")))
-            setv(ws, r, 3, o.get("definition", "")); setv(ws, r, 6, "SAP"); setv(ws, r, 10, "1")
-            r += 1
+    # ═══ 10_객체관계 ← core.links — 카디널리티·근거는 Tech D 실측 지면(빈 칸) ═══
+    ws = _sheet(wb, "10_객체관계")
+    for i, l in enumerate((core.get("links") or [])[:20]):
+        r = 2 + i
+        _put(ws, r, r"^관계ID", "RL%02d" % (i + 1))
+        _put(ws, r, r"원 객체", tm_ref(l.get("from", ""))); _put(ws, r, r"관계명", l.get("name", ""))
+        _put(ws, r, r"대상 객체", tm_ref(l.get("to", "")))
+        set_prov(ws, r, "standard_generated"); set_conf(ws, r, "추론"); set_status(ws, r, "Build반영")
 
-    # 08b_KPI인과 ← run.kpi_causal (원인KPI→영향KPI)
-    s = _sheet(wb, "08b_KPI인과")
-    if run.get("kpi_causal") and s is not None:
-        for i, e in enumerate(run.get("kpi_causal")):
-            g = lambda *ks: next((e[k] for k in ks if e.get(k) not in (None, "")), "")
-            r = 2 + i
-            setv(s, r, 1, g("cause_kpi", "cause")); setv(s, r, 2, g("effect_kpi", "effect"))
-            setv(s, r, 3, g("relation", "rel", "rel_type")); setv(s, r, 4, g("direction", "dir"))
-            setv(s, r, 5, g("strength")); setv(s, r, 6, g("shared_dimension", "shared_dim", "dimension"))
-            setv(s, r, 7, g("verify_logic", "verify", "logic")); setv(s, r, 8, g("needed_data", "data"))
-            setv(s, r, 9, g("priority", "prio")); set_prov(s, r, "client_adopted"); set_status(s, r, "Aim시드")
+    # ═══ 11_상태생애주기 ← frame.anchor_lifecycle — 데이터 흔적은 (Tech확인) ═══
+    ws = _sheet(wb, "11_상태생애주기")
+    for i, stt in enumerate((fr.get("anchor_lifecycle") or [])[:12]):
+        r = 2 + i
+        _put(ws, r, r"^상태ID", "LC%02d" % (i + 1))
+        _put(ws, r, r"대상 객체", tm_ref(fr.get("anchor_object", ""))); _put(ws, r, r"^상태명", stt)
+        _put(ws, r, r"^순서", str(i + 1))
+        set_prov(ws, r, "standard_generated"); set_conf(ws, r, "추론"); set_status(ws, r, "Frame반영")
+
+    # ═══ 12_Action ← core.actions — 기록 시스템은 (Tech확인) ═══
+    ws = _sheet(wb, "12_Action")
+    for i, a in enumerate((core.get("actions") or [])[:15]):
+        r = 2 + i
+        _put(ws, r, r"^ActionID", "AC%02d" % (i + 1)); _put(ws, r, r"^Action명", a.get("name", ""))
+        if a.get("decision_ref"):
+            _put(ws, r, r"발동 의사결정", dc_ref(a.get("decision_ref")))
+        if a.get("on_object"):
+            _put(ws, r, r"대상 객체", tm_ref(a.get("on_object")))
+        set_prov(ws, r, "standard_generated"); set_conf(ws, r, "추론"); set_status(ws, r, "Build반영")
+
+    # ═══ 15_성공기준 ← stop_condition (검증게이트) ═══
+    ws = _sheet(wb, "15_성공기준")
+    _put(ws, 2, r"^기준ID", "CR01"); _put(ws, 2, r"기준 유형", "검증게이트")
+    _put(ws, 2, r"^설명", "BQ 1개 실데이터 관통")
+    if kpis:
+        _put(ws, 2, r"측정 KPI", ", ".join(kp_ref(k.get("name", "")) for k in kpis[:3]))
+    _put(ws, 2, r"검증 질문", "CQ01")
+    if fr.get("stop_condition"):
+        _put(ws, 2, r"목표값", fr.get("stop_condition", ""))
+    set_prov(ws, 2, PROV); set_conf(ws, 2, "문서기반" if fr.get("stop_condition") else "추론")
+    set_status(ws, 2, "Frame반영" if fr else "Aim시드")
+
     out = os.path.join(OUT, "capture_workbook_FILLED.xlsx"); wb.save(out); print("  ✓", out)
 
 # ---------- 3) Tech 워크북 (A·B 시드, 서식 보존) ----------
