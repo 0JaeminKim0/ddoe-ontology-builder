@@ -20,6 +20,7 @@
   - causal: cause_e2e, cause(원인 KPI), effect_e2e, effect(영향 KPI), desc(설명/근거), dir(방향), strength(강도)
   - process: dept(분과명), company(회사명), bu(사업부), l1~l5(업무 계층 코드 열), pi(담당 PI), it(담당 IT), system(관련 시스템), module(모듈명), desc(Activity 설명/기능), tcode(T-Code/화면 ID), issue(이슈·문제점)
 - 같은 역할의 시트가 여러 개면 전부 그 역할로 표기하라(하나만 고르지 마라).
+- summary: 컬럼 매핑이 없는 역할(org/system/glossary/other)의 시트는 '이 시트가 담은 정보'를 한 줄(≤80자)로 요약하라. 값 해석·판단 금지 — 무엇이 들어있는지만. 매핑되는 역할(catalog/kpi_detail/causal/process)은 생략.
 
 # 출력 스키마 (JSON only)
-{"sheets":[{"name":string,"role":"catalog"|"kpi_detail"|"causal"|"process"|"org"|"system"|"glossary"|"other","columns":{}}]}
+{"sheets":[{"name":string,"role":"catalog"|"kpi_detail"|"causal"|"process"|"org"|"system"|"glossary"|"other","columns":{},"summary":string}]}

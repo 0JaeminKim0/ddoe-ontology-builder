@@ -595,7 +595,11 @@ async function generate(){
  const ind=getInd(),bq=document.getElementById('bq').value.trim();
  if(!ind){stat('s0','산업을 선택/입력하세요.',1);return;} if(!bq){stat('s0','초기 비즈니스 질문을 적어주세요.',1);return;}
  document.getElementById('genbtn').disabled=true; stat('s0','표준을 끌어와 E2E·의사결정·KPI 생성 중…');
- try{const d=await callClaude(AIM_SYS,`산업: ${ind}\nrough BQ: ${bq}`); ST.industry=ind; ST.bq=bq; renderAim(d); statClear('s0');}
+ try{let gctx=`산업: ${ind}\nrough BQ: ${bq}`;
+  let gd=ST._aimDocs&&Object.keys(ST._aimDocs).length?Object.assign({},ST._aimDocs):null;
+  const gex=extraDocsPayload(true); if(gex){gd=gd||{};gd.extra_sheets=gex;}
+  if(gd)gctx+='\nbiz_docs: '+JSON.stringify(gd);
+  const d=await callClaude(AIM_SYS,gctx); ST.industry=ind; ST.bq=bq; renderAim(d); statClear('s0');}
  catch(e){stat('s0','생성 실패: '+(e.message||e),1);} finally{document.getElementById('genbtn').disabled=false;}
 }
 function renderAim(d){
@@ -617,6 +621,38 @@ function cardHtml(c,rec){
   +'<div class="meta"><b>관련성</b> '+esc(c.relevance)+'</div>'+dec+kpi+'</div>'
   +'<button class="selbtn" onclick="pick(\''+esc(c.code)+'\')">대표 흐름으로</button></div></div>';
 }
+/* ===== flow 단계 정규화 — 분해는 여기 1곳에서만, 채움(브라우저·서버)은 배열만 소비 =====
+   LLM flow_stages 우선. 없으면 명시적 구분자(화살표·번호목록·개행)만 휴리스틱 분해.
+   문장형은 억지로 쪼개지 않고 1단계 + 미분해 플래그 (인터뷰에서 분해). */
+function splitFlow(flow){
+ const t=(''+(flow||'')).trim(); if(!t)return [];
+ let p=t.split(/\s*(?:→|->|⇒|▶|»)\s*/).map(s=>s.trim()).filter(Boolean);
+ if(p.length>=2)return p;
+ p=t.split(/\n+|(?:^|\s)\d+[.)]\s+/).map(s=>s.trim()).filter(Boolean);
+ if(p.length>=2)return p;
+ return [t];
+}
+function scId(i){return 'SC'+String(i+1).padStart(2,'0');}
+/* 의사결정 → 발동 단계(SC) 매칭: LLM stage 필드 우선, 없으면 trigger 텍스트와 단계명 토큰 겹침 */
+function stageRefFor(d,stages){
+ if(!d||!stages||!stages.length)return '';
+ const cand=NRM(d.stage||''), trig=NRM(d.trigger||'');
+ let best=-1,bs=0;
+ stages.forEach((s,i)=>{const ns=NRM(s); if(!ns)return;
+  let sc=0;
+  if(cand&&(ns===cand||ns.indexOf(cand)>=0||cand.indexOf(ns)>=0))sc=4;
+  else if(trig&&ns.length>=3&&(trig.indexOf(ns)>=0||ns.indexOf(trig)>=0))sc=3;
+  else if(trig){const toks=(''+s).split(/[^A-Za-z0-9가-힣]+/).filter(x=>x.length>=2);
+   sc=toks.filter(x=>trig.indexOf(NRM(x))>=0).length>=1?1:0;}
+  if(sc>bs){bs=sc;best=i;}});
+ return best>=0?scId(best):'';
+}
+function ensureStages(fl){
+ if(!fl)return;
+ if(!Array.isArray(fl.flow_stages)||!fl.flow_stages.length)fl.flow_stages=splitFlow(fl.flow);
+ fl.flow_unsplit=fl.flow_stages.length<2&&!!((''+(fl.flow||'')).trim());
+ (fl.decisions||[]).forEach(d=>{if(d&&!d.stage_ref)d.stage_ref=stageRefFor(d,fl.flow_stages);});
+}
 function pick(code){
  document.querySelectorAll('.e2e').forEach(e=>e.classList.remove('sel'));
  const card=document.getElementById('card-'+code); if(card)card.classList.add('sel');
@@ -630,6 +666,7 @@ function pick(code){
   if(!ST.flagship.flow&&ex.flow)ST.flagship.flow=ex.flow;
   if(!ST.flagship.goal&&ex.goal)ST.flagship.goal=ex.goal;
   if((!ST.flagship.systems||!ST.flagship.systems.length)&&ex.systems)ST.flagship.systems=ex.systems.split(/[,;]/).map(s=>s.trim()).filter(Boolean);}
+ ensureStages(ST.flagship);
  document.getElementById('toFrame').disabled=false;
  document.getElementById('picked').textContent='대표 업무 흐름: '+ST.flagship.code+' · '+ST.flagship.name;
  renderPicked(ST.flagship);
@@ -644,7 +681,7 @@ function renderPicked(fl){
  const chip=(a,c)=>(a&&a.length?a.map(x=>'<span class="badge '+c+'">'+esc(typeof x==='object'?(x.name||''):x)+'</span>').join(' '):'<span class="hint">—</span>');
  const sheets=[
   ['00_프로젝트정보','산업·대표 흐름·BQ·표준',1],['01_이해관계자','현업 부서 조합 '+combo.length+'개',combo.length>0],
-  ['02_트리거시나리오','대표 업무 흐름',1],['03_의사결정',decs.length+'개',decs.length>0],
+  ['02_트리거시나리오',(fl.flow_stages&&fl.flow_stages.length>1)?fl.flow_stages.length+'개 단계':(fl.flow_unsplit?'1개(단계 미분해)':'대표 업무 흐름'),1],['03_의사결정',decs.length+'개',decs.length>0],
   ['05_Business Question','초기 비즈니스 질문',fl.bq?1:0],['08_KPI·차원',kpis.length+'개',kpis.length>0],
   ['04_현행산출물','인터뷰 대기',0],['06_Pain Point','인터뷰 대기',0],['07_용어집','Build 대기',0],
   ['09_Business Rule','인터뷰 대기',0],['10_예외','인터뷰 대기',0],['11_성공기준','Frame 대기',0],['99_인터뷰기록','—',0]];
@@ -804,14 +841,33 @@ function profileReport(){
  if(nk&&real<nk)h+='<div class="hint" style="color:#8A3103">⚠ KPI '+(nk-real)+'개의 산식이 보일러플레이트(이름 반복·일반 집계 문구) — Build가 변수 역산 대신 추론(needs_review)으로 처리합니다</div>';
  if(gaps.length)h+='<div style="margin-top:6px"><button class="nbtn" onclick="aiMapSheets()">🤖 AI로 시트 매핑 보정</button> <span class="hint">'+gaps.map(esc).join(' · ')+'</span></div>';
  else if(ST._aiMapped)h+='<div class="hint">🤖 AI 매핑 적용됨 (휴리스틱 공백을 자동 보정)</div>';
+ const xd=ST._extraDocs||{},xk=Object.keys(xd);
+ if(xk.length)h+='<div class="hint">📎 컨텍스트 승격 '+xk.length+'개 시트: '+xk.map(n=>esc(n)+(xd[n].summary?' — '+esc(xd[n].summary):'')).join(' · ')+' <span style="opacity:.7">(Aim·Frame 프롬프트 보조 컨텍스트)</span></div>';
  return h;
 }
 // LLM 폴백: 휴리스틱 공백(미분류 시트·미매핑 필수 열)만 보내 역할·컬럼 매핑을 판독.
 // 업로드 시 공백이 있으면 자동 1회 실행 — COLSYN 수기 추가는 선택(반복 포맷의 토큰 절약용).
 const MAP_SYS=`{{MAP_SYS}}`;
+/* 컨텍스트 승격 — 4역할(구조화)에 안 걸리는 시트는 버리지 않고 보존:
+   org/glossary는 기존 biz_docs 관(orgchart·glossary)으로(수동 업로드가 있으면 존중),
+   나머지는 _extraDocs(요약+샘플)로 담아 Aim/Frame 프롬프트에 보조 컨텍스트로 주입 */
+function promoteContextSheet(m){
+ const rows=sheetRows(m.name); if(!rows||rows.length<2)return;   // 데이터 없는 README류는 승격 불필요
+ const csv=rows.slice(0,15).map(r=>r.map(c=>(''+c).slice(0,40)).join(',')).join('\n').slice(0,1800);
+ const K={org:'orgchart',glossary:'glossary'}[m.role];
+ ST._aimDocs=ST._aimDocs||{};
+ if(K&&!ST._aimDocs[K]){ST._aimDocs[K]='['+m.name+']\n'+csv;return;}
+ ST._extraDocs=ST._extraDocs||{};
+ ST._extraDocs[m.name]={role:m.role||'other',summary:m.summary||'',sample:csv};
+}
+function extraDocsPayload(full){
+ const X=ST._extraDocs||{}; const ks=Object.keys(X); if(!ks.length)return null;
+ return ks.slice(0,6).map(n=>({sheet:n,role:X[n].role,summary:X[n].summary,
+  sample:full?(X[n].sample||'').slice(0,1200):undefined}));
+}
 async function aiMapSheets(auto){
  if(!WB||!ST._profile)return;
- if(auto&&(ST._aiMapped||!profileGaps().length))return; // 자동은 업로드당 1회 + 공백 있을 때만 (수동 버튼은 항상 가능)
+ if(auto&&ST._aiMapped)return; // 자동은 업로드당 1회 (보낼 시트가 없으면 아래에서 무해하게 종료 · 수동 버튼은 항상 가능)
  // 보낼 대상: 미분류 시트 + 필수 열이 빈 분류 시트 (전체를 보내지 않아 토큰 절약)
  const need={};
  (ST._profile.other||[]).forEach(o=>{need[o.name]=1;});
@@ -826,7 +882,8 @@ async function aiMapSheets(auto){
  try{
   const d=await callClaude(MAP_SYS,JSON.stringify({sheets:cand}),4000);
   (d.sheets||[]).forEach(m=>{
-   if(!m||!COLSYN[m.role])return;                    // role=other/org 등은 현상 유지
+   if(!m)return;
+   if(!COLSYN[m.role]){promoteContextSheet(m);return;} // 구조 매핑 없는 역할 → 컨텍스트 승격 (정보 유실 방지)
    const rows=sheetRows(m.name);if(!rows.length)return;
    const hdr=rows[0];
    // 기존 등록 제거(역할 재판정 반영), 같은 역할이었다면 휴리스틱 cols를 출발점으로
@@ -855,7 +912,9 @@ function loadXlsx(ev){const f=ev.target.files[0];if(!f)return;const r=new FileRe
   document.getElementById('impstep').style.display='block';
   document.getElementById('autodet').innerHTML=cats.length?('✓ E2E·BQ 카탈로그 자동 인식: <b>'+esc(best)+'</b>'):'⚠ E2E·BQ 카탈로그 미인식 — AI 매핑을 자동 시도합니다';
   parseE2E();
-  if(profileGaps().length)aiMapSheets(true);        // 휴리스틱 공백 → AI 매핑 자동 실행(1회), 실패 시 휴리스틱 결과 유지
+  // 휴리스틱 공백 또는 데이터 표 모양의 미분류 시트(헤더 3칸↑·데이터 있음) → AI 매핑·컨텍스트 승격 자동 1회
+  const dataish=(ST._profile.other||[]).some(o=>(o.hdr||[]).filter(h=>(''+h).trim()).length>=3&&sheetRows(o.name).length>=2);
+  if(profileGaps().length||dataish)aiMapSheets(true);
  };
  r.readAsArrayBuffer(f);}
 
@@ -912,7 +971,9 @@ async function filterE2E(){
   const ranked=ST._catalog.map(c=>({c,s:kwScore(c,toks)})).sort((a,b)=>b.s-a.s);
   const pre=(ranked.filter(x=>x.s>0).slice(0,10).map(x=>x.c));
   const cand=pre.length?pre:ST._catalog.slice(0,10); // fallback: send first 10
-  const docs=ST._aimDocs&&Object.keys(ST._aimDocs).length?ST._aimDocs:null;
+  let docs=ST._aimDocs&&Object.keys(ST._aimDocs).length?Object.assign({},ST._aimDocs):null;
+  const extra=extraDocsPayload(true);              // 승격된 미분류 시트 → 보조 컨텍스트
+  if(extra){docs=docs||{};docs.extra_sheets=extra;}
   const payload={user_bq:bq, industry:ind,
    e2e_list:cand.map(c=>({code:c.code,name:c.name,bq:c.bq,output:c.output,control:c.control,
      flow:c.flow||'',goal:c.goal||'',systems:c.systems||'',kpis:c.kpis})),
@@ -946,6 +1007,7 @@ function primeFrame(){document.getElementById('frameCtx').innerHTML='대표 업�
 async function runFrame(){document.getElementById('runFrame').disabled=true;stat('s1','앵커·BQ·정지조건·의사결정-동인 맵 생성 중…');
  try{const fctx=Object.assign({},ST.flagship,{kpi_causal:relevantCausal()});
   const flows=asisFlows(); if(flows.length)fctx.as_is_flows=flows;
+  const fex=extraDocsPayload(false); if(fex)fctx.biz_context=fex; // 승격 시트 요약만 (프롬프트 비대 방지)
   const d=await callClaude(FRAME_SYS,'깃발 E2E:\n'+JSON.stringify(fctx)); ST.frame=d; renderFrame(d); statClear('s1');
  }catch(e){stat('s1','Frame 실패: '+(e.message||e),1);}finally{document.getElementById('runFrame').disabled=false;}
 }
@@ -1803,6 +1865,9 @@ function buildRunJSON(){
  const flBq=(ST.flagship&&ST.flagship.bq)||'';
  const bq=(ST.bq&&ST.bq.length>=10)?ST.bq:(flBq||ST.bq||'');
  const rc=(typeof relevantCausal==='function')?relevantCausal():[];
+ if(ST.flagship){ensureStages(ST.flagship);
+  const cd=ST.frame&&ST.frame.core_decision;
+  if(cd&&!cd.stage_ref)cd.stage_ref=stageRefFor(cd,ST.flagship.flow_stages||[]);}
  return {
    meta:{industry:ST.industry||'',bq:bq,exported:new Date().toISOString()},
    aim:ST._aim||null, flagship:ST.flagship||null, frame:ST.frame||null, core:ST.core||null,
@@ -1976,10 +2041,25 @@ function loadCaptureSheet(ev){const f=ev.target.files[0];if(!f)return;const r=ne
   const p1=sheet(/이해관계자|01/);
   if(p1){const dc=hdrIdx(p1,/현업 조합|부서|organization|조합/);if(dc>=0){const start=p1.findIndex(rr=>rr.some(c=>/현업 조합|부서|조합/.test(String(c))))+1;
     const combo=p1.slice(start).map(rr=>String(rr[dc]||'').trim()).filter(x=>x&&!/미도출|^\(/.test(x));if(combo.length)ST.flagship.who_combo=[...new Set(combo)];}}
+  // 02: 검증된 단계 목록 — 2행 이상이면 인터뷰 확정 단계로 채택 (1행=구버전/미분해)
+  const p2=sheet(/트리거시나리오|02/);
+  if(p2){const sn=hdrIdx(p2,/시나리오명/);const start2=p2.findIndex(rr=>rr.some(c=>/시나리오ID|시나리오명/.test(String(c))))+1;
+    if(sn>=0&&start2>0){const stg=p2.slice(start2).map(rr=>String(rr[sn]||'').trim()).filter(x=>x&&!/^\(/.test(x));
+     if(stg.length>=2){ST.flagship.flow_stages=stg;ST.flagship.flow_unsplit=false;
+      (ST.flagship.decisions||[]).forEach(d=>{if(d)delete d.stage_ref;});}}} // 단계가 바뀌었으니 FK 재매칭
   const p3=sheet(/의사결정|03/);
-  if(p3){const nc=hdrIdx(p3,/의사결정명|의사결정$/),wc=hdrIdx(p3,/현업 조합|누가|who|운영/),lc=hdrIdx(p3,/층위|level/);
-    const start=p3.findIndex(rr=>rr.some(c=>/의사결정명/.test(String(c))))+1;
-    if(nc>=0&&start>0){const decs=p3.slice(start).filter(rr=>String(rr[nc]||'').trim()&&!/생성 필요|^\(/.test(String(rr[nc]))).map(rr=>({name:String(rr[nc]).trim(),who_operates:wc>=0?String(rr[wc]||'').split(/\+|,|·/).map(s=>s.trim()).filter(Boolean):[],level:lc>=0&&/exec|전략/.test(String(rr[lc]))?'executive':'operational'}));if(decs.length)ST.flagship.decisions=decs;}}
+  if(p3){const nc=hdrIdx(p3,/의사결정명|의사결정$/),wc=hdrIdx(p3,/현업 조합|누가|who|운영/),lc=hdrIdx(p3,/층위|level/),
+    fk=hdrIdx(p3,/트리거 시나리오/),tg=hdrIdx(p3,/트리거\(발동|^트리거$/);
+    const start=p3.findIndex(rr=>rr.some(c=>/의사결정명|^의사결정$/.test(String(c).trim())))+1;
+    if(nc>=0&&start>0){const decs=p3.slice(start).filter(rr=>String(rr[nc]||'').trim()&&!/생성 필요|^\(/.test(String(rr[nc]))).map(rr=>{
+      // FK 칸은 "SC02" 또는 "SC02 · 발동조건" 혼합형(서버 템플릿)을 허용
+      const raw=fk>=0?String(rr[fk]||'').trim():''; const fm=raw.match(/^(SC\d+)\s*[·:,\-]?\s*(.*)$/i);
+      return {name:String(rr[nc]).trim(),who_operates:wc>=0?String(rr[wc]||'').split(/\+|,|·/).map(s=>s.trim()).filter(Boolean):[],
+       level:lc>=0&&/exec|전략/.test(String(rr[lc]))?'executive':'operational',
+       stage_ref:fm?fm[1].toUpperCase():'',
+       trigger:(tg>=0?String(rr[tg]||'').trim():'')||(fm?fm[2].trim():(raw&&!/^SC\d+$/i.test(raw)?raw:''))};});
+     if(decs.length)ST.flagship.decisions=decs;}}
+  ensureStages(ST.flagship); // 재매칭 (검증본의 단계·트리거 기준)
   const p5=sheet(/역량질문|05/);
   if(p5){const bc=hdrIdx(p5,/BQ|질문/);const start=p5.findIndex(rr=>rr.some(c=>/BQ|질문/.test(String(c))))+1;
     if(bc>=0&&start>0){const bv=(p5.slice(start).map(rr=>String(rr[bc]||'').trim()).find(Boolean));if(bv)ST.flagship.bq=ST.bq=bv;
@@ -2010,10 +2090,15 @@ function downloadCaptureSeed(){
  const st=[['이해관계자ID','역할','현업 조합(부서)','who신뢰도','출처','작성상태']];
  (combo.length?combo:['(미도출)']).forEach((d,i)=>st.push(['ST'+String(i+1).padStart(2,'0'),'현업',d,whoConf,PROV,SEED]));
  add('01_이해관계자',st);
- add('02_트리거시나리오',[['시나리오ID','시나리오명','흐름','업무구간/프로세스 참조(L코드)','선행 시나리오ID','후행 시나리오ID','출처','작성상태'],['SC01',fl.name||'',fl.flow||'','','','',PROV,SEED]]);
- const dec=[['의사결정ID','의사결정명','현업 조합(운영)','층위','업무구간/프로세스 참조(L코드)','출처','작성상태']];
- (fl.decisions||[]).forEach((d,i)=>dec.push(['DC'+String(i+1).padStart(2,'0'),d.name||'',(d.who_operates||combo).join(' + '),d.level||'operational','',PROV,SEED]));
- if(!(fl.decisions||[]).length)dec.push(['DC01','(생성 필요)',combo.join(' + '),'operational','',PROV,SEED]);
+ ensureStages(fl);
+ const stages=fl.flow_stages||[];
+ const sc=[['시나리오ID','시나리오명(단계)','흐름(원문)','업무구간/프로세스 참조(L코드)','선행 시나리오ID','후행 시나리오ID','출처','작성상태']];
+ if(stages.length>1)stages.forEach((s,i)=>sc.push([scId(i),s,i===0?(fl.flow||''):'','',i>0?scId(i-1):'',i<stages.length-1?scId(i+1):'',PROV,SEED]));
+ else sc.push(['SC01',stages[0]||fl.name||'',fl.flow||'','','','',PROV,fl.flow_unsplit?SEED+'·단계미분해(인터뷰 분해要)':SEED]);
+ add('02_트리거시나리오',sc);
+ const dec=[['의사결정ID','의사결정명','현업 조합(운영)','트리거 시나리오ID','트리거(발동 조건)','층위','업무구간/프로세스 참조(L코드)','출처','작성상태']];
+ (fl.decisions||[]).forEach((d,i)=>dec.push(['DC'+String(i+1).padStart(2,'0'),d.name||'',(d.who_operates||combo).join(' + '),d.stage_ref||'',d.trigger||'',d.level||'operational','',PROV,SEED]));
+ if(!(fl.decisions||[]).length)dec.push(['DC01','(생성 필요)',combo.join(' + '),'','','operational','',PROV,SEED]);
  add('03_의사결정',dec);
  add('04_현행산출물',[['산출물명','담당','한계','작성상태'],['','','',TODO]]);
  add('05_Business Question',[['역량질문ID','BQ','관련 의사결정','필요 객체(현업 언어)','필요 속성(현업 언어)','작성상태'],['CQ01',fl.bq||'',(fl.decisions&&fl.decisions[0]?fl.decisions[0].name:''),'','',SEED]]);
@@ -2039,11 +2124,20 @@ function downloadCaptureFilled(){
  add('00_프로젝트정보',[['항목','값','상태'],['산업',ST.industry||'','Agent초벌'],['깃발 E2E',fl.code+' · '+fl.name,'Agent초벌'],['rough BQ',ST.bq||'','입력'],['앵커',f.anchor_object||'','Agent초벌'],['정지조건',f.stop_condition||'','Agent초벌']]);
  // 01_Stakeholders (인터뷰)
  add('01_이해관계자',[['이름','역할','관심 의사결정','상태'],['','','',TODO]]);
- // 02_Trigger_Scenarios (생성)
- add('02_트리거시나리오',[['E2E','시나리오/트리거','흐름','상태'],[fl.code,(cd.trigger||fl.name),fl.flow||'','Agent초벌']]);
- // 03_Decisions (생성)
- const dec=[['의사결정','누가(who)','트리거','성과 동인','KPI','통제','상태']];
- (f.driver_map&&f.driver_map.length?f.driver_map:[{decision:cd.name,drivers:[],kpis:[],controllable:true}]).forEach(m=>dec.push([m.decision||cd.name||'',whoStr(cd),cd.trigger||'',(m.drivers||[]).join(' · '),(m.kpis||[]).join(' · '),m.controllable?'통제가능':'외생','Agent초벌']));
+ // 02_Trigger_Scenarios (생성) — 단계별 행, 선행/후행 체인
+ ensureStages(fl);
+ const stages2=fl.flow_stages||[];
+ const sc2=[['E2E','시나리오ID','시나리오명(단계)','선행 시나리오ID','후행 시나리오ID','흐름(원문)','상태']];
+ if(stages2.length>1)stages2.forEach((s,i)=>sc2.push([fl.code,scId(i),s,i>0?scId(i-1):'',i<stages2.length-1?scId(i+1):'',i===0?(fl.flow||''):'','Agent초벌']));
+ else sc2.push([fl.code,'SC01',stages2[0]||cd.trigger||fl.name,'','',fl.flow||'','Agent초벌'+(fl.flow_unsplit?'·단계미분해':'')]);
+ add('02_트리거시나리오',sc2);
+ // 03_Decisions (생성) — 의사결정별 트리거 SC·발동 조건 보존
+ if(cd.name&&!cd.stage_ref)cd.stage_ref=stageRefFor(cd,stages2);
+ const decOf=nm=>(fl.decisions||[]).find(x=>x&&x.name===nm)||{};
+ const dec=[['의사결정','누가(who)','트리거 시나리오ID','트리거(발동 조건)','성과 동인','KPI','통제','상태']];
+ (f.driver_map&&f.driver_map.length?f.driver_map:[{decision:cd.name,drivers:[],kpis:[],controllable:true}]).forEach(m=>{
+  const isCd=(m.decision||cd.name)===cd.name, dd=isCd?cd:decOf(m.decision);
+  dec.push([m.decision||cd.name||'',isCd?whoStr(cd):((dd.who_operates||[]).join(' + ')||whoStr(cd)),dd.stage_ref||'',dd.trigger||'',(m.drivers||[]).join(' · '),(m.kpis||[]).join(' · '),m.controllable?'통제가능':'외생','Agent초벌']);});
  add('03_의사결정',dec);
  // 04_As-Is_Outputs (인터뷰)
  add('04_현행산출물',[['현재 산출물','담당','한계','상태'],['','','',TODO]]);

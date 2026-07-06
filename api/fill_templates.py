@@ -158,24 +158,47 @@ def fill_capture(run):
                 setv(ws, 2 + i, c, "문서기반" if aim.get("who_from_taxonomy") else "추론")
         set_status(ws, 2 + i, "Aim시드")
 
-    # 02_트리거시나리오 ← E2E 흐름
+    # 02_트리거시나리오 ← flow_stages (브라우저가 분해한 정규 배열 — 여기서는 소비만, 파싱 없음)
+    #   구버전 run.json(flow_stages 없음)은 기존처럼 1행 시드 + '단계미분해' 표시
     ws = _sheet(wb, "02_트리거시나리오")
-    setv(ws, 2, 1, "SC01"); setv(ws, 2, 2, fl.get("name", ""))
-    setv(ws, 2, 3, "ST01"); setv(ws, 2, 5, cd.get("trigger", "") or fl.get("flow", ""))
+    stages = [s for s in (fl.get("flow_stages") or []) if str(s).strip()]
     c_do = _hcol(ws, r"하는\s*일")
-    if c_do and fl.get("flow"):
-        setv(ws, 2, c_do, fl.get("flow", ""))       # E2E 흐름 원문 → '하는 일' 시드
-    set_prov(ws, 2, PROV); set_status(ws, 2, "Aim시드")
+    c_pre = _hcol(ws, r"선행"); c_post = _hcol(ws, r"후행")
+    if len(stages) >= 2:
+        for i, sname in enumerate(stages[:20]):
+            r = 2 + i
+            setv(ws, r, 1, "SC%02d" % (i + 1)); setv(ws, r, 2, sname)
+            setv(ws, r, 3, "ST01")
+            if c_do:
+                setv(ws, r, c_do, sname)
+            if c_pre and i > 0:
+                setv(ws, r, c_pre, "SC%02d" % i)
+            if c_post and i < len(stages) - 1:
+                setv(ws, r, c_post, "SC%02d" % (i + 2))
+            set_prov(ws, r, PROV); set_status(ws, r, "Aim시드")
+    else:
+        setv(ws, 2, 1, "SC01"); setv(ws, 2, 2, (stages[0] if stages else fl.get("name", "")))
+        setv(ws, 2, 3, "ST01"); setv(ws, 2, 5, cd.get("trigger", "") or fl.get("flow", ""))
+        if c_do and fl.get("flow"):
+            setv(ws, 2, c_do, fl.get("flow", ""))   # E2E 흐름 원문 → '하는 일' 시드
+        set_prov(ws, 2, PROV)
+        set_status(ws, 2, "Aim시드·단계미분해" if fl.get("flow") else "Aim시드")
 
     # 03_의사결정 ← flagship.decisions (Aim) → 이후 Frame 덧칠
+    #   col4(트리거 시나리오ID)는 "SC02 · 발동조건" 혼합형 — 템플릿에 트리거 텍스트 전용 열이 없어 FK와 병기
     ws = _sheet(wb, "03_의사결정")
     decs = list(fl.get("decisions") or [])
     if cd.get("name") and not any(d.get("name") == cd.get("name") for d in decs):
         decs.insert(0, cd)
+    def _fk_trig(d):
+        ref, trig = d.get("stage_ref", "") or "", d.get("trigger", "") or ""
+        if ref and trig: return ref + " · " + trig
+        return ref or trig
     for i, d in enumerate(decs[:20]):
         r = 2 + i
         setv(ws, r, 1, "DC%02d" % (i + 1)); setv(ws, r, 2, d.get("name", ""))
         setv(ws, r, 3, who_str(d)); setv(ws, r, 10, d.get("level", "operational"))
+        setv(ws, r, 4, _fk_trig(d))
         set_prov(ws, r, PROV); set_status(ws, r, "Aim시드")
 
     # 05_역량질문 ← rough BQ
@@ -210,7 +233,7 @@ def fill_capture(run):
         for r in range(2, ws.max_row + 1):
             nm = str(ws.cell(r, 2).value or "")
             if nm and nm == cd.get("name", ""):
-                setv(ws, r, 4, "SC01")                                   # 트리거 시나리오
+                setv(ws, r, 4, _fk_trig(cd) or "SC01")                   # 트리거 시나리오 (발동 단계 FK + 조건)
                 setv(ws, r, 5, ", ".join(cd.get("inputs_needed", []) or [dm2 for mm in (fr.get("driver_map") or []) if mm.get("decision") == nm for dm2 in (mm.get("drivers") or [])]))
                 setv(ws, r, 3, who_str(cd))
                 set_status(ws, r, "Frame반영")

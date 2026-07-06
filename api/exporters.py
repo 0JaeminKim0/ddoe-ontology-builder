@@ -188,13 +188,20 @@ def to_context(run):
     L.append("## 추적 대상 (앵커)")
     L.append("- **%s** — 상태 흐름: %s" % (fr.get("anchor_object", ""), " → ".join(fr.get("anchor_lifecycle") or [])))
     L.append("")
+    stages = [s for s in (fl.get("flow_stages") or []) if str(s).strip()]
+    if len(stages) >= 2:
+        L.append("## 업무 흐름 단계 (트리거 시나리오)")
+        for i, s in enumerate(stages):
+            L.append("%d. [SC%02d] %s" % (i + 1, i + 1, s))
+        L.append("")
     L.append("## 의사결정 카탈로그")
     decs = list(fl.get("decisions") or [])
     if cd.get("name") and not any(d.get("name") == cd.get("name") for d in decs):
         decs.insert(0, dict(cd, level="operational"))
     for d in decs:
         who = " + ".join(d.get("who_operates") or []) or d.get("who_approves", "")
-        L.append("- **%s** [%s] — 실행: %s%s" % (d.get("name", ""), d.get("level", "operational"), who,
+        L.append("- **%s** [%s] — 실행: %s%s%s" % (d.get("name", ""), d.get("level", "operational"), who,
+                 (" · 발동 단계: " + d.get("stage_ref", "")) if d.get("stage_ref") else "",
                  (" · 트리거: " + d.get("trigger", "")) if d.get("trigger") else ""))
         if d.get("name") == cd.get("name") and cd.get("inputs_needed"):
             L.append("  - 필요 입력: " + ", ".join(cd.get("inputs_needed") or []))

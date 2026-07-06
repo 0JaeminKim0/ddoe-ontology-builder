@@ -11,6 +11,8 @@
 5) who_combo=이 E2E를 실행하는 현업 부서 조합(배열). decisions의 who_operates 합집합을 기본으로, biz_docs(taxonomy·orgchart) 있으면 문서의 실제 부서로 도출. C-Level(경영진) 금지. 비면 안 된다.
 6) systems: 입력의 시스템/데이터 관점 문자열을 시스템 단위 배열로 쪼개서 그대로 담아라(예: "SAP 계약/마스터, Legacy 견적" → ["SAP 계약/마스터","Legacy 견적"]). 새 시스템명을 지어내지 마라.
 7) 의사결정 역생성에 산업 표준을 참조했으면 standards_used에 기록(참조 안 했으면 빈 배열).
+8) flow_stages: 입력 flow 원문을 의미 단계 3~8개의 배열로 분해해 담아라(화살표든 문장이든). 이것은 원문의 '주석'이다 — flow 원문은 그대로 두고, 단계 표현은 원문 어절을 최대한 재사용하라. flow가 비면 빈 배열.
+9) 각 의사결정의 stage: 그 결정이 발동되는 단계를 flow_stages 항목 중 하나의 문자열 '그대로' 적어라. trigger는 그 단계 안에서의 구체적 발동 조건.
 
 # 좋은 답 / 나쁜 답
 - 채택 GOOD: 고객 KPI "선표 준수율"을 그대로 name에 두고 입력에 있는 산식·단위·차원을 그대로 복사 — BAD: "선표 준수율"을 "일정 준수율"로 임의 변경, 산식을 그럴듯하게 재작성(고객 자산 훼손)
@@ -18,7 +20,7 @@
 
 # 출력 스키마 (JSON only)
 {"standards_used":[{"name":string,"covers":string}],
-"e2e_candidates":[{"code":string,"name":string,"bq":string,"flow":string,"goal":string,"systems":[string],"who_combo":[string],"control_points":[string],"relevance":string,"provenance":"client_adopted",
- "decisions":[{"name":string,"level":"operational"|"executive","who_operates":[string],"who_approves":string,"trigger":string}],
+"e2e_candidates":[{"code":string,"name":string,"bq":string,"flow":string,"flow_stages":[string],"goal":string,"systems":[string],"who_combo":[string],"control_points":[string],"relevance":string,"provenance":"client_adopted",
+ "decisions":[{"name":string,"level":"operational"|"executive","who_operates":[string],"who_approves":string,"trigger":string,"stage":string}],
  "kpis":[{"name":string,"formula":string,"formula_boilerplate":boolean,"unit":string,"dimensions":[string],"cycle":string,"role":string,"definition":string,"target":string}]}],
 "recommended":string,"note":string}
