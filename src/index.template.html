@@ -362,8 +362,6 @@ body.devmode .usagebar.show{display:block}
 <div class="out" id="buildout"></div>
 <div class="next" id="buildnext" style="display:none">
   <div class="ngrp"><div class="ngl">산출물 내려받기 (선택)</div><div class="ngb"><button class="nbtn down" onclick="serverFill('capture','Build')">⬇ Biz 온톨로지 정의서 · Build</button><button class="nbtn down" onclick="serverFill('tech','Build')">⬇ Tech 데이터 정의서 · Build</button></div></div>
-  <div class="ndiv"></div>
-  <div class="ngrp"><div class="ngl">검증본 올리기 (선택)</div><div class="ngb"><label class="nbtn up" style="cursor:pointer">⬆ 검증된 Core 반영<input type="file" accept=".xlsx,.xls" onchange="loadCoreSheet(event)" style="display:none"></label></div></div>
   <button class="nbtn go" onclick="go(3)">Merge ▶</button></div>
 </section>
 
@@ -1179,21 +1177,6 @@ function renderBuild(d){
    +(ec?'<div class="rh">Exceptions · 비정상 경로 (정의서 14)</div><table class="t"><tr><th>예외</th><th>단계</th><th>기대 동작</th></tr>'+ec+'</table>':'');
   document.getElementById('buildout').classList.add('show');document.getElementById('buildnext').style.display='flex';markDone(2);
 }
-function loadCoreSheet(ev){const file=ev.target.files[0];if(!file)return;const r=new FileReader();
- r.onload=e=>{try{const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
-  const c=ST.core||{objects:[],properties:[],links:[],actions:[]};
-  const sh=re=>wb.SheetNames.find(n=>re.test(n));
-  const rows=n=>n?XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}).slice(1).filter(r=>(''+r[0]).trim()):[];
-  const nr=v=>/확인|needs/i.test(''+(v||''));
-  const so=sh(/객체|object/i); if(so)c.objects=rows(so).map(r=>({name:''+r[0],definition:''+(r[1]||''),lifecycle:(''+(r[2]||'')).split(/→|->/).map(s=>s.trim()).filter(Boolean)}));
-  const sp=sh(/속성|propert/i); if(sp){const old=(ST.core&&ST.core.properties)||[];c.properties=rows(sp).map(r=>{const nm=''+r[0],oo=''+(r[1]||'');const prev=old.find(x=>x.name===nm&&x.of_object===oo)||{};return {name:nm,of_object:oo,origin:(''+(r[2]||'inferred')).trim()||'inferred',origin_ref:''+(r[3]||''),needs_review:nr(r[4]),std_table:prev.std_table||'',std_column:prev.std_column||'',std_confidence:prev.std_confidence||''};});}
-  const sl=sh(/링크|link/i); if(sl)c.links=rows(sl).map(r=>({name:''+r[0],from:''+(r[1]||''),to:''+(r[2]||''),needs_review:nr(r[3])}));
-  const sa=sh(/액션|action/i); if(sa)c.actions=rows(sa).map(r=>({name:''+r[0],on_object:''+(r[1]||''),decision_ref:''+(r[2]||'')}));
-  ST.core=c; renderBuild(c);
-  stat('s2','✓ 채운 Core 시트 반영됨 — 교정값으로 Merge 진행 가능',0);
- }catch(err){stat('s2','업로드 파싱 실패: '+(err.message||err),1);}};
- r.readAsArrayBuffer(file);}
-
 /* ========== MERGE ========== */
 const MERGE_SYS=`{{MERGE_SYS}}`;
 async function runMerge(){document.getElementById('runMerge').disabled=true;stat('s3','fit-gap·유형분류 초안 생성…');
@@ -2134,19 +2117,6 @@ function downloadTechFilled(){
  if((c.properties||[]).length===0&&(c.links||[]).length===0)B.push(['','','','','','','','','','','','(Build 먼저 실행)','미작성','']);
  add('B_데이터정합',B);
  XLSX.writeFile(wb,'tech_workbook_seeded_'+(fl.code||'slice')+'.xlsx');
-}
-function downloadCoreSheet(){
- if(!ST.core){alert('Build를 먼저 실행하세요');return;}
- const c=ST.core, fl=ST.flagship||{}, wb=XLSX.utils.book_new();
- const ob=[['객체','정의',lcLabel()]];(c.objects||[]).forEach(o=>ob.push([o.name,o.definition||'',(o.lifecycle||[]).join(' → ')]));
- XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(ob),'객체');
- const pr=[['속성','소속 객체','origin','origin_ref','검토']];(c.properties||[]).forEach(p=>pr.push([p.name,p.of_object,p.origin||'',p.origin_ref||'',p.needs_review?'needs_review':'']));
- XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(pr),'속성');
- const lk=[['링크','from','to','검토']];(c.links||[]).forEach(l=>lk.push([l.name,l.from,l.to,l.needs_review?'needs_review':'']));
- XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(lk),'링크');
- const ac=[['액션','대상 객체','의사결정 근거']];(c.actions||[]).forEach(a=>ac.push([a.name,a.on_object||'',a.decision_ref||'']));
- XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(ac),'액션');
- XLSX.writeFile(wb,'core_ontology_'+(fl.code||'slice')+'.xlsx');
 }
 function downloadFrameSheet(){
  if(!ST.frame){alert('Frame을 먼저 실행하세요');return;}
