@@ -1670,16 +1670,17 @@ function renderOpCheck(){
  const be=(ST._opSmoke.behavior&&ST._opSmoke.behavior.score)||null;
  if(tile){tile.className=cc.pass?'ok':'flag';
   tile.textContent='가동(Agent) '+(cc.pass?'계약 PASS':'계약 FAIL')+(cc.warns?' · 경고 '+cc.warns:'')+(be?' · 행동 '+be:'');}
- el.innerHTML='<details class="pbook" style="margin:8px 0 12px"><summary>🤖 가동 검증 — 계약 '+cc.checks.filter(c=>c.ok===true).length+'/'+cc.checks.length
+ el.innerHTML='<details class="pbook" style="margin:8px 0 0"><summary>🤖 가동 검증 — 계약 '+cc.checks.filter(c=>c.ok===true).length+'/'+cc.checks.length
   +(cc.warns?' (경고 '+cc.warns+')':'')+(be?' · 행동 검증 '+be:'')+'</summary><div class="pb">'
   +cc.checks.map(c=>'<div class="row"><div class="k">'+(c.ok===true?'✓':c.ok==='warn'?'⚠':'✗')+' '+esc(c.label)+'</div><div class="v hint">'+esc(c.detail||'')+'</div></div>').join('')
   +'<div class="row"><div class="k">행동 검증</div><div class="v">'
   +(ST._opSmoke.behavior?ST._opSmoke.behavior.checks.map(c=>(c.ok?'✓':'✗')+' '+esc(c.label)).join('<br>'):'<span class="hint">미실행 — LLM 1콜로 에이전트가 계약 안에서 행동하는지 채점</span>')
-  +'</div></div>'
-  +'<div style="margin:10px 0 4px;display:flex;gap:8px;flex-wrap:wrap">'
+  +'</div></div></details>'
+  +'<div style="margin:8px 0 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
   +'<button class="btn" onclick="runOpSmoke()">▶ 행동 검증 (LLM 1콜)</button>'
-  +'<button class="btn dark" onclick="openAgentDash()">▶ Agent 대시보드에서 가동</button>'
-  +'<span class="hint" id="opsmokestat" style="align-self:center"></span></div></div></details>';
+  +'<button class="btn dark" onclick="openAgentDash()">▶ Agent 대시보드 열기</button>'
+  +'<span class="hint">대시보드 상단에서 <b>⬆ UX 기준</b>(고객 요구사항 문서) 업로드 · <b>🎨 목업 생성</b></span>'
+  +'<span class="hint" id="opsmokestat" style="align-self:center"></span></div>';
 }
 async function runOpSmoke(){
  const st=document.getElementById('opsmokestat'); if(st)st.textContent='컨텍스트 팩 조립 → 에이전트 실행 중…';
