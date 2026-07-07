@@ -874,6 +874,23 @@ function profileReport(){
 // 업로드 시 공백이 있으면 자동 1회 실행 — COLSYN 수기 추가는 선택(반복 포맷의 토큰 절약용).
 const MAP_SYS=`{{MAP_SYS}}`;
 const AGENT_SYS=`{{AGENT_SYS}}`; // 운영 에이전트 (Prove 가동 스모크 + agent.html 공용)
+const TECH_SEED_SYS=`{{TECH_SEED_SYS}}`; // Tech 정의서 초벌: 분과↔시스템 분배 + 시스템 메타 (연결 추론만 — 발굴 금지)
+/* Tech 시드 — Frame 후 비동기 1콜, 서버 채움 전 보장. 출력은 결정적 린트(입력 실존 시스템만) 후 run.tech_seed로 */
+async function ensureTechSeed(){
+ if(ST._techSeed||!ST.flagship)return ST._techSeed;
+ const fl=ST.flagship, fr=ST.frame||{}, cd=fr.core_decision||{};
+ const systems=(fl.systems||[]).filter(Boolean);
+ if(!systems.length)return null;
+ const depts=[...new Set((cd.who_operates||[]).concat(fl.who_combo||[]))];
+ const input={systems:systems,depts:depts,flow_stages:fl.flow_stages||[],
+  decisions:(fl.decisions||[]).map(d=>({name:d.name,who_operates:d.who_operates||[],stage:d.stage_ref||d.stage||''}))};
+ const d=await callClaude(TECH_SEED_SYS,'입력:\n'+JSON.stringify(input),3000);
+ // 결정적 린트: 입력에 실존하는 시스템명만 통과 (날조 차단)
+ const ok=new Set(systems.map(NRM));
+ (d.dept_systems||[]).forEach(x=>{x.systems=(x.systems||[]).filter(s=>ok.has(NRM(s)));});
+ d.system_meta=(d.system_meta||[]).filter(m=>ok.has(NRM(m.name||'')));
+ ST._techSeed=d; return d;
+}
 /* 컨텍스트 승격 — 4역할(구조화)에 안 걸리는 시트는 버리지 않고 보존:
    org/glossary는 기존 biz_docs 관(orgchart·glossary)으로(수동 업로드가 있으면 존중),
    나머지는 _extraDocs(요약+샘플)로 담아 Aim/Frame 프롬프트에 보조 컨텍스트로 주입 */
@@ -1035,6 +1052,7 @@ async function runFrame(){document.getElementById('runFrame').disabled=true;stat
   const flows=asisFlows(); if(flows.length)fctx.as_is_flows=flows;
   const fex=extraDocsPayload(false); if(fex)fctx.biz_context=fex; // 승격 시트 요약만 (프롬프트 비대 방지)
   const d=await callClaude(FRAME_SYS,'깃발 E2E:\n'+JSON.stringify(fctx)); ST.frame=d; renderFrame(d); statClear('s1');
+  ensureTechSeed().catch(()=>{}); // Tech 착수(T1) 준비 — 분과↔시스템 초벌을 미리 (실패해도 serverFill에서 재시도)
  }catch(e){stat('s1','Frame 실패: '+(e.message||e),1);}finally{document.getElementById('runFrame').disabled=false;}
 }
 function renderFrame(d){
@@ -1174,7 +1192,8 @@ function loadSheetB(ev){const f=ev.target.files[0];if(!f)return;const r=new File
   ST._techB=bestRows.slice(1).filter(rr=>(''+(rr[ci.prop]||'')).trim()!=='').map(rr=>{
     const tE=V(rr,ci.tblE),tC=V(rr,ci.tblC),cE=V(rr,ci.colE),cC=V(rr,ci.colC);
     const table=newFmt?(tC||tE):V(rr,ci.tblL), col=newFmt?(cC||cE):V(rr,ci.colL);
-    return {prop:''+rr[ci.prop],table:table,col:col,newFmt:newFmt,
+    // 매핑 열의 'TMnn · ' 병기(v2)는 벗겨 조인 키로 — 구양식(이름만)은 그대로 (신·구 겸용)
+    return {prop:(''+rr[ci.prop]).trim().replace(/^[A-Z]{2}\d{2,}\s*·\s*/,''),table:table,col:col,newFmt:newFmt,
       tconf:newFmt?!!tC:!!V(rr,ci.tblL),grain:V(rr,ci.grain),
       nullr:V(rr,ci.nul),fit:V(rr,ci.fit),rel:V(rr,ci.rel),src:V(rr,ci.src)};});
   // 시트 D(관계맵): 링크의 데이터 백킹 — 있으면 링크는 관계맵으로 판정
@@ -1967,7 +1986,7 @@ function buildRunJSON(){
  ensureRegistry(); // ID 발급을 채움 요청 전에 확정 — 서버는 registry를 조회만
  return {
    meta:{industry:ST.industry||'',bq:bq,exported:new Date().toISOString()},
-   registry:ST._registry||null, capture_log:ST._capLog||null,
+   registry:ST._registry||null, capture_log:ST._capLog||null, tech_seed:ST._techSeed||null,
    aim:ST._aim||null, flagship:ST.flagship||null, frame:ST.frame||null, core:ST.core||null,
    merge:{rows:ST._rows||((ST.gap&&ST.gap.gap)?ST.gap.gap.map(g=>({el:g.element,type:g.type,basis:g.basis,usability:g.usability_est,derive_suggest:g.derive_suggest})):null),
      resolutions:(typeof resolMap==='function'?resolMap():null)},
@@ -1985,6 +2004,7 @@ async function serverFill(which,wv){ // wv: 내려받은 Wave 이름 — 파일�
    linkml:'Build를 먼저 실행하세요', dbt:'Build를 먼저 실행하세요', context:'Build를 먼저 실행하세요'};
  if(need[which]&&!need[which]()){ alert(gmsg[which]||'선행 단계를 먼저 실행하세요'); return; }
  try{
+  if(which==='tech'&&!ST._techSeed){ try{ await ensureTechSeed(); }catch(e){} } // 시드 실패 시 결정적 폴백으로 진행
   const res=await fetch('/api/fill',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({run:buildRunJSON(),which:which})});
   if(!res.ok){const e=await res.json().catch(()=>({error:res.status}));alert('서버 채움 실패: '+(e.error||res.status));return;}

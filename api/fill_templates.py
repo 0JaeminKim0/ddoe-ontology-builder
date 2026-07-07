@@ -598,37 +598,72 @@ def fill_tech(run):
             setv(ws, r, 12, desc)
             setv(ws, r, 14, "As-Is 분석서"); setv(ws, r, 15, "자동적재·검증要")
     else:
+        # tech_seed(LLM 분배 추론 — 브라우저 생성·린트 후 run에 동봉)가 있으면 분과별로 상이하게,
+        # 없으면 결정적 폴백 — 단 "모르면 빈칸" 원칙: 통짜 문자열 복사는 하지 않는다.
+        seed = run.get("tech_seed") or {}
+        dsmap = {_nrm(x.get("dept", "")): x for x in (seed.get("dept_systems") or []) if isinstance(x, dict)}
+        syslist = [s for s in (fl.get("systems") or []) if str(s).strip()]
+        sysset = set(_nrm(s) for s in syslist)
         depts = []
         for d in (cd.get("who_operates") or []) + (fl.get("who_combo") or []):
             if d and d not in depts:
                 depts.append(d)
-        dec_ctx = ", ".join(([cd["name"]] if cd.get("name") else [])
-                            + [m["decision"] for m in (fr.get("driver_map") or [])
-                               if m.get("decision") and m["decision"] != cd.get("name")])
+        # 분과별 관련 의사결정 — who_operates 매칭 (전 결정 나열 금지) + DC ID·발생 단계 병기
+        decs = [d for d in (fl.get("decisions") or []) if d and d.get("name")]
+        if cd.get("name") and not any(d.get("name") == cd.get("name") for d in decs):
+            decs.insert(0, dict(cd))
+        DCM = _reg_map(run, "DC", [d.get("name", "") for d in decs])
+        def _dept_ctx(dept):
+            hits = [d for d in decs if dept in (d.get("who_operates") or [])]
+            if not hits:
+                return "관련 의사결정: 미매핑 — 인터뷰 확인要"
+            return "관련 의사결정: " + ", ".join(
+                (DCM.get(_nrm(d.get("name", "")), "") + " " + d.get("name", "")).strip()
+                + ("(" + d.get("stage_ref") + ")" if d.get("stage_ref") else "") for d in hits[:4])
         c_sys = _hcol(ws, r"시스템", header_row=3)      # '관련시스템' 열 (헤더는 3행)
-        sysstr = _joinlist(fl.get("systems"))            # 카탈로그의 시스템/데이터 관점 → 초벌 시드
         for i, dept in enumerate(depts or ["(현업 분과)"]):
             r = 4 + i
             setv(ws, r, 1, dept)                        # 분과명 — 각 분과 개별 행
-            if dec_ctx:
-                setv(ws, r, 12, "관련 의사결정: " + dec_ctx)   # L5설명(문맥 시드, Tech가 실제 L5로 교체)
-            if c_sys and sysstr:
-                setv(ws, r, c_sys, sysstr)
-            setv(ws, r, 14, "현업"); setv(ws, r, 15, "FDE작성중")
-    # 시트 C: 원천 시스템별 SoT·접근권한 — As-Is 분석서의 시스템 지형으로 초벌 시드 (Tech가 오너·접근 확인)
+            ds = dsmap.get(_nrm(dept))
+            dsys = [s for s in ((ds or {}).get("systems") or []) if _nrm(s) in sysset]
+            ctx = _dept_ctx(dept)
+            if c_sys and dsys:
+                setv(ws, r, c_sys, ", ".join(dsys[:4]))  # 분과별 후보(추론) — 인터뷰 확인要
+                if (ds or {}).get("rationale"):
+                    ctx += " · 근거: " + str(ds["rationale"])[:40]
+            elif c_sys:
+                ctx += " · 시스템 후보는 C 시트 참조(인터뷰 확인要)"  # 모르면 빈칸 — 통짜 복사 금지
+            setv(ws, r, 12, ctx)                        # L5설명(문맥 시드, Tech가 실제 L5로 교체)
+            setv(ws, r, 14, "Agent초벌·추론"); setv(ws, r, 15, "FDE작성중")
+    # 시트 C: 원천 시스템별 1행 — As-Is 시스템 지형 우선, 없으면 카탈로그 systems 배열(행 분리) + tech_seed 메타
     if "C_원천·접근" in wb.sheetnames:
         ws = wb["C_원천·접근"]; clear_from(ws, 4)
+        seed = run.get("tech_seed") or {}
+        meta = {_nrm(m.get("name", "")): m for m in (seed.get("system_meta") or []) if isinstance(m, dict)}
         systems = []
         for a in asis:
             s0 = (a.get("system") or "").strip()
             if s0 and s0 not in systems:
                 systems.append(s0)
         if not systems:
-            s0 = _joinlist(fl.get("systems"))
-            if s0:
-                systems = [s0]
+            systems = [s for s in (fl.get("systems") or []) if str(s).strip()]  # 배열 그대로 — 시스템당 1행
+        c_stage = _hcol(ws, r"업무구간", header_row=3)
+        c_note = _hcol(ws, r"비고", header_row=3)
         for i, s0 in enumerate(systems[:15]):
-            setv(ws, 4 + i, 1, s0); setv(ws, 4 + i, 13, "FDE작성중")
+            r = 4 + i
+            setv(ws, r, 1, s0)
+            m = meta.get(_nrm(s0)) or {}
+            low = s0.lower()
+            typ = m.get("type") or ("SAP" if "sap" in low else "Legacy" if "legacy" in low
+                                    else "구축플랫폼" if "palantir" in low else "")
+            if typ:
+                setv(ws, r, 2, typ)
+            if c_stage and m.get("stages"):
+                setv(ws, r, c_stage, ", ".join(list(m.get("stages") or [])[:4]))
+            note = ("구축 대상 플랫폼 — 원천 아님" if (m.get("is_build_target") or typ == "구축플랫폼") else str(m.get("note", "") or ""))
+            if c_note and note:
+                setv(ws, r, c_note, note)
+            setv(ws, r, 13, "FDE작성중")
 
     # 시트 B: 속성·링크 → 매핑 Property + ★표준 SAP 초벌 (예상 테이블 2·확인 3·원천 4·표준/Z 5·Grain 6·예상 컬럼 7·확인 8, →매핑 22)
     # 예상=Agent 초벌 / 확인=Tech 실측 — 확인 열이 채워진 행만 실조인 근거 (전환율이 수렴 지표)
@@ -648,6 +683,16 @@ def fill_tech(run):
                 return True
         return False
     props = core.get("properties", [])
+    # 매핑 열 TM 병기 — Biz 정의서 v2와 같은 등재 순서(앵커→객체→속성→차원)로 레지스트리 정합
+    # (Merge 파서는 병기 스트립 후 이름 조인 — 신·구 겸용)
+    term_names = []
+    if fr.get("anchor_object"):
+        term_names.append(fr.get("anchor_object"))
+    term_names += [o.get("name", "") for o in (core.get("objects") or [])[:15]]
+    term_names += [p2.get("name", "") for p2 in (core.get("properties") or [])[:25]]
+    for k2 in (fl.get("kpis") or [])[:15]:
+        term_names += list(k2.get("dimensions") or [])
+    TMM = _reg_map(run, "TM", [t for t in term_names if str(t).strip()])
     seen_gap = set()
     for i, p in enumerate(props):
         r = 4 + i
@@ -657,7 +702,7 @@ def fill_tech(run):
         if is_gap:
             seen_gap.add(_nrm(prop)); seen_gap.add(_nrm(p.get("name", "")))
         setv(ws, r, 2, st); setv(ws, r, 4, "SAP(추정)" if st else ""); setv(ws, r, 5, "표준" if st else ""); setv(ws, r, 7, sc)
-        setv(ws, r, 22, prop)
+        setv(ws, r, 22, _bi(TMM.get(_nrm(p.get("name", "")), ""), prop))
         setv(ws, r, 24, "★발굴대상(Gap 합의)" if is_gap else ("표준제시·확인要" if st else "미작성"))
         setv(ws, r, 25, ("Merge 합의: 데이터 보강 · " if is_gap else "") + "origin:" + (p.get("origin", "") or "") + (" · 표준초벌" if st else " · 원천 확인要(Z/Legacy/수작업)"))
     base = 4 + len(props)

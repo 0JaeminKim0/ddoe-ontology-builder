@@ -26,6 +26,7 @@ MAP = {
     "MERGE_SYS": "merge.md",
     "MAP_SYS": "map.md",
     "REBUILD_SYS": "rebuild.md",
+    "TECH_SEED_SYS": "tech_seed.md",
 }
 
 # 단독 주입 (_common.md 미부착) — CQ 심문 에이전트는 FDE 정체성을 몰라야 한다(블라인드 테스트)
