@@ -160,7 +160,6 @@ body.reviewer #colLeft{order:2} body.reviewer #colRight{order:1}
   <span class="chip" id="stampConf">확인 —</span>
   <span class="chip" id="stampUx" style="display:none"></span>
   <label class="chip" style="cursor:pointer">⬆ UX 기준<input type="file" accept=".pdf,.md,.txt" style="display:none" onchange="loadUxFile(event)"></label>
-  <button style="background:#7A1E38" onclick="genMockup()">🎨 목업 생성</button>
   <button onclick="reloadRun()">↻ 정의서 다시 로드</button>
 </div>
 </div></header>
@@ -213,7 +212,6 @@ body.reviewer #colLeft{order:2} body.reviewer #colRight{order:1}
 <script>
 const AGENT_SYS=`{{AGENT_SYS}}`;
 const UXSPEC_SYS=`{{UXSPEC_SYS}}`;
-const MOCKUP_SYS=`{{MOCKUP_SYS}}`;
 const AC=AgentCore;
 const G={run:null,O:null,deals:[],queue:null,tools:null,exec:null,pack:'',dealId:'',role:'',cq:'',busy:false,src:'',uxSpec:null};
 
@@ -299,39 +297,7 @@ async function loadUxFile(ev){
 }
 function clearUx(){G.uxSpec=null;try{localStorage.removeItem('ux_spec_'+G.O.code);}catch(e){}renderAll();}
 
-/* ── 대시보드 목업 생성 — 에이전트가 온톨로지 파악을 기반으로 화면 설계를 제안 ──
-   입력: 컨텍스트 팩(L1) + 고객 UX 기준(있으면) + 사용자 지시 → 자체 완결 HTML → 새 탭 + 다운로드.
-   코크핏(가동 확인)과 역할 구분: 목업은 고객 협의용 '설계 제안' — 확정되면 코크핏/운영 화면의 기준이 된다. */
-async function genMockup(){
- if(G.busy)return;
- const hint=prompt('목업 생성 지시 (선택 — 비우면 기본 설계)\n예: "예외 우선·CFO 브리핑 중심으로", "칸반 없이 3열로"','');
- if(hint===null)return;
- G.busy=true;
- const st=document.getElementById('stampUx');const prev=st.style.display;st.style.display='';st.textContent='🎨 목업 생성 중… (30~90초)';
- try{
-  const uxTxt=G.uxSpec?('\n\n[고객 UX 기준 — '+(G.uxSpec.source_title||'업로드 문서')+']\n'
-   +(G.uxSpec.items||[]).map(i=>'- ['+(i.frame||'')+'] '+i.requirement).join('\n')):'';
-  const user='[온톨로지 컨텍스트 팩]\n'+(G.pack||packFallback())+uxTxt
-   +(hint?'\n\n[사용자 지시]\n'+hint:'')+'\n\n위 근거로 이 도메인의 대시보드 목업 HTML을 생성하라.';
-  const res=await fetch('/api/claude',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({model:'claude-opus-4-8',max_tokens:16000,system:MOCKUP_SYS,
-    messages:[{role:'user',content:user}]})});
-  if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.error||('API '+res.status));}
-  const data=await res.json();
-  let html=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
-  html=html.replace(/^```(html)?/i,'').replace(/```\s*$/,'').trim();
-  const di=html.indexOf('<!DOCTYPE');if(di>0)html=html.slice(di);
-  if(html.indexOf('<html')<0)throw new Error('HTML이 아닌 응답 — 다시 시도해 주세요');
-  const blob=new Blob([html],{type:'text/html'});
-  const url=URL.createObjectURL(blob);
-  window.open(url,'_blank');
-  const a=document.createElement('a');a.href=url;a.download='대시보드_목업_'+G.O.code+'_'+new Date().toISOString().slice(0,10)+'.html';
-  document.body.appendChild(a);a.click();document.body.removeChild(a);
-  G.queue.log('AGENT','대시보드 목업 생성 — '+(G.uxSpec?'UX 기준 반영':'기본 설계')+(hint?' · 지시: '+hint.slice(0,30):''));
-  st.style.display=prev;renderAll();
- }catch(e){st.textContent='목업 생성 실패: '+(e.message||e).slice(0,40);}
- G.busy=false;
-}
+/* 대시보드 생성은 index.html Prove ④(🎨 Dashboard 생성)로 이관 — 코크핏은 내부 가동 검증·부합 매트릭스 전용 */
 function renderUx(){
  const st=document.getElementById('stampUx'),pn=document.getElementById('uxPanel');
  if(!G.uxSpec){st.style.display='none';pn.innerHTML='';return;}

@@ -422,6 +422,12 @@ body.devmode .usagebar.show{display:block}
   <button class="nbtn down" onclick="document.getElementById('cqlist').value=buildCQList().join('\n')">↺ CQ 재생성</button>
   <span class="hint" id="cqstat"></span></div>
  <div id="cqres" style="margin-top:10px"></div>
+ <div class="rh" style="margin-top:16px">④ 고객 공유 대시보드</div>
+ <div class="hint" style="margin-bottom:8px">온톨로지를 근거로 <b>실제 기능이 도는 대시보드</b>를 HTML 한 파일로 생성합니다 — 규칙 판정(IF-THEN 실값)·원인-결과 추적·행동 결재가 파일 안에서 동작하며, 고객사에 파일 그대로 공유할 수 있습니다. 화면 구성은 LLM이 설계하고 기능은 검증된 위젯이 조립합니다(날조 불가).</div>
+ <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
+  <label class="nbtn up" style="cursor:pointer">⬆ 고객사 UI/UX 기준서 (선택)<input type="file" accept=".pdf,.md,.txt" onchange="loadUxStd(event)" style="display:none"></label>
+  <button class="nbtn" onclick="genDashboard()">🎨 Dashboard 생성</button>
+  <span class="hint" id="dashstat"></span></div>
 </div>
 <div class="out" id="proveout"></div>
 <div class="next" id="provenext" style="display:none">
@@ -1094,6 +1100,129 @@ const TECH_SEED_SYS=`# 정체성 & 범위
 {"dept_systems":[{"dept":string,"systems":[string],"rationale":string}],
 "system_meta":[{"name":string,"type":"SAP"|"Legacy"|"수작업"|"외부"|"구축플랫폼","is_build_target":boolean,"stages":[string],"note":string}]}
 분과 ≤10 · 시스템 ≤15 · rationale·note는 30자 이내.`; // Tech 정의서 초벌: 분과↔시스템 분배 + 시스템 메타 (연결 추론만 — 발굴 금지)
+const DASHSPEC_SYS=`# 임무 — DASHBOARD SPEC
+너는 UX 설계자다. 입력으로 받는 온톨로지 요약(BQ·의사결정·KPI·규칙·Action·생애주기·역할·인과)과 고객 UI/UX 기준서 항목(있으면), 사용자 지시를 근거로 — 고객사에 공유할 가동 대시보드의 구성 스펙(JSON)을 설계한다.
+화면 코드는 네가 만들지 않는다. 검증된 위젯 라이브러리가 스펙대로 조립하고, 규칙 판정·인과 추적·결재 흐름은 결정적 엔진이 실행한다. 너의 몫은 "무엇을, 어떤 순서와 강조로, 어떤 화면 카피로 보여줄 것인가"다.
+
+# 위젯 카탈로그 (type — 이 8종 외 금지, 조립기가 모르는 type은 버린다)
+- kpi_tiles: KPI 현황 타일 줄. 클릭하면 인과 추적 대상이 된다. bind=[KP…] (비우면 전체)
+- decision_gate: 의사결정 카드 — 연결 규칙의 IF-THEN을 실값으로 평가해 통과/발동을 보여주고, executive는 승인자 결재 게이트를 명시. bind=[DC…]
+- causal: 원인-결과 추적 패널 — 선택 KPI의 상류(왜)·하류(영향), 도메인 경계 밖은 구분 표시. bind=[KP 1개 — 반드시 입력 causal 목록에 등장하는 KPI로(엣지 없는 KPI를 묶으면 빈 패널이 된다)]
+- deal_table: 추적 대상 인스턴스 그리드(생애주기·핵심 KPI·위반 ⚑) — 행 선택이 다른 모든 위젯의 기준 인스턴스가 된다. bind=[표에 보일 KP ≤3]
+- action_queue: 행동 결재 큐 — 스테이징→승인/반려 상태와 감사 로그. bind=[]
+- worklist: 우선순위 워크리스트 — 승인 대기 > 규칙 위반 > 모의 기준 의존 > 예외 순. bind=[]
+- lifecycle: 생애주기 흐름 스트립(단계별 인스턴스 분포). bind=[]
+- note: 안내 문구 한 칸(기준서 반영 설명, 읽는 법 등). bind=[], 내용은 note 필드에
+
+# 이 단계 규칙
+1) bind의 ID는 입력 목록에 실존하는 것만 쓴다. 지어내지 마라 — 실존하지 않는 ID는 조립기가 결정적으로 버린다.
+2) 위젯은 4~9개. 같은 type의 반복은 decision_gate·causal·note만 허용된다.
+3) 기본 서사(기준서 없을 때): BQ는 헤더에 자동 표기된다. deal_table(기준 인스턴스 선택) → kpi_tiles → decision_gate(핵심 결정) → causal → action_queue → worklist 순서를 권장한다 — "무엇을 보고 → 무엇을 판단하고 → 왜인지 확인하고 → 행동을 결재한다"는 흐름이다.
+4) 고객 기준서가 있으면 그 원칙이 구성·순서·강조·title 카피를 우선 결정한다(예: 예외 우선 원칙 → worklist를 맨 앞에, 역할 중심 → decision_gate에 결재선 강조). 반영 내역은 ux_mapping(requirement → widgets 인덱스)에 빠짐없이 남겨라 — 화면 하단에 그대로 실린다.
+5) title은 현업이 읽는 한국어 화면 카피(20자 이내). 온톨로지 명칭을 날조 없이 사용하되 ID는 title에 적지 마라 — 위젯이 자동으로 병기한다. 사람 결재 원칙과 충돌하는 카피(예: AI 자동 승인) 금지.
+6) subtitle은 이 대시보드가 답하는 업무 질문의 요약 1문장. rationale은 구성 논리 2문장 이내.
+
+# 좋은 답 / 나쁜 답
+- GOOD: {"type":"decision_gate","bind":["DC01"],"title":"수주 Go/No-Go 판정"} — BAD: bind:["DC99"](입력에 없는 ID), title:"AI 자동 승인 현황"(결재 원칙 위반 카피)
+- GOOD(예외 우선 기준서 반영): widgets[0]이 worklist, ux_mapping:[{"requirement":"예외 항목 우선 노출","widget":0}] — BAD: 기준서를 받고도 기본 순서를 유지하고 ux_mapping을 비움
+- GOOD: deal_table의 bind에 판정 규칙이 참조하는 KPI를 넣어 위반이 표에서 바로 보이게 — BAD: bind 3개를 전부 참조 없는 지표로 채움
+
+# 출력 스키마 (JSON only)
+{"title":string,"subtitle":string,
+"widgets":[{"type":"kpi_tiles"|"decision_gate"|"causal"|"deal_table"|"action_queue"|"worklist"|"lifecycle"|"note","bind":[string],"title":string,"note":string}],
+"ux_mapping":[{"requirement":string,"widget":number}],
+"rationale":string}
+widgets 4~9개 · title ≤20자 · note ≤80자 · rationale ≤2문장.`; // 고객 공유 대시보드 구성 스펙 — LLM은 구성만, 조립·기능은 결정적(dashboard_shell)
+const UXSPEC_SYS=`# 임무 — UX 기준 추출
+고객이 업로드한 UX/UI 요건 문서(요건표·설계 원칙·프레임워크 등)를 받아, 개별 요구 항목으로 분해하고 아래 "지원 역량 카탈로그"의 ID에 매핑한다.
+
+# 지원 역량 카탈로그 (capability_id)
+- evidence_trace: 판단마다 근거 ID 인용·유령 인용 검출
+- tool_trajectory: 에이전트 추론(도구 호출) 경로 노출
+- causal_why: 원인 인과 역추적("왜") 및 경계 표시
+- worklist_priority: 예외·위반·저신뢰 우선순위 워크리스트
+- exception_first: 예외·검토 필요 항목을 정상보다 먼저 표면화
+- hitl_approval: 초안→검토→승인/반려 사람 결재 워크플로
+- audit_trail: who/action/근거/시각 감사 로그
+- role_views: 역할별 화면 분리(실무자/승인자)
+- followup_question: 답변마다 후속 질문 제안
+- rejection_reason: 반려 사유 기록·축적
+- question_driven: 질문(BQ) 중심 화면 구조·질문 프리셋
+- simulation_whatif: 실행 전 영향 시뮬레이션
+- kpi_summary: KPI 현황 요약 표면
+- confidence_flag: 데이터 신뢰도(확인/모의) 구분 표시
+
+# 규칙
+1) 문서의 요구를 항목 단위로 분해하라 — 표의 행, 원칙 하나, 차별화 포인트 하나가 각각 1항목.
+2) 각 항목을 카탈로그 ID 하나에 매핑하라. 대응 역량이 있으나 요구의 일부만 커버하면 partial=true.
+3) 어떤 역량으로도 커버되지 않으면 capability_id=null — 지어내서 매핑하지 마라(백로그로 정직하게 분류된다).
+4) frame은 문서가 쓰는 상위 분류(예: Interpret/Prioritize/Act/Approve, 설계 원칙명). 없으면 빈 문자열.
+5) note에는 매핑 판단의 근거를 20자 이내로.
+
+# 좋은 답 / 나쁜 답
+- GOOD: "예외 항목을 먼저 보여줘야 함" → capability_id="exception_first" — BAD: 같은 요구를 "kpi_summary"에 억지 매핑
+- GOOD: "CFO용 briefing view 분리" → capability_id="role_views", partial=true, note="briefing 뷰는 미구현" — BAD: capability_id="role_views"만 적고 partial 누락
+
+# 출력 스키마 (JSON only)
+{"source_title":string,
+"items":[{"frame":string,"requirement":string,"capability_id":string|null,"partial":boolean,"note":string}]}
+항목 ≤30, requirement는 40자 이내 요약.`;     // 고객 UI/UX 기준서 → 요구 항목 구조화 (agent.html과 동일 프롬프트)
+/* ── 고객 공유 대시보드 — ⬆ 기준서(선택) → 🎨 생성: 스펙(LLM)→린트→셸 조립(자체 완결 HTML) ── */
+async function loadUxStd(ev){
+ const f=ev.target.files[0];if(!f)return;ev.target.value='';
+ const st=document.getElementById('dashstat');st.textContent='기준서 분석 중…';
+ try{
+  let content;
+  if(/\.pdf$/i.test(f.name)){
+   const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(String(e.target.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f);});
+   content=[{type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}},{type:'text',text:'이 문서에서 UX 요구 항목을 추출·매핑하라.'}];
+  }else content='문서 전문:\n'+(await f.text()).slice(0,20000);
+  const res=await fetch('/api/claude',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({model:'claude-opus-4-8',max_tokens:4000,system:UXSPEC_SYS,messages:[{role:'user',content:content}]})});
+  if(!res.ok)throw new Error('API '+res.status);
+  const data=await res.json();try{trackUsage(data.usage);}catch(_e){}
+  let t=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+  t=t.replace(/^```(json)?/i,'').replace(/```$/,'').trim();const s0=t.indexOf('{');if(s0>=0)t=t.slice(s0);
+  ST._uxStd=safeParse(t);
+  st.textContent='✓ 기준서 인식 — 요구 '+((ST._uxStd.items||[]).length)+'항목 (생성 시 구성에 반영)';
+ }catch(e){st.textContent='기준서 분석 실패: '+(e.message||e).toString().slice(0,60);}
+}
+async function genDashboard(){
+ if(!ST.core||!(ST.core.objects||[]).length){document.getElementById('dashstat').textContent='Build까지 진행된 온톨로지가 필요합니다';return;}
+ const hint=prompt('구성 지시 (선택 — 비우면 기본 설계)\n예: "예외 우선, CFO 브리핑 중심", "결재 큐를 맨 앞으로"','');
+ if(hint===null)return;
+ const st=document.getElementById('dashstat');st.textContent='화면 구성 설계 중…';
+ try{
+  const run=buildRunJSON();
+  const O=AgentCore.loadRun(run);
+  const input={bq:(O.bq[0]||{}).text||'',anchor:O.anchor,
+   decisions:O.decisions.map(d=>({id:d.id,name:d.name,level:d.level,approver:d.approver||''})),
+   kpis:O.kpis.map(k=>({id:k.id,name:k.name,unit:k.unit})),
+   rules:O.rules.map(r=>({id:r.id,desc:r.desc,decision_ref:r.decision_ref})),
+   actions:O.actions.map(a=>({id:a.id,name:a.name,decision_ref:a.decision_ref})),
+   lifecycle:O.lifecycle.map(l=>l.id+' '+l.name),stages:O.stages.map(s=>s.id+' '+s.name),
+   roles:O.stakeholders.map(s=>s.id+' '+s.name+'('+s.role+')'),
+   causal:O.causal.slice(0,20).map(e=>({cause:(O.findKpi(e.cause)||{}).id||e.cause,effect:(O.findKpi(e.effect)||{}).id||e.effect})),
+   ux_standard:ST._uxStd?{title:ST._uxStd.source_title||'',items:(ST._uxStd.items||[]).map(i=>({frame:i.frame||'',requirement:i.requirement||''}))}:null,
+   user_hint:hint||''};
+  const spec=await callClaude(DASHSPEC_SYS,'입력:\n'+JSON.stringify(input),3000);
+  // 결정적 린트 — 카탈로그 밖 type·실존하지 않는 bind ID 제거 (날조 차단)
+  const TYPES={kpi_tiles:1,decision_gate:1,causal:1,deal_table:1,action_queue:1,worklist:1,lifecycle:1,note:1};
+  spec.widgets=(spec.widgets||[]).filter(w=>w&&TYPES[w.type]).slice(0,9);
+  spec.widgets.forEach(w=>{w.bind=(w.bind||[]).filter(id=>O.ids[id]);});
+  if(!spec.widgets.length)throw new Error('구성 스펙이 비어 있습니다 — 다시 시도해 주세요');
+  st.textContent='위젯 '+spec.widgets.length+'개 조립 중…';
+  const shell=await(await fetch('dashboard_shell.html')).text();
+  const core=await(await fetch('agent_core.js')).text();
+  const J=o=>JSON.stringify(o).replace(/</g,'\\u003c');
+  const html=shell.replace('/*__AGENT_CORE__*/',()=>core).replace('"__RUN_JSON__"',()=>J(run)).replace('"__SPEC_JSON__"',()=>J(spec));
+  const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);
+  window.open(url,'_blank');
+  const a=document.createElement('a');a.href=url;a.download='대시보드_'+(O.code||'slice')+'_'+new Date().toISOString().slice(0,10)+'.html';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  st.textContent='✓ 생성 완료 — HTML 파일 하나로 고객 공유'+(ST._uxStd?' · 기준서 '+((ST._uxStd.items||[]).length)+'항목 반영':'');
+ }catch(e){st.textContent='생성 실패: '+(e.message||e).toString().slice(0,60);}
+}
 /* Tech 시드 — Frame 후 비동기 1콜, 서버 채움 전 보장. 출력은 결정적 린트(입력 실존 시스템만) 후 run.tech_seed로 */
 async function ensureTechSeed(){
  if(ST._techSeed||!ST.flagship)return ST._techSeed;
@@ -2145,7 +2274,7 @@ function renderOpCheck(){
   +'<div style="margin:8px 0 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
   +'<button class="btn" onclick="runOpSmoke()">▶ 행동 검증 (LLM 1콜)</button>'
   +'<button class="btn dark" onclick="openAgentDash()">▶ Agent 대시보드 열기</button>'
-  +'<span class="hint">대시보드 상단에서 <b>⬆ UX 기준</b>(고객 요구사항 문서) 업로드 · <b>🎨 목업 생성</b></span>'
+  +'<span class="hint">고객 공유용 화면은 아래 <b>④ Dashboard 생성</b>에서 — 코크핏은 내부 가동 검증·UX 부합 검사용</span>'
   +'<span class="hint" id="opsmokestat" style="align-self:center"></span></div>';
 }
 async function runOpSmoke(){

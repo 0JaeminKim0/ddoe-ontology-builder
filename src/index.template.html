@@ -422,6 +422,12 @@ body.devmode .usagebar.show{display:block}
   <button class="nbtn down" onclick="document.getElementById('cqlist').value=buildCQList().join('\n')">↺ CQ 재생성</button>
   <span class="hint" id="cqstat"></span></div>
  <div id="cqres" style="margin-top:10px"></div>
+ <div class="rh" style="margin-top:16px">④ 고객 공유 대시보드</div>
+ <div class="hint" style="margin-bottom:8px">온톨로지를 근거로 <b>실제 기능이 도는 대시보드</b>를 HTML 한 파일로 생성합니다 — 규칙 판정(IF-THEN 실값)·원인-결과 추적·행동 결재가 파일 안에서 동작하며, 고객사에 파일 그대로 공유할 수 있습니다. 화면 구성은 LLM이 설계하고 기능은 검증된 위젯이 조립합니다(날조 불가).</div>
+ <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
+  <label class="nbtn up" style="cursor:pointer">⬆ 고객사 UI/UX 기준서 (선택)<input type="file" accept=".pdf,.md,.txt" onchange="loadUxStd(event)" style="display:none"></label>
+  <button class="nbtn" onclick="genDashboard()">🎨 Dashboard 생성</button>
+  <span class="hint" id="dashstat"></span></div>
 </div>
 <div class="out" id="proveout"></div>
 <div class="next" id="provenext" style="display:none">
@@ -900,6 +906,64 @@ function profileReport(){
 const MAP_SYS=`{{MAP_SYS}}`;
 const AGENT_SYS=`{{AGENT_SYS}}`; // 운영 에이전트 (Prove 가동 스모크 + agent.html 공용)
 const TECH_SEED_SYS=`{{TECH_SEED_SYS}}`; // Tech 정의서 초벌: 분과↔시스템 분배 + 시스템 메타 (연결 추론만 — 발굴 금지)
+const DASHSPEC_SYS=`{{DASHSPEC_SYS}}`; // 고객 공유 대시보드 구성 스펙 — LLM은 구성만, 조립·기능은 결정적(dashboard_shell)
+const UXSPEC_SYS=`{{UXSPEC_SYS}}`;     // 고객 UI/UX 기준서 → 요구 항목 구조화 (agent.html과 동일 프롬프트)
+/* ── 고객 공유 대시보드 — ⬆ 기준서(선택) → 🎨 생성: 스펙(LLM)→린트→셸 조립(자체 완결 HTML) ── */
+async function loadUxStd(ev){
+ const f=ev.target.files[0];if(!f)return;ev.target.value='';
+ const st=document.getElementById('dashstat');st.textContent='기준서 분석 중…';
+ try{
+  let content;
+  if(/\.pdf$/i.test(f.name)){
+   const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(String(e.target.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f);});
+   content=[{type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}},{type:'text',text:'이 문서에서 UX 요구 항목을 추출·매핑하라.'}];
+  }else content='문서 전문:\n'+(await f.text()).slice(0,20000);
+  const res=await fetch('/api/claude',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({model:'claude-opus-4-8',max_tokens:4000,system:UXSPEC_SYS,messages:[{role:'user',content:content}]})});
+  if(!res.ok)throw new Error('API '+res.status);
+  const data=await res.json();try{trackUsage(data.usage);}catch(_e){}
+  let t=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+  t=t.replace(/^```(json)?/i,'').replace(/```$/,'').trim();const s0=t.indexOf('{');if(s0>=0)t=t.slice(s0);
+  ST._uxStd=safeParse(t);
+  st.textContent='✓ 기준서 인식 — 요구 '+((ST._uxStd.items||[]).length)+'항목 (생성 시 구성에 반영)';
+ }catch(e){st.textContent='기준서 분석 실패: '+(e.message||e).toString().slice(0,60);}
+}
+async function genDashboard(){
+ if(!ST.core||!(ST.core.objects||[]).length){document.getElementById('dashstat').textContent='Build까지 진행된 온톨로지가 필요합니다';return;}
+ const hint=prompt('구성 지시 (선택 — 비우면 기본 설계)\n예: "예외 우선, CFO 브리핑 중심", "결재 큐를 맨 앞으로"','');
+ if(hint===null)return;
+ const st=document.getElementById('dashstat');st.textContent='화면 구성 설계 중…';
+ try{
+  const run=buildRunJSON();
+  const O=AgentCore.loadRun(run);
+  const input={bq:(O.bq[0]||{}).text||'',anchor:O.anchor,
+   decisions:O.decisions.map(d=>({id:d.id,name:d.name,level:d.level,approver:d.approver||''})),
+   kpis:O.kpis.map(k=>({id:k.id,name:k.name,unit:k.unit})),
+   rules:O.rules.map(r=>({id:r.id,desc:r.desc,decision_ref:r.decision_ref})),
+   actions:O.actions.map(a=>({id:a.id,name:a.name,decision_ref:a.decision_ref})),
+   lifecycle:O.lifecycle.map(l=>l.id+' '+l.name),stages:O.stages.map(s=>s.id+' '+s.name),
+   roles:O.stakeholders.map(s=>s.id+' '+s.name+'('+s.role+')'),
+   causal:O.causal.slice(0,20).map(e=>({cause:(O.findKpi(e.cause)||{}).id||e.cause,effect:(O.findKpi(e.effect)||{}).id||e.effect})),
+   ux_standard:ST._uxStd?{title:ST._uxStd.source_title||'',items:(ST._uxStd.items||[]).map(i=>({frame:i.frame||'',requirement:i.requirement||''}))}:null,
+   user_hint:hint||''};
+  const spec=await callClaude(DASHSPEC_SYS,'입력:\n'+JSON.stringify(input),3000);
+  // 결정적 린트 — 카탈로그 밖 type·실존하지 않는 bind ID 제거 (날조 차단)
+  const TYPES={kpi_tiles:1,decision_gate:1,causal:1,deal_table:1,action_queue:1,worklist:1,lifecycle:1,note:1};
+  spec.widgets=(spec.widgets||[]).filter(w=>w&&TYPES[w.type]).slice(0,9);
+  spec.widgets.forEach(w=>{w.bind=(w.bind||[]).filter(id=>O.ids[id]);});
+  if(!spec.widgets.length)throw new Error('구성 스펙이 비어 있습니다 — 다시 시도해 주세요');
+  st.textContent='위젯 '+spec.widgets.length+'개 조립 중…';
+  const shell=await(await fetch('dashboard_shell.html')).text();
+  const core=await(await fetch('agent_core.js')).text();
+  const J=o=>JSON.stringify(o).replace(/</g,'\\u003c');
+  const html=shell.replace('/*__AGENT_CORE__*/',()=>core).replace('"__RUN_JSON__"',()=>J(run)).replace('"__SPEC_JSON__"',()=>J(spec));
+  const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);
+  window.open(url,'_blank');
+  const a=document.createElement('a');a.href=url;a.download='대시보드_'+(O.code||'slice')+'_'+new Date().toISOString().slice(0,10)+'.html';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  st.textContent='✓ 생성 완료 — HTML 파일 하나로 고객 공유'+(ST._uxStd?' · 기준서 '+((ST._uxStd.items||[]).length)+'항목 반영':'');
+ }catch(e){st.textContent='생성 실패: '+(e.message||e).toString().slice(0,60);}
+}
 /* Tech 시드 — Frame 후 비동기 1콜, 서버 채움 전 보장. 출력은 결정적 린트(입력 실존 시스템만) 후 run.tech_seed로 */
 async function ensureTechSeed(){
  if(ST._techSeed||!ST.flagship)return ST._techSeed;
@@ -1679,7 +1743,7 @@ function renderOpCheck(){
   +'<div style="margin:8px 0 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
   +'<button class="btn" onclick="runOpSmoke()">▶ 행동 검증 (LLM 1콜)</button>'
   +'<button class="btn dark" onclick="openAgentDash()">▶ Agent 대시보드 열기</button>'
-  +'<span class="hint">대시보드 상단에서 <b>⬆ UX 기준</b>(고객 요구사항 문서) 업로드 · <b>🎨 목업 생성</b></span>'
+  +'<span class="hint">고객 공유용 화면은 아래 <b>④ Dashboard 생성</b>에서 — 코크핏은 내부 가동 검증·UX 부합 검사용</span>'
   +'<span class="hint" id="opsmokestat" style="align-self:center"></span></div>';
 }
 async function runOpSmoke(){

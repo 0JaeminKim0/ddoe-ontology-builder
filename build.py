@@ -34,7 +34,13 @@ MAP = {
 STANDALONE = {
     "CQ_SYS": "cq.md",
     "AGENT_SYS": "agent.md",
+    "DASHSPEC_SYS": "dashspec.md",   # 고객 공유 대시보드 구성 스펙 (LLM은 구성만 — 조립은 dashboard_shell)
+    "UXSPEC_SYS": "uxspec.md",       # 고객 UI/UX 기준서 구조화 (agent.html과 공용)
 }
+
+# 고객 공유 대시보드 셸 — 원본 그대로 복사 (토큰 치환은 브라우저 생성 시점에)
+SHELL_SRC = os.path.join(HERE, "src", "dashboard.template.html")
+SHELL_OUT = os.path.join(HERE, "public", "dashboard_shell.html")
 
 # Agent 대시보드 번들 (agent.html + 공유 코어 + 데모 run)
 AGENT_TEMPLATE = os.path.join(HERE, "src", "agent.template.html")
@@ -112,16 +118,17 @@ def main():
         if "{{AGENT_SYS}}" not in ahtml:
             print("✗ agent 템플릿에 {{AGENT_SYS}} 없음"); sys.exit(1)
         ahtml = ahtml.replace("{{AGENT_SYS}}", abody)
-        # UX 기준 추출·목업 생성 프롬프트 (agent.html 전용)
+        # UX 기준 추출 프롬프트 (agent.html 부합 매트릭스용 — 목업 생성은 index Prove의 Dashboard 생성으로 이관)
         if "{{UXSPEC_SYS}}" in ahtml:
             ahtml = ahtml.replace("{{UXSPEC_SYS}}", load_prompt("uxspec.md"))
-        if "{{MOCKUP_SYS}}" in ahtml:
-            ahtml = ahtml.replace("{{MOCKUP_SYS}}", load_prompt("mockup.md"))
         left = re.findall(r"\{\{\w+_SYS\}\}", ahtml)
         if left:
             print("✗ agent.html 치환 안 됨:", left); sys.exit(1)
         open(AGENT_OUT, "w", encoding="utf-8").write(ahtml)
         shutil.copyfile(CORE_SRC, CORE_OUT)
+        if os.path.exists(SHELL_SRC):
+            shutil.copyfile(SHELL_SRC, SHELL_OUT)
+            print(f"  ✓ public/dashboard_shell.html (고객 공유 대시보드 셸)")
         os.makedirs(os.path.dirname(DEMO_OUT), exist_ok=True)
         if os.path.exists(DEMO_SRC):
             shutil.copyfile(DEMO_SRC, DEMO_OUT)

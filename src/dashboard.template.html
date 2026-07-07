@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<!-- dashboard_shell.html — 고객 공유 대시보드 셸.
+     생성 시점에 __RUN_JSON__(온톨로지)·__SPEC_JSON__(LLM 구성 스펙)·__AGENT_CORE__(결정적 엔진)가 인라인되어
+     자체 완결 HTML 한 파일이 된다. 규칙 판정·인과 추적·결재는 전부 AgentCore(결정적) — LLM은 구성만 정했다. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>대시보드</title>
+<style>
+:root{--bg:#F7F5F4;--ink:#161213;--ink2:#4A4344;--faint:#8A8184;--line:#E0DAD8;--card:#FFFFFF;
+--sig:#D04A02;--sigS:#FBEADF;--sigD:#8A3103;--ok:#1B7F4D;--okS:#E7F3EC;--bad:#B3261E;--badS:#FBEAE8;--burg:#7A1E38;
+--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;--mono:"Consolas","D2Coding",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:13px;line-height:1.55}
+header{max-width:1440px;margin:0 auto;padding:22px 22px 10px}
+header h1{font-size:21px;letter-spacing:-.02em}
+header .sub{color:var(--ink2);margin-top:3px}
+header .bq{margin-top:10px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--sig);border-radius:10px;padding:10px 14px;font-size:13.5px}
+.meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.badge{font-family:var(--mono);font-size:10.5px;padding:3px 9px;border-radius:6px;background:var(--sigS);color:var(--sigD);border:1px solid #F0C9AE}
+.badge.g{background:var(--okS);color:var(--ok);border-color:#BFDECB}
+select{font-family:var(--sans);font-size:12px;border:1px solid var(--line);border-radius:7px;padding:4px 8px;background:#fff}
+main{max-width:1440px;margin:0 auto;padding:12px 22px 8px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.wg{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.wg.wide{grid-column:1/-1}
+.wt{font-weight:800;font-size:13.5px;margin-bottom:9px;display:flex;gap:8px;align-items:baseline}
+.wt .wid{font-family:var(--mono);font-size:10px;color:var(--faint);font-weight:400}
+.hint{font-size:11.5px;color:var(--faint)}
+.tiles{display:flex;gap:10px;flex-wrap:wrap}
+.tile{border:1px solid var(--line);border-radius:10px;padding:9px 13px;min-width:150px;cursor:pointer;transition:.12s}
+.tile:hover{border-color:var(--sig)}
+.tile.on{border-color:var(--sig);box-shadow:0 0 0 2px var(--sigS)}
+.tile .tn{font-size:11px;color:var(--ink2)}
+.tile .tv{font-size:19px;font-weight:800;margin-top:2px}
+.tile .tid{font-family:var(--mono);font-size:9.5px;color:var(--faint)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{font-size:11px;color:var(--faint);text-align:left;font-weight:600;padding:5px 8px;border-bottom:1px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid #F0ECEA}
+tr.sel td{background:var(--sigS)}
+tr.click{cursor:pointer}tr.click:hover td{background:#FAF6F3}
+.chip{display:inline-block;font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:5px;border:1px solid var(--line);color:var(--ink2);background:#fff}
+.chip.ok{background:var(--okS);color:var(--ok);border-color:#BFDECB}
+.chip.bad{background:var(--badS);color:var(--bad);border-color:#EBC5C2}
+.chip.warn{background:var(--sigS);color:var(--sigD);border-color:#F0C9AE}
+.rule{border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-top:8px}
+.rule .rl{font-family:var(--mono);font-size:11px;color:var(--ink2);margin:3px 0}
+.gate{margin-top:8px;padding:8px 11px;border-radius:9px;background:var(--sigS);border:1px dashed #F0C9AE;font-size:12px;color:var(--sigD)}
+.cz{margin-top:7px;padding:8px 10px;border:1px solid var(--line);border-radius:9px}
+.cz.bd{opacity:.62;background:#FAF9F8}
+.cz .rel{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.qi{border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-top:8px;display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.qi .grow{flex:1;min-width:200px}
+button{font-family:var(--sans);font-size:11.5px;font-weight:700;border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 11px;cursor:pointer}
+button:hover{border-color:var(--sig);color:var(--sigD)}
+.lcs{display:flex;gap:8px;flex-wrap:wrap}
+.lc{border:1px solid var(--line);border-radius:9px;padding:8px 12px;text-align:center;min-width:96px}
+.lc b{font-size:17px}
+.lc .hint{margin-top:1px}
+.arrow{align-self:center;color:var(--faint)}
+.audit{font-family:var(--mono);font-size:10.5px;color:var(--ink2);margin-top:9px;border-top:1px dashed var(--line);padding-top:7px}
+.audit div{padding:2px 0}
+footer{max-width:1440px;margin:0 auto;padding:8px 22px 30px;color:var(--faint);font-size:11.5px}
+footer .uxmap{margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+ <h1 id="hTitle">대시보드</h1>
+ <div class="sub" id="hSub"></div>
+ <div class="bq" id="hBq"></div>
+ <div class="meta">
+  <span class="badge">모의 데이터 시연본 — 수치는 픽스처, 판정·인과·결재 로직은 실제 온톨로지</span>
+  <span class="badge g" id="hDef"></span>
+  <span style="flex:1"></span>
+  <span class="hint">내 역할</span><select id="roleSel" onchange="R.role=this.value;render()"></select>
+ </div>
+</header>
+<main id="grid"></main>
+<footer id="foot"></footer>
+
+<script>/*__AGENT_CORE__*/</script>
+<script>
+'use strict';
+var RUN="__RUN_JSON__";
+var SPEC="__SPEC_JSON__";
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+/* 부트 — 결정적: 온톨로지 인덱스 → 픽스처 → 결재 큐(시연 스테이징) */
+var O=AgentCore.loadRun(RUN);
+var deals=AgentCore.buildFixtures(O);
+var bt=AgentCore.buildTools(O);
+var Q=AgentCore.makeQueue(O,deals);
+var hot=deals.filter(function(d){return d.hot;})[0]||deals[0];
+Object.keys(bt.guardrails).slice(0,3).forEach(function(tn){
+ var g=bt.guardrails[tn];
+ Q.stage(tn,{deal_id:hot.id,rationale_ids:(g.gateRules&&g.gateRules.length?g.gateRules.slice(0,1):[]).concat(O.kpis[0]?[O.kpis[0].id]:[])},g,'AGENT');
+});
+function kHasEdges(k){return AgentCore.causalTrace(O,k.id,'upstream').length>0||AgentCore.causalTrace(O,k.id,'downstream').length>0;}
+var R={sel:hot.id,target:((O.kpis.filter(kHasEdges)[0]||O.kpis[0])||{}).id,role:(O.approver||O.stakeholders[0]||{}).id};
+function selDeal(){return deals.filter(function(d){return d.id===R.sel;})[0]||deals[0];}
+function kpv(d,id){return (d.kpis[id]||{}).v!=null?d.kpis[id].v:'—';}
+
+/* ═══ 위젯 렌더러 — SPEC.widgets 순서대로 조립 (모르는 type은 건너뜀) ═══ */
+var WIDE={kpi_tiles:1,deal_table:1,action_queue:1,lifecycle:1,note:1};
+var W={
+ kpi_tiles:function(w){
+  var ks=(w.bind&&w.bind.length?w.bind.map(function(id){return O.kpis.filter(function(k){return k.id===id;})[0];}).filter(Boolean):O.kpis).slice(0,8);
+  var d=selDeal();
+  return '<div class="tiles">'+ks.map(function(k){
+   return '<div class="tile'+(R.target===k.id?' on':'')+'" onclick="R.target=\''+k.id+'\';render()">'
+    +'<div class="tid">'+k.id+'</div><div class="tn">'+esc(k.name)+'</div>'
+    +'<div class="tv">'+esc(kpv(d,k.id))+'</div></div>';}).join('')
+   +'</div><div class="hint" style="margin-top:7px">기준: '+esc(d.id)+' · 타일 클릭 → 원인-결과 추적 대상 변경</div>';
+ },
+ decision_gate:function(w){
+  var dcs=(w.bind&&w.bind.length?w.bind.map(function(id){return O.decisions.filter(function(x){return x.id===id;})[0];}).filter(Boolean):O.decisions.slice(0,2));
+  var d=selDeal();
+  return dcs.map(function(dc){
+   var rules=O.rules.filter(function(r){var x=O.findDc(r.decision_ref);return x&&x.id===dc.id;});
+   var h='<div style="margin-bottom:4px"><span class="chip">'+dc.id+'</span> <b>'+esc(dc.name)+'</b>'
+    +(dc.level==='executive'?' <span class="chip warn">executive</span>':'')+'</div>';
+   if(dc.level==='executive')h+='<div class="gate">🔏 사람 결재 게이트 — 승인자: '+esc(O.approver?O.approver.id+' · '+O.approver.name:(dc.approver||'미지정'))+' · Agent는 실행 불가(스테이징만)</div>';
+   h+=rules.length?rules.map(function(r){
+    var ev=AgentCore.evaluateRule(O,r.id,d);
+    var verdict=ev.evaluable?(ev.verdict?'<span class="chip bad">발동 — 차단/결재要</span>':'<span class="chip ok">통과</span>'):'<span class="chip">평가 불가</span>';
+    return '<div class="rule"><span class="chip">'+r.id+'</span> '+esc(r.desc)+' '+verdict
+     +(r.logic?'<div class="rl">'+esc(r.logic)+'</div>':'')
+     +Object.keys(ev.bindings||{}).map(function(k){return '<div class="rl">'+esc(k)+' = '+esc(ev.bindings[k])+'</div>';}).join('')
+     +(/모의/.test(ev.threshold_status||'')?'<div class="hint">⚠ 기준값 미확인 — 모의 기준 평가(인터뷰 확정要)</div>':'')
+     +(ev.note?'<div class="hint">'+esc(ev.note)+'</div>':'')+'</div>';}).join('')
+    :'<div class="hint" style="margin-top:6px">연결된 판정 규칙 없음 — 정의서 13_규칙에서 보강</div>';
+   return h;}).join('<div style="height:12px"></div>');
+ },
+ causal:function(w){
+  var kid=(w.bind&&w.bind[0])||R.target;
+  var k=O.kpis.filter(function(x){return x.id===kid;})[0]||O.kpis[0];
+  if(!k)return '<div class="hint">KPI 없음</div>';
+  function list(dir,label){
+   var rows=AgentCore.causalTrace(O,k.id,dir);
+   return '<div style="margin-top:6px"><b style="font-size:12px">'+label+'</b>'
+    +(rows.length?rows.map(function(c){return '<div class="cz'+(c.domain_boundary?' bd':'')+'"><span class="chip">'+c.edge+'</span> '
+      +esc(c.kpi)+' <span class="rel">'+esc(c.rel)+' · '+esc(c.dir)+' · '+esc(c.strength)+'</span>'
+      +(c.note?'<div class="hint">'+esc(c.note)+'</div>':'')+'</div>';}).join('')
+     :'<div class="hint" style="margin-top:4px">등록된 인과 없음</div>')+'</div>';
+  }
+  return '<div><span class="chip">'+k.id+'</span> <b>'+esc(k.name)+'</b> <span class="hint">현재 '+esc(kpv(selDeal(),k.id))+'</span></div>'
+   +list('upstream','⬆ 왜 이 값인가 (상류 원인)')+list('downstream','⬇ 무엇에 영향 주나 (하류)');
+ },
+ deal_table:function(w){
+  var ks=(w.bind&&w.bind.length?w.bind:O.kpis.slice(0,3).map(function(k){return k.id;})).slice(0,3)
+    .map(function(id){return O.kpis.filter(function(k){return k.id===id;})[0];}).filter(Boolean);
+  return '<table><tr><th></th><th>ID</th><th>고객</th><th>상태</th>'+ks.map(function(k){return '<th>'+k.id+' '+esc(k.name)+'</th>';}).join('')+'</tr>'
+   +deals.map(function(d){
+    var viol=O.rules.some(function(r){var ev=AgentCore.evaluateRule(O,r.id,d);return ev.evaluable&&ev.verdict===true;});
+    return '<tr class="click'+(d.id===R.sel?' sel':'')+'" onclick="R.sel=\''+d.id+'\';render()">'
+     +'<td>'+(viol?'<span class="chip bad">⚑</span>':'')+'</td><td style="font-family:var(--mono)">'+esc(d.id)+'</td>'
+     +'<td>'+esc(d.customer)+'</td><td><span class="chip">'+esc(d.lc)+'</span> '+esc(d.lcName)+'</td>'
+     +ks.map(function(k){return '<td>'+esc(kpv(d,k.id))+'</td>';}).join('')+'</tr>';}).join('')
+   +'</table><div class="hint" style="margin-top:6px">행 클릭 = 기준 인스턴스 선택 (판정·인과가 그 기준으로 갱신) · ⚑ = 규칙 발동</div>';
+ },
+ action_queue:function(w){
+  var st={pending_approval:['결재 대기','warn'],blocked:['차단','bad'],executed:['실행됨','ok'],rejected:['반려','']};
+  return (Q.entries.length?Q.entries.map(function(e){
+   var s=st[e.status]||[e.status,''];
+   return '<div class="qi"><span class="chip">'+e.acId+'</span><div class="grow"><b>'+esc(e.acName)+'</b> — '+esc(e.deal_id)
+    +'<div class="hint">근거: '+e.rationale_ids.map(esc).join(', ')+(e.guardrail.transition?' · 전이: '+esc(e.guardrail.transition):'')
+    +(e.created?' · <b>'+esc(e.created)+' 생성</b>':'')+'</div></div>'
+    +'<span class="chip '+s[1]+'">'+s[0]+'</span>'
+    +(e.status==='pending_approval'?'<span><button onclick="act(\''+e.id+'\',1)">승인</button> <button onclick="act(\''+e.id+'\',0)">반려</button></span>':'')
+    +'</div>';}).join(''):'<div class="hint">스테이징된 행동 없음</div>')
+   +'<div class="audit">'+Q.audit.slice(0,6).map(function(a){return '<div>'+esc(a.t)+' ['+esc(a.who)+'] '+esc(a.msg)+'</div>';}).join('')+'</div>';
+ },
+ worklist:function(w){
+  var items=AgentCore.buildWorklist(O,deals,Q).slice(0,10);
+  return items.length?items.map(function(it){
+   var cls=it.pri===1?'warn':it.pri===2?'bad':'';
+   return '<div class="qi click" style="cursor:pointer" onclick="R.sel=\''+esc(it.deal_id||R.sel)+'\';render()">'
+    +'<span class="chip '+cls+'">'+esc(it.kind)+'</span><div class="grow">'+esc(it.label)+'</div></div>';}).join('')
+   :'<div class="hint">처리할 항목 없음</div>';
+ },
+ lifecycle:function(w){
+  var lcs=O.lifecycle.length?O.lifecycle:O.stages;
+  return '<div class="lcs">'+lcs.map(function(l,i){
+   var n=deals.filter(function(d){return d.lc===l.id;}).length;
+   return (i?'<span class="arrow">→</span>':'')+'<div class="lc"><div class="hint">'+l.id+'</div><b>'+n+'</b><div class="hint">'+esc(l.name)+'</div></div>';}).join('')+'</div>';
+ },
+ note:function(w){return '<div style="font-size:12.5px;color:var(--ink2)">'+esc(w.note||'')+'</div>';}
+};
+
+function act(qid,ok){
+ var r=ok?Q.approve(qid,R.role):Q.reject(qid,R.role,'화면 반려');
+ if(r&&r.error)alert(r.error);
+ render();
+}
+
+function render(){
+ document.title=SPEC.title||('대시보드 — '+O.code);
+ document.getElementById('hTitle').textContent=SPEC.title||(O.code+' 대시보드');
+ document.getElementById('hSub').textContent=SPEC.subtitle||'';
+ document.getElementById('hBq').innerHTML='<b>BQ</b> · '+esc((O.bq[0]||{}).text||O.name);
+ document.getElementById('hDef').textContent='온톨로지 '+O.code+' · 결정 '+O.decisions.length+' · 규칙 '+O.rules.length+' · KPI '+O.kpis.length;
+ var rs=document.getElementById('roleSel');
+ rs.innerHTML=O.stakeholders.map(function(s){return '<option value="'+s.id+'"'+(s.id===R.role?' selected':'')+'>'+s.id+' · '+esc(s.name)+' ('+s.role+')</option>';}).join('');
+ document.getElementById('grid').innerHTML=(SPEC.widgets||[]).map(function(w,i){
+  if(!W[w.type])return '';
+  var body; try{body=W[w.type](w);}catch(e){body='<div class="hint">위젯 렌더 실패: '+esc(e.message||e)+'</div>';}
+  return '<div class="wg'+(WIDE[w.type]?' wide':'')+'"><div class="wt">'+esc(w.title||w.type)+' <span class="wid">'+w.type+(w.bind&&w.bind.length?' · '+w.bind.join(','):'')+'</span></div>'
+   +body+(w.type!=='note'&&w.note?'<div class="hint" style="margin-top:7px">'+esc(w.note)+'</div>':'')+'</div>';
+ }).join('');
+ var ux=(SPEC.ux_mapping||[]).filter(function(m){return m&&m.requirement;});
+ document.getElementById('foot').innerHTML=
+  '이 화면은 온톨로지 정의서에서 자동 조립되었습니다 — 수정은 정의서에서(이 파일은 read-only 소비자). 데이터는 모의 픽스처이며 백킹 미확인 값은 실측 전입니다.'
+  +(ux.length?'<div class="uxmap"><b style="color:var(--ink2)">반영된 고객 UX 기준</b>'+ux.map(function(m){
+    var wg=(SPEC.widgets||[])[m.widget];
+    return '<div>· '+esc(m.requirement)+' → <b>'+esc(wg?(wg.title||wg.type):'?')+'</b></div>';}).join('')+'</div>':'')
+  +(SPEC.rationale?'<div style="margin-top:6px">구성 논리: '+esc(SPEC.rationale)+'</div>':'');
+}
+render();
+</script>
+</body>
+</html>
