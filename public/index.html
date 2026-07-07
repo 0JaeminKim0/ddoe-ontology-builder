@@ -391,7 +391,6 @@ body.devmode .usagebar.show{display:block}
 <div class="out" id="reviewout"></div>
 <div class="out" id="rebuildout"></div>
 <div class="next" id="mergenext" style="display:none">
-  <div class="ngrp"><div class="ngl">산출물 내려받기 (선택)</div><div class="ngb"><button class="nbtn down" onclick="serverFill('merge','Merge')">⬇ Biz-Tech 정합서 · Merge</button></div></div>
   <button class="nbtn go" onclick="go(4)">Prove ▶</button></div>
 </section>
 
@@ -1844,7 +1843,7 @@ function renderReview(rows){
  const items=rows.filter(r=>r.type!=='Match');
  const roundTrip='<div class="card" style="margin:10px 0;padding:10px 14px"><div class="lbl">엑셀로 합의하는 경우 — 정합서 왕복</div>'
   +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">'
-  +'<button class="nbtn down" onclick="serverFill(\'merge\',\'Merge\')">⬇ 정합서 내려받기</button>'
+  +'<button class="nbtn down" onclick="serverFill(\'merge\',\'Merge\')">⬇ Biz-Tech 정합서 내려받기</button>'
   +'<span class="hint">→ 5_공동리뷰(해소안·서명) · 3_파생기회(채택?) 기입 →</span>'
   +'<label class="nbtn up" style="cursor:pointer">⬆ 합의된 정합서 반영<input type="file" accept=".xlsx,.xls" onchange="loadMergeSheet(event)" style="display:none"></label>'
   +'<span class="hint" id="mgsin"></span></div></div>';
