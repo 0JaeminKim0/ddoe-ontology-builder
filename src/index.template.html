@@ -330,7 +330,7 @@ body.devmode .usagebar.show{display:block}
 <details class="pbook"><summary>📋 이 단계 실행 가이드 — 진행 방식</summary><div class="pb"><div class="row"><div class="k">이 단계의 목적</div><div class="v">선택한 대표 업무 흐름 안에서 실제로 지원할 <b>핵심 의사결정을 정의</b>합니다. 의사결정 주체·필요한 입력값·KPI·검증 완료 조건(정지조건)을 함께 확정합니다.</div></div><div class="row"><div class="k">시작 조건</div><div class="v">Aim에서 확정한 대표 업무 흐름과 현업 부서 조합. 검증된 캡처 워크북이 있으면 그 값을 기준으로 진행합니다.</div></div><div class="row"><div class="k">진행 방식</div><div class="v"><span class="br"><span class="y">업무분류체계·조직도 있음</span> → 의사결정 담당 부서를 <b>문서에서 확정</b>합니다(경영진 관점 편향 방지)</span><span class="br"><span class="y">없음</span> → 현업 인터뷰로 실제 의사결정 주체를 확인합니다(여기서 처음 확정)</span></div></div><div class="row"><div class="k">산출물 2개</div><div class="v"><span class="br">① <b>캡처 워크북 보완</b> — 의사결정 세부 정보(필요 입력값·트리거·승인자) 추가 · 검증 완료 조건 · 추적 대상(앵커)</span><span class="br">② <b>Tech 시드(시트 A)</b> — 확정된 부서 조합을 전달해 Tech 검토(인터뷰·데이터 확인)를 시작할 수 있게 합니다 <span style="opacity:.6">(시트 B는 Build 후)</span></span></div></div><div class="row"><div class="k">Agent가 생성·제안하는 것</div><div class="v"><span class="ag">추적 대상(앵커)·의사결정-동인 맵·비즈니스 질문 정교화 초안을 생성하고, 제안마다 근거를 함께 표시합니다</span></div></div><div class="row"><div class="k">FDE가 검증·승인하는 것</div><div class="v"><span class="fde">의사결정 주체가 맞는지, 필요한 입력값이 실제 업무에서 쓰이는지, 검증 완료 조건이 형식적이지 않은지 확인합니다. 스폰서 승인이 필요합니다 [B]</span></div></div><div class="row"><div class="k">다음 단계로 넘어가는 조건</div><div class="v"><span class="gate">앵커·핵심 의사결정·검증 완료 조건 확정 + [B] 승인</span> → Build로 이동 · 동시에 Tech는 데이터 원천 확인을 시작합니다</div></div></div></details>
 <div id="frameCtx" class="hint" style="margin-bottom:12px"></div>
 <div id="frameCand" style="margin-bottom:12px"></div>
-<div style="margin-bottom:12px"><label class="nbtn up" style="cursor:pointer">⬆ AIM 검증한 정의서 반영<input type="file" accept=".xlsx,.xls" onchange="loadCaptureSheet(event)" style="display:none"></label> <span class="hint" id="capin-1" style="margin-left:6px">AIM에서 받은 정의서 골격(v2 19시트)을 검증(인터뷰·확정)한 뒤 올리면 그 값으로 Frame 진행</span></div>
+<div style="margin-bottom:12px"><label class="nbtn up" style="cursor:pointer">⬆ AIM 검증한 Biz 정의서 반영<input type="file" accept=".xlsx,.xls" onchange="loadCaptureSheet(event)" style="display:none"></label> <span class="hint" id="capin-1" style="margin-left:6px">AIM에서 받은 Biz 온톨로지 정의서 골격(v2 19시트)을 검증(인터뷰·확정)한 뒤 올리면 그 값으로 Frame 진행</span></div>
 <button class="btnp" id="runFrame" onclick="runFrame()">▶ 의사결정 정의 생성</button> <span class="hint">앵커 객체, 비즈니스 질문, 검증 완료 조건, 동인 맵을 생성합니다</span>
 <div class="statline" id="s1"></div>
 <div class="out" id="frameout"></div>
@@ -356,7 +356,7 @@ body.devmode .usagebar.show{display:block}
     <label class="nbtn up" style="cursor:pointer">⬆ ② Z-Table 정의서<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="loadOpt('ztable',event)" style="display:none"></label><span class="hint" id="opt-ztable">미첨부</span>
   </div>
 </details>
-<div style="margin-bottom:12px"><label class="nbtn up" style="cursor:pointer">⬆ Frame 검증한 정의서 반영<input type="file" accept=".xlsx,.xls" onchange="loadCaptureSheet(event)" style="display:none"></label> <span class="hint" id="capin-2" style="margin-left:6px">Frame 덧칠·검증한 정의서(용어집·산식 포함)를 올리면 그 값으로 Build 진행</span></div>
+<div style="margin-bottom:12px"><label class="nbtn up" style="cursor:pointer">⬆ Frame 검증한 Biz 정의서 반영<input type="file" accept=".xlsx,.xls" onchange="loadCaptureSheet(event)" style="display:none"></label> <span class="hint" id="capin-2" style="margin-left:6px">Frame 덧칠·검증한 Biz 온톨로지 정의서(용어집·산식 포함)를 올리면 그 값으로 Build 진행 — Tech 데이터 정의서는 여기가 아니라 정합(Merge) ❶에 업로드</span></div>
 <button class="btnp" id="runBuild" onclick="runBuild()">⚙ 온톨로지 초안 생성 (온톨로지 코어)</button>
 <div class="statline" id="s2"></div>
 <div class="out" id="buildout"></div>
@@ -748,7 +748,7 @@ function renderPicked(fl){
   +'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'
    +sheets.map(s=>'<span class="badge '+(s[2]?'ok':'')+'" style="'+(s[2]?'':'opacity:.5')+'">'+(s[2]?'✓ ':'· ')+esc(s[0])+' <span style="opacity:.7">'+esc(s[1])+'</span></span>').join('')
   +'</div>'
-  +'<div class="hint">아래 <b>⬇ Biz 온톨로지 정의서</b>로 받아 → 인터뷰·검증(확정 표시) → Frame에서 <b>⬆ AIM 검증한 정의서 반영</b>으로 되먹임</div>';
+  +'<div class="hint">아래 <b>⬇ Biz 온톨로지 정의서</b>로 받아 → 인터뷰·검증(확정 표시) → Frame에서 <b>⬆ AIM 검증한 Biz 정의서 반영</b>으로 되먹임</div>';
  el.classList.add('show');
 }
 
@@ -2321,7 +2321,7 @@ function loadCaptureSheet(ev){const f=ev.target.files[0];if(!f)return;const r=ne
   let lint=[]; try{lint=lintCaptureWB(wb);ST._lastLint=lint;
    if(lint.length)console.warn('정의서 린트 '+lint.length+'건:\n'+lint.join('\n'));}catch(_e){}
   const el=ev.target.closest('div').querySelector('span.hint');
-  if(el){el.textContent='✓ 검증 정의서 반영됨 — 의사결정 '+(ST.flagship.decisions||[]).length+' · KPI '+(ST.flagship.kpis||[]).length+' · who '+((ST.flagship.who_combo||[]).length)
+  if(el){el.textContent='✓ 검증한 Biz 정의서 반영됨 — 의사결정 '+(ST.flagship.decisions||[]).length+' · KPI '+(ST.flagship.kpis||[]).length+' · who '+((ST.flagship.who_combo||[]).length)
     +(lint.length?' · ⚠ 린트 '+lint.length+'건(hover)':' · 린트 통과');
    el.style.color=lint.length?'#B3261E':'#8A3103';
    el.title=lint.length?lint.slice(0,20).join('\n'):'참조 무결성 검사 통과';}
