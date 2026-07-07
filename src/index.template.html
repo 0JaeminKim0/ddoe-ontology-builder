@@ -113,6 +113,8 @@ input.tin:focus,textarea.tin:focus{outline:none;border-color:var(--biz);box-shad
 .nbtn.up:hover,.nbtn.down:hover{background:var(--signalS);color:var(--signalD);border-color:var(--signal);transform:none}
 .nbtn.down{color:var(--signalD)}
 /* ADVANCE — move to the next stage: the single accent, pushed to the right */
+.nbtn.sign{background:var(--signalS);color:var(--signalD);border-color:#F0C9AE}
+.nbtn.sign:hover{background:#F6D9C4;border-color:var(--signal)}
 .nbtn.go{background:var(--signal);border-color:var(--signal);margin-left:auto}
 .nbtn.go:hover{background:#B54004;border-color:#B54004}
 .nbtn.go:disabled{background:#E6B79E;border-color:#E6B79E}
@@ -1397,7 +1399,7 @@ function renderReview(rows){
    +'</div>';};
  const signBlock=(ST._signed&&!unsigned)
   ?'<div class="ok" style="display:inline-block">✓ 공동 서명 완료 — ❸ 해소 라운드로 진행하세요</div>'
-  :'<button class="nbtn dark" id="cosign" onclick="coSign()">✍ 공동 서명 [B] — 제외 core 반영 · 해소 개시</button><span class="hint" id="cosignHint" style="margin-left:8px"></span>';
+  :'<button class="nbtn sign" id="cosign" onclick="coSign()">✍ 공동 서명 [B]</button><span class="hint" id="cosignHint" style="margin-left:8px"></span>';
  el.innerHTML='<div class="rh">❷ 합의 — 공동 리뷰 (Gate [B])</div>'
   +'<div class="hint" style="margin-bottom:8px">🔴 S급 '+critN+'건은 해소안 필수(서명 조건). 나머지는 보류해도 서명 가능 — 다음 라운드에서 다룹니다.</div>'
   +items.map(row).join('')+roundTrip+signBlock;
@@ -1413,7 +1415,8 @@ function updateSignGate(){
   .filter(r=>{const L=ledgerGet(r.el);return !(L&&L.resolution&&L.resolution!=='보류');});
  b.disabled=open.length>0;
  const h=document.getElementById('cosignHint');
- if(h)h.textContent=open.length?('S급 미합의 '+open.length+'건: '+open.slice(0,3).map(r=>r.el).join(', ')+(open.length>3?' …':'')):'';}
+ if(h)h.textContent=open.length?('S급 미합의 '+open.length+'건: '+open.slice(0,3).map(r=>r.el).join(', ')+(open.length>3?' …':''))
+  :'서명하면 합의가 잠기고(제외는 즉시 반영) ❸ 해소가 열립니다';}
 function coSign(){
  Object.keys(ST._ledger||{}).forEach(k=>{const L=ST._ledger[k];
   if(L.resolution&&L.resolution!=='보류')L.signed=true;});
