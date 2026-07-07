@@ -887,8 +887,10 @@ async function ensureTechSeed(){
  const d=await callClaude(TECH_SEED_SYS,'입력:\n'+JSON.stringify(input),3000);
  // 결정적 린트: 입력에 실존하는 시스템명만 통과 (날조 차단)
  const ok=new Set(systems.map(NRM));
- (d.dept_systems||[]).forEach(x=>{x.systems=(x.systems||[]).filter(s=>ok.has(NRM(s)));});
  d.system_meta=(d.system_meta||[]).filter(m=>ok.has(NRM(m.name||'')));
+ // 구축 대상 플랫폼은 분과별 As-Is 분배에서 제외 — 구축 화면은 분과 수만큼이 아니라 결정 단위 하나 (C 시트 메타로만)
+ const bt=new Set(d.system_meta.filter(m=>m.is_build_target||m.type==='구축플랫폼').map(m=>NRM(m.name||'')));
+ (d.dept_systems||[]).forEach(x=>{x.systems=(x.systems||[]).filter(s=>ok.has(NRM(s))&&!bt.has(NRM(s)));});
  ST._techSeed=d; return d;
 }
 /* 컨텍스트 승격 — 4역할(구조화)에 안 걸리는 시트는 버리지 않고 보존:

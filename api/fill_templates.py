@@ -603,7 +603,12 @@ def fill_tech(run):
         seed = run.get("tech_seed") or {}
         dsmap = {_nrm(x.get("dept", "")): x for x in (seed.get("dept_systems") or []) if isinstance(x, dict)}
         syslist = [s for s in (fl.get("systems") or []) if str(s).strip()]
-        sysset = set(_nrm(s) for s in syslist)
+        # 구축 대상 플랫폼은 분과별 As-Is 분배에서 제외 — 화면은 분과 수만큼이 아니라 결정 단위 하나(C 시트에서만 다룸)
+        meta0 = {_nrm(m.get("name", "")): m for m in (seed.get("system_meta") or []) if isinstance(m, dict)}
+        def _is_bt(s):
+            m = meta0.get(_nrm(s)) or {}
+            return bool(m.get("is_build_target")) or m.get("type") == "구축플랫폼" or "palantir" in str(s).lower()
+        sysset = set(_nrm(s) for s in syslist if not _is_bt(s))
         depts = []
         for d in (cd.get("who_operates") or []) + (fl.get("who_combo") or []):
             if d and d not in depts:
