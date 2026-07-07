@@ -111,6 +111,9 @@ def main():
         if "{{AGENT_SYS}}" not in ahtml:
             print("✗ agent 템플릿에 {{AGENT_SYS}} 없음"); sys.exit(1)
         ahtml = ahtml.replace("{{AGENT_SYS}}", abody)
+        # UX 기준 추출 프롬프트 (agent.html 전용 — 고객 UX 문서 업로드 기능)
+        if "{{UXSPEC_SYS}}" in ahtml:
+            ahtml = ahtml.replace("{{UXSPEC_SYS}}", load_prompt("uxspec.md"))
         left = re.findall(r"\{\{\w+_SYS\}\}", ahtml)
         if left:
             print("✗ agent.html 치환 안 됨:", left); sys.exit(1)

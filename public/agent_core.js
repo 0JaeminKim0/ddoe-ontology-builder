@@ -620,7 +620,69 @@
              score: checks.filter(function (c) { return c.ok; }).length + "/" + checks.length };
   }
 
+  /* ═══ 우선순위 워크리스트 — "무엇을 먼저 봐야 하는가" (Exception-first) ═══
+     결정적 정렬: 승인 대기 > 게이트 위반 딜 > 모의 기준 의존(low-confidence) > 예외 사실 발동 */
+  function buildWorklist(O, deals, queue) {
+    var items = [];
+    (queue ? queue.entries : []).forEach(function (e) {
+      if (e.status === "pending_approval")
+        items.push({ pri: 1, kind: "승인 대기", label: e.acId + " " + e.acName + " — " + e.deal_id,
+                     deal_id: e.deal_id, queue_id: e.id });
+    });
+    deals.forEach(function (d) {
+      var mock = false;
+      O.rules.forEach(function (r) {
+        var ev = evaluateRule(O, r.id, d);
+        if (ev.evaluable && ev.verdict === true) {
+          items.push({ pri: 2, kind: "규칙 위반", label: r.id + " " + r.desc + " — " + d.id, deal_id: d.id });
+          if (/모의/.test(ev.threshold_status || "")) mock = true;
+        }
+      });
+      if (mock) items.push({ pri: 3, kind: "모의 기준 의존", label: d.id + " — 판정이 미확인 기준(○)에 의존 · 인터뷰 확정要", deal_id: d.id });
+      Object.keys(d.rule_facts || {}).forEach(function (rid) {
+        if (d.rule_facts[rid]) items.push({ pri: 3, kind: "예외 발동", label: rid + " 술어 참 — " + d.id, deal_id: d.id });
+      });
+    });
+    items.sort(function (a, b) { return a.pri - b.pri; });
+    var seen = {}; // 동일 (kind,label) 중복 제거
+    return items.filter(function (x) { var k = x.kind + x.label; if (seen[k]) return false; seen[k] = 1; return true; });
+  }
+
+  /* ═══ 역량 카탈로그 — 고객 UX 기준을 매핑할 수 있는 "지원 노브" 목록 ═══
+     원칙: LLM은 기준 문서→역량 ID 매핑(의미)만, 적용·판정은 코드(결정적).
+     여기 없는 요구는 자동 구현하지 않고 '미지원 — 백로그'로 정직하게 표시한다. */
+  var CAPABILITIES = [
+    { id: "evidence_trace", label: "근거 추적 — 모든 판단에 온톨로지 ID 인용 + 유령 인용 린트" },
+    { id: "tool_trajectory", label: "추론 경로 노출 — 에이전트 도구 호출 궤적 표시" },
+    { id: "causal_why", label: "원인 해석 — 인과 그래프 역추적(왜) + 도메인 경계 표시" },
+    { id: "worklist_priority", label: "우선순위 워크리스트 — 예외·위반·low-confidence 우선 정렬" },
+    { id: "exception_first", label: "예외 우선 표면 — 위반·승인 대기가 정상보다 먼저" },
+    { id: "hitl_approval", label: "사람 결재 워크플로 — 스테이징→승인/반려 상태 머신" },
+    { id: "audit_trail", label: "감사 추적 — who·action·근거 ID·타임스탬프 로그" },
+    { id: "role_views", label: "역할별 뷰 — 실무자 코크핏 / 승인자 reviewer 뷰 전환" },
+    { id: "followup_question", label: "후속 질문 제안 — 답변마다 다음 확인 질문 1개" },
+    { id: "rejection_reason", label: "반려 사유 기록 — 피드백 축적" },
+    { id: "question_driven", label: "질문 중심 화면 — BQ가 화면의 뿌리·질문 프리셋" },
+    { id: "simulation_whatif", label: "실행 전 시뮬레이션 — Action 하류 영향 예측" },
+    { id: "kpi_summary", label: "KPI 요약 표면 — 지표 현황 타일" },
+    { id: "confidence_flag", label: "신뢰도 표시 — 백킹 ●확인/○모의 구분" },
+  ];
+  function uxConformance(O2, spec) {
+    var capIds = {}; CAPABILITIES.forEach(function (c) { capIds[c.id] = c; });
+    var items = ((spec || {}).items || []).map(function (it) {
+      var cap = it.capability_id && capIds[it.capability_id];
+      return { frame: it.frame || "", requirement: it.requirement || "",
+               capability: cap ? cap.label : null, capability_id: cap ? cap.id : null,
+               status: cap ? (it.partial ? "부분" : "충족") : "미지원 — 백로그",
+               note: it.note || "" };
+    });
+    var n = { 충족: 0, 부분: 0, 백로그: 0 };
+    items.forEach(function (x) { if (x.status === "충족") n.충족++; else if (x.status === "부분") n.부분++; else n.백로그++; });
+    return { items: items, summary: n, score: n.충족 + "+" + n.부분 + "/" + items.length };
+  }
+
   return { NRM: NRM, bi: bi, biStrip: biStrip, parseNum: parseNum,
+           buildWorklist: buildWorklist, CAPABILITIES: CAPABILITIES, uxConformance: uxConformance,
            loadRun: loadRun, bqSubgraph: bqSubgraph, buildFixtures: buildFixtures,
            buildTools: buildTools, parseRule: parseRule, evaluateRule: evaluateRule,
            causalTrace: causalTrace, simulate: simulate,

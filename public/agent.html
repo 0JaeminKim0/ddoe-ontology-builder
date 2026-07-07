@@ -122,6 +122,27 @@ select.rolesel{font-family:var(--mono);font-size:11px;border:1px solid var(--lin
 .deal .nm{font-weight:800;font-size:11.5px}
 .deal .sub{color:var(--faint);font-size:10px}
 .flag{display:inline-block;font-family:var(--mono);font-size:8.5px;padding:1px 5px;border-radius:4px;background:var(--signalS);color:var(--signalD);border:1px solid #F0C9AE;margin-top:4px}
+/* 우선순위 워크리스트 (Exception-first) */
+.wl{border:1px solid var(--line);border-left:4px solid var(--signal);border-radius:10px;background:#fff;padding:8px 12px;margin-bottom:10px}
+.wl .wlh{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--signalD);margin-bottom:4px}
+.wl .wli{display:flex;gap:7px;align-items:center;padding:3px 0;font-size:11.5px;cursor:pointer;border-top:1px dashed var(--lineS)}
+.wl .wli:first-of-type{border-top:0}
+.wl .wlk{font-family:var(--mono);font-size:8.5px;border-radius:4px;padding:1px 6px;font-weight:700;white-space:nowrap}
+.wl .k1{background:var(--signalS);color:var(--signalD)} .wl .k2{background:#FCEBEB;color:var(--red)} .wl .k3{background:var(--alt);color:var(--ink2)}
+/* 역할별 뷰 — 승인자(reviewer)는 큐·콘솔이 주 영역 */
+body.reviewer .main{grid-template-columns:1fr 1.35fr}
+body.reviewer #colLeft{order:2} body.reviewer #colRight{order:1}
+/* UX 기준 패널 */
+.uxp{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.uxp summary{cursor:pointer;padding:9px 14px;font-size:12px;font-weight:700;color:var(--ink2);list-style:none;display:flex;gap:8px;align-items:center}
+.uxp summary::-webkit-details-marker{display:none}
+.uxp .uxb{padding:4px 14px 12px}
+.uxs{font-family:var(--mono);font-size:9.5px;border-radius:4px;padding:1px 6px;font-weight:700}
+.uxs.ok{background:var(--greenS);color:var(--green)} .uxs.pt{background:var(--signalS);color:var(--signalD)} .uxs.bl{background:#FCEBEB;color:var(--red)}
+.uxrow{display:flex;gap:9px;padding:4px 0;border-top:1px dashed var(--lineS);font-size:11.5px}
+.uxrow .f{flex:0 0 88px;font-family:var(--mono);font-size:9.5px;color:var(--faint)}
+.followup{margin-top:7px}
+.followup button{font-family:var(--sans);font-size:11px;border:1px solid var(--line);background:var(--paper);border-radius:14px;padding:4px 11px;cursor:pointer;color:var(--ink2)}
 .loader{padding:60px 20px;text-align:center;color:var(--faint)}
 .loader .big{font-size:16px;font-weight:700;color:var(--ink);margin-bottom:8px}
 .spin{display:inline-block;width:13px;height:13px;border:2px solid var(--lineS);border-top-color:var(--signal);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
@@ -137,6 +158,8 @@ select.rolesel{font-family:var(--mono);font-size:11px;border:1px solid var(--lin
 <div class="stamp">
   <span class="chip" id="stampDef">정의서 —</span>
   <span class="chip" id="stampConf">확인 —</span>
+  <span class="chip" id="stampUx" style="display:none"></span>
+  <label class="chip" style="cursor:pointer">⬆ UX 기준<input type="file" accept=".pdf,.md,.txt" style="display:none" onchange="loadUxFile(event)"></label>
   <button onclick="reloadRun()">↻ 정의서 다시 로드</button>
 </div>
 </div></header>
@@ -156,12 +179,14 @@ select.rolesel{font-family:var(--mono);font-size:11px;border:1px solid var(--lin
     <span class="lb">인스턴스</span><span id="dealSel"></span></div>
 </div>
 
+<div id="uxPanel"></div>
+
 <div class="main" id="viewCk">
-  <div class="panel">
+  <div class="panel" id="colLeft">
     <div class="ph"><b id="ckTitle">—</b><span class="src">그래프 전체가 정의서 파생 — 07·06·12·13·08·09·03</span></div>
     <div class="pb" id="cockpit"></div>
   </div>
-  <div class="panel">
+  <div class="panel" id="colRight">
     <div class="ph"><b>Agent 콘솔</b><span class="src">규약 10조 · 도구는 정의서 파생</span></div>
     <div class="pb">
       <div class="presets" id="presets"></div>
@@ -222,9 +247,44 @@ const AGENT_SYS=`# 정체성과 사명
 ② 근거 — 사용한 속성·KPI·규칙 평가 결과 (도구 결과 인용)
 ③ 원인/영향 — 해당 시 인과 추적 결과 (상류 원인 · 하류 전파)
 ④ 행동 — 가능한 Action과 그 결재 경로, 또는 "행동 불필요"
+⑤ 다음 질문 — 이어서 확인해야 할 질문 1개를 한 문장으로 제안 (온톨로지 안에서 답할 수 있는 것으로)
 불확실성(모의값 의존·도메인 밖 원인)은 숨기지 말고 ①에서 밝힌다. 각 섹션은 1~3문장으로 간결하게.`;
+const UXSPEC_SYS=`# 임무 — UX 기준 추출
+고객이 업로드한 UX/UI 요건 문서(요건표·설계 원칙·프레임워크 등)를 받아, 개별 요구 항목으로 분해하고 아래 "지원 역량 카탈로그"의 ID에 매핑한다.
+
+# 지원 역량 카탈로그 (capability_id)
+- evidence_trace: 판단마다 근거 ID 인용·유령 인용 검출
+- tool_trajectory: 에이전트 추론(도구 호출) 경로 노출
+- causal_why: 원인 인과 역추적("왜") 및 경계 표시
+- worklist_priority: 예외·위반·저신뢰 우선순위 워크리스트
+- exception_first: 예외·검토 필요 항목을 정상보다 먼저 표면화
+- hitl_approval: 초안→검토→승인/반려 사람 결재 워크플로
+- audit_trail: who/action/근거/시각 감사 로그
+- role_views: 역할별 화면 분리(실무자/승인자)
+- followup_question: 답변마다 후속 질문 제안
+- rejection_reason: 반려 사유 기록·축적
+- question_driven: 질문(BQ) 중심 화면 구조·질문 프리셋
+- simulation_whatif: 실행 전 영향 시뮬레이션
+- kpi_summary: KPI 현황 요약 표면
+- confidence_flag: 데이터 신뢰도(확인/모의) 구분 표시
+
+# 규칙
+1) 문서의 요구를 항목 단위로 분해하라 — 표의 행, 원칙 하나, 차별화 포인트 하나가 각각 1항목.
+2) 각 항목을 카탈로그 ID 하나에 매핑하라. 대응 역량이 있으나 요구의 일부만 커버하면 partial=true.
+3) 어떤 역량으로도 커버되지 않으면 capability_id=null — 지어내서 매핑하지 마라(백로그로 정직하게 분류된다).
+4) frame은 문서가 쓰는 상위 분류(예: Interpret/Prioritize/Act/Approve, 설계 원칙명). 없으면 빈 문자열.
+5) note에는 매핑 판단의 근거를 20자 이내로.
+
+# 좋은 답 / 나쁜 답
+- GOOD: "예외 항목을 먼저 보여줘야 함" → capability_id="exception_first" — BAD: 같은 요구를 "kpi_summary"에 억지 매핑
+- GOOD: "CFO용 briefing view 분리" → capability_id="role_views", partial=true, note="briefing 뷰는 미구현" — BAD: capability_id="role_views"만 적고 partial 누락
+
+# 출력 스키마 (JSON only)
+{"source_title":string,
+"items":[{"frame":string,"requirement":string,"capability_id":string|null,"partial":boolean,"note":string}]}
+항목 ≤30, requirement는 40자 이내 요약.`;
 const AC=AgentCore;
-const G={run:null,O:null,deals:[],queue:null,tools:null,exec:null,pack:'',dealId:'',role:'',cq:'',busy:false,src:''};
+const G={run:null,O:null,deals:[],queue:null,tools:null,exec:null,pack:'',dealId:'',role:'',cq:'',busy:false,src:'',uxSpec:null};
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 // 답변 속 온톨로지 ID를 근거 칩으로 (실존=버건디, 유령=빨강 취소선 — 런타임 린트의 시각화)
@@ -274,7 +334,52 @@ function initRun(run,src){
  roleSel.value=G.role;
  document.getElementById('srcNote').textContent='원천: '+src+' · 데이터는 모의 픽스처(백킹 ●는 시연용) · 수정은 정의서에서 — 이 화면은 read-only 소비자';
  G.queue.log('SYSTEM','온톨로지 로드 — '+G.O.code+' · 도구 '+G.tools.length+'종 생성 ('+src+')');
+ try{const u=localStorage.getItem('ux_spec_'+G.O.code);if(u)G.uxSpec=JSON.parse(u);}catch(e){}
  renderAll();
+}
+
+/* ── 고객 UX 기준 업로드 — 문서→역량 매핑(LLM 1콜)→결정적 적용·부합 매트릭스 ── */
+async function loadUxFile(ev){
+ const f=ev.target.files[0];if(!f)return;ev.target.value='';
+ const st=document.getElementById('stampUx');st.style.display='';st.textContent='UX 기준 분석 중…';
+ try{
+  let content;
+  if(/\.pdf$/i.test(f.name)){
+   const b64=await new Promise((res,rej)=>{const r=new FileReader();
+    r.onload=e=>res(String(e.target.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f);});
+   content=[{type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}},
+            {type:'text',text:'이 문서에서 UX 요구 항목을 추출·매핑하라.'}];
+  }else{
+   const txt=await f.text();
+   content='문서 전문:\n'+txt.slice(0,20000);
+  }
+  const res=await fetch('/api/claude',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({model:'claude-opus-4-8',max_tokens:4000,system:UXSPEC_SYS,
+    messages:[{role:'user',content:content}]})});
+  if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.error||('API '+res.status));}
+  const data=await res.json();
+  let t=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+  t=t.replace(/^```(json)?/i,'').replace(/```$/,'').trim();const s=t.indexOf('{');if(s>=0)t=t.slice(s);
+  G.uxSpec=JSON.parse(t);
+  try{localStorage.setItem('ux_spec_'+G.O.code,JSON.stringify(G.uxSpec));}catch(e){}
+  G.queue.log('SYSTEM','UX 기준 반영 — '+esc(G.uxSpec.source_title||f.name)+' · '+((G.uxSpec.items||[]).length)+'항목');
+  renderAll();
+ }catch(e){st.textContent='UX 기준 분석 실패: '+(e.message||e).slice(0,40);}
+}
+function clearUx(){G.uxSpec=null;try{localStorage.removeItem('ux_spec_'+G.O.code);}catch(e){}renderAll();}
+function renderUx(){
+ const st=document.getElementById('stampUx'),pn=document.getElementById('uxPanel');
+ if(!G.uxSpec){st.style.display='none';pn.innerHTML='';return;}
+ const c=AC.uxConformance(G.O,G.uxSpec);
+ st.style.display='';st.innerHTML='UX 기준 <b style="color:#E58A4F">'+c.summary.충족+'충족·'+c.summary.부분+'부분·'+c.summary.백로그+'백로그</b>';
+ pn.innerHTML='<details class="uxp"><summary>📐 고객 UX 기준 — '+esc(G.uxSpec.source_title||'업로드 문서')
+  +' <span class="uxs ok">'+c.summary.충족+' 충족</span> <span class="uxs pt">'+c.summary.부분+' 부분</span> <span class="uxs bl">'+c.summary.백로그+' 백로그</span>'
+  +'<span style="margin-left:auto;font-size:10px;color:var(--faint)" onclick="event.preventDefault();clearUx()">✕ 해제</span></summary><div class="uxb">'
+  +c.items.map(x=>'<div class="uxrow"><span class="f">'+esc(x.frame||'—')+'</span>'
+   +'<span class="uxs '+(x.status==='충족'?'ok':x.status==='부분'?'pt':'bl')+'">'+esc(x.status)+'</span>'
+   +'<span style="flex:1">'+esc(x.requirement)+(x.capability?' <span style="color:var(--faint);font-size:10px">→ '+esc(x.capability)+'</span>':'')
+   +(x.note?' <span style="color:var(--faint);font-size:10px">('+esc(x.note)+')</span>':'')+'</span></div>').join('')
+  +'<div style="font-size:10.5px;color:var(--faint);margin-top:7px">매핑은 LLM, 적용·판정은 코드(역량 카탈로그 '+AC.CAPABILITIES.length+'종). "백로그" 항목은 자동 구현하지 않고 정직하게 표시 — 개발 백로그로 라우팅.</div></div></details>';
 }
 function packFallback(){
  const O=G.O;
@@ -289,7 +394,11 @@ function packFallback(){
 /* ── 렌더 ── */
 function deal(){return G.deals.filter(d=>d.id===G.dealId)[0]||G.deals[0];}
 function confRatio(){let a=0,b=0;G.deals.forEach(d=>Object.keys(d.props).forEach(k=>{b++;if(d.props[k].backing==='●')a++;}));return b?Math.round(100*a/b):0;}
-function renderAll(){renderTop();renderCockpit();renderQueue();renderAudit();renderKanban();}
+function renderAll(){
+ // 역할별 뷰: 승인자면 reviewer 뷰(큐·콘솔이 주 영역) — Role-based experience
+ document.body.className=(G.O&&G.O.approver&&G.role===G.O.approver.id)?'reviewer':'';
+ renderTop();renderUx();renderCockpit();renderQueue();renderAudit();renderKanban();
+}
 function renderTop(){
  document.getElementById('stampConf').innerHTML='확인(모의) <b style="color:#E58A4F">'+confRatio()+'%</b>';
  document.getElementById('bqSel').innerHTML=G.O.bq.map(b=>
@@ -309,7 +418,12 @@ function renderCockpit(){
  document.getElementById('ckTitle').textContent=d.id+' · '+esc(d.customer)+' — '+d.lc+' '+(d.lcName||'');
  const sg=AC.bqSubgraph(O,G.cq)||{decisions:[],causal:[],rules:[]};
  const bq=O.bq.filter(b=>b.id===G.cq)[0]||O.bq[0];
- let h='<div class="tierlb">BQ — 이 화면의 뿌리 (07)</div>';
+ // 먼저 볼 것 — Exception-first 워크리스트 (승인 대기 > 위반 > 모의 기준 의존 > 예외)
+ const wl=AC.buildWorklist(O,G.deals,G.queue);
+ let h=wl.length?('<div class="wl"><div class="wlh">⚑ 먼저 볼 것 — '+wl.length+'건 (예외 우선)</div>'
+  +wl.slice(0,6).map(w=>'<div class="wli" onclick="G.dealId=\''+(w.deal_id||G.dealId)+'\';renderAll()">'
+   +'<span class="wlk k'+w.pri+'">'+esc(w.kind)+'</span><span>'+esc(w.label)+'</span></div>').join('')+'</div>'):'';
+ h+='<div class="tierlb">BQ — 이 화면의 뿌리 (07)</div>';
  h+='<div class="bqnode"><span class="bid">'+(bq?bq.id:'—')+'</span><div class="bt">'+esc(bq?bq.text:'BQ 미정의')+'</div></div>';
  h+='<div class="tierlb">의사결정 층 (06) — Action이 결정에 부착 · 선택 BQ 서브그래프 강조</div><div class="dcrow">';
  O.decisions.forEach(dc=>{
@@ -381,7 +495,10 @@ function renderQueue(){
  }).join('');
 }
 function approve(qid){const r=G.queue.approve(qid,G.role);if(r.error)alert(r.error);renderAll();}
-function reject(qid){const r=G.queue.reject(qid,G.role,'조건 재협상');if(r.error)alert(r.error);renderAll();}
+function reject(qid){
+ const reason=prompt('반려 사유 (피드백 축적 — 다음 사이클 개선 재료)','조건 재협상 필요');
+ if(reason===null)return;
+ const r=G.queue.reject(qid,G.role,reason||'사유 미기재');if(r.error)alert(r.error);renderAll();}
 function renderAudit(){
  document.getElementById('audit').innerHTML=G.queue.audit.map(a=>
   '<div><span class="t">'+a.t+'</span> <span class="'+(a.who==='AGENT'?'agt':a.who==='SYSTEM'?'sysw':'hum')+'">'+esc(a.who)+'</span> '+esc(a.msg)
@@ -440,8 +557,11 @@ async function ask(){
   const lint=AC.lintCitation(G.O,res.text);
   let trajHtml='<div class="traj"><span class="tc">── 도구 궤적 ('+res.trajectory.length+'회) ──</span><br>'
    +res.trajectory.map(t=>'<span class="t1">▸ '+esc(t.name)+'</span>('+esc(JSON.stringify(t.input).slice(0,60))+') <span class="t2">→ '+esc(JSON.stringify(t.result).slice(0,90))+'</span>').join('<br>')+'</div>';
+  // ⑤ 다음 질문 제안 → 클릭 가능한 후속 버튼 (Continuous feedback · question-driven)
+  const fu=(res.text.match(/⑤[^\n]*[—:\-]\s*([^\n]+)/)||[])[1];
   pending.querySelector('.bub').innerHTML=trajHtml+citify(res.text)
-   +(lint.length?'<div style="margin-top:6px;font-size:10.5px;color:var(--red)">⚑ 인용 린트 '+lint.length+'건: '+lint.map(esc).join(' · ')+'</div>':'');
+   +(lint.length?'<div style="margin-top:6px;font-size:10.5px;color:var(--red)">⚑ 인용 린트 '+lint.length+'건: '+lint.map(esc).join(' · ')+'</div>':'')
+   +(fu?'<div class="followup"><button onclick="document.getElementById(\'qIn\').value='+JSON.stringify(fu.trim()).replace(/"/g,'&quot;')+';ask()">↳ 이어서: '+esc(fu.trim().slice(0,50))+'</button></div>':'');
  }catch(e){
   pending.querySelector('.bub').innerHTML='<span style="color:var(--red)">에이전트 호출 실패: '+esc(e.message||e)
    +'</span><div style="font-size:11px;color:var(--faint);margin-top:4px">LLM 프록시(/api/claude)는 배포 환경(ANTHROPIC_API_KEY)에서 동작합니다. 코크핏·게이트·큐는 로컬에서도 결정적으로 동작 중.</div>';
