@@ -559,14 +559,36 @@ async function callClaude(system,userText,maxtok){
   let t=(data.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("\n").trim();
   t=t.replace(/^```(json)?/i,'').replace(/```$/,'').trim();
   const s=t.indexOf('{'); if(s>=0)t=t.slice(s);
-  return safeParse(t);
+  try{return safeParse(t);}
+  catch(e){lastErr=new Error('응답 JSON 파싱 실패 — 재시도: '+(e.message||e).toString().slice(0,80));continue;}
  }
  throw lastErr||new Error("API 429");
 }
+/* LLM이 문자열 값 안에 생(raw) 따옴표·개행을 내보낸 경우 복구 —
+   닫는 따옴표 뒤 첫 비공백이 구조 문자(, : ] })가 아니면 내용으로 보고 이스케이프 */
+function fixJsonStrings(t){
+ let out='',inStr=false,esc=false;
+ for(let i=0;i<t.length;i++){const ch=t[i];
+  if(!inStr){ if(ch==='"')inStr=true; out+=ch; continue; }
+  if(esc){esc=false;out+=ch;continue;}
+  if(ch==='\\'){esc=true;out+=ch;continue;}
+  if(ch==='\n'){out+='\\n';continue;}
+  if(ch==='\r'){out+='\\r';continue;}
+  if(ch==='\t'){out+='\\t';continue;}
+  if(ch==='"'){
+   let j=i+1; while(j<t.length&&(t[j]===' '||t[j]==='\t'))j++;
+   const nx=t[j];
+   if(nx===undefined||nx===','||nx===':'||nx===']'||nx==='}'||nx==='\n'||nx==='\r'){inStr=false;out+=ch;}
+   else out+='\\"';
+   continue;}
+  out+=ch;}
+ return out;
+}
 function safeParse(t){
  try{return JSON.parse(t);}catch(e){}
+ try{return JSON.parse(fixJsonStrings(t));}catch(e){}
  // truncation repair: cut any partial trailing token, then close open brackets
- let s=t, inStr=false, esc=false;
+ let s=fixJsonStrings(t), inStr=false, esc=false;
  for(let i=0;i<s.length;i++){const ch=s[i];
    if(inStr){ if(esc)esc=false; else if(ch==='\\')esc=true; else if(ch==='"')inStr=false; }
    else if(ch==='"')inStr=true; }
@@ -575,6 +597,10 @@ function safeParse(t){
    if(cut>0) s=s.slice(0,cut+1);
  }
  s=s.replace(/,\s*$/,'').replace(/:\s*$/,'').replace(/,\s*("?\w*)?$/,'');
+ // 끝에 매달린 부분 멤버(`{"key":` / `,"key"`)는 통째로 제거 — 여는 괄호는 보존
+ s=s.replace(/([,{\[])\s*"(?:[^"\\]|\\.)*"?\s*:?\s*$/,(m,p1)=>p1==='{'||p1==='['?p1:'');
+ s=s.replace(/,\s*[{\[]\s*$/,'');  // `,{`·`,[`로 끝나면 새 원소의 시작만 잘린 것 — 원소째 제거
+ s=s.replace(/,\s*$/,'');
  // recompute and append missing closers
  const st=[]; inStr=false; esc=false;
  for(let i=0;i<s.length;i++){const ch=s[i];
@@ -964,28 +990,49 @@ function loadXlsx(ev){const f=ev.target.files[0];if(!f)return;const r=new FileRe
  r.readAsArrayBuffer(f);}
 
 function colIdx(hdr,re){return hdr.findIndex(h=>re.test((''+h).toLowerCase()));}
-function parseE2E(){const name=document.getElementById('sheetsel').value;
- const rows=sheetRows(name);
- if(!rows.length){return;}
+// 시트 1장 → 카탈로그 레코드 추출 (COLSYN 매핑, 실패 시 구버전 휴리스틱 폴백)
+function extractCatalogRows(name){
+ const rows=sheetRows(name); if(!rows.length)return [];
  const hdr=rows[0];
  const prof=(ST._profile&&ST._profile.catalog||[]).find(s=>s.name===name);
  const m=prof?prof.cols:mapCols(hdr,COLSYN.catalog);
- const ci={code:m.code,name:m.name,out:m.out,bq:m.bq,kpiA:m.kpiA,kpiB:m.kpiB,ctrl:m.ctrl};
+ const ci={code:m.code,name:m.name,out:m.out,bq:m.bq,kpiA:m.kpiA,kpiB:m.kpiB,ctrl:m.ctrl,flow:m.flow,goal:m.goal,systems:m.systems};
  if(ci.code<0&&ci.bq<0){ // 매핑 실패 시 구버전 휴리스틱 폴백
   ci.code=colIdx(hdr,/e2e.*id|^id$|코드/);ci.name=colIdx(hdr,/시나리오|명/);ci.out=colIdx(hdr,/성과물|산출/);
   ci.bq=colIdx(hdr,/business question|bq|질문/);ci.kpiA=colIdx(hdr,/추천.*kpi|^kpi|지표/);ci.kpiB=colIdx(hdr,/고려.*kpi/);ci.ctrl=colIdx(hdr,/통제|관점/);}
  const splitK=s=>(''+s).split(/[\n;·]+/).map(x=>x.trim()).filter(Boolean);
  const cell=(r,i)=>i>=0?(''+r[i]).trim():'';
- ST._catalog=rows.slice(1).filter(r=>(cell(r,ci.code)||cell(r,0))!=='').map(r=>{
-   const names=[].concat(ci.kpiA>=0?splitK(r[ci.kpiA]):[],ci.kpiB>=0?splitK(r[ci.kpiB]):[]);
-   const code=cell(r,ci.code);
-   const ex=(ST._e2eExtra||{})[code]||{};
-   return {code:code,name:cell(r,ci.name),
-     output:cell(r,ci.out),bq:cell(r,ci.bq),
-     control:cell(r,ci.ctrl),
-     flow:ex.flow||'',goal:ex.goal||'',systems:ex.systems||'',
-     kpis:enrichKpis(names)};});
- document.getElementById('catinfo').innerHTML='<div class="hint">📋 카탈로그 인식: <b>'+ST._catalog.length+'개 E2E</b> ('+ST._catalog.slice(0,8).map(c=>esc(c.code||c.name)).join(' · ')+(ST._catalog.length>8?' …':'')+')</div>'+profileReport();
+ return rows.slice(1).map(r=>({code:cell(r,ci.code),name:cell(r,ci.name),output:cell(r,ci.out),bq:cell(r,ci.bq),
+   control:cell(r,ci.ctrl),flow:cell(r,ci.flow),goal:cell(r,ci.goal),systems:cell(r,ci.systems),
+   kpiNames:[].concat(ci.kpiA>=0?splitK(r[ci.kpiA]):[],ci.kpiB>=0?splitK(r[ci.kpiB]):[])}))
+  .filter(x=>x.code||x.name||x.bq);
+}
+/* 카탈로그 병합 — 선택 시트가 정본(충돌 시 우선), 카탈로그로 분류된 나머지 시트를 E2E 코드(없으면 명칭) 키로 union.
+   빈 필드만 보강(empty-only) — 반쪽 카탈로그(열 분할)·분책 카탈로그(행 분할) 모두 흡수. 병합 내역은 화면에 명시(출처 가시화) */
+function parseE2E(){
+ const sel=document.getElementById('sheetsel').value;
+ const names=[sel].concat((ST._profile&&ST._profile.catalog||[]).map(s=>s.name).filter(n=>n!==sel));
+ const M={},order=[],src=[];
+ names.forEach(sn=>{
+  const recs=extractCatalogRows(sn); if(!recs.length)return;
+  let added=0,filled=0;
+  recs.forEach(rec=>{
+   const key=NRM(rec.code||'')||NRM(rec.name||'')||NRM((rec.bq||'').slice(0,40)); if(!key)return;
+   if(!M[key]){M[key]=rec;order.push(key);added++;}
+   else{const t=M[key];
+    ['name','output','bq','control','flow','goal','systems'].forEach(k=>{if(!t[k]&&rec[k]){t[k]=rec[k];filled++;}});
+    if(!t.kpiNames.length&&rec.kpiNames.length){t.kpiNames=rec.kpiNames;filled++;}}
+  });
+  if(added||filled)src.push({sheet:sn,added,filled});
+ });
+ ST._catalog=order.map(k=>{const t=M[k];const ex=(ST._e2eExtra||{})[t.code]||{};
+  return {code:t.code,name:t.name,output:t.output,bq:t.bq,control:t.control,
+   flow:t.flow||ex.flow||'',goal:t.goal||ex.goal||'',systems:t.systems||ex.systems||'',
+   kpis:enrichKpis(t.kpiNames)};});
+ const head=src.length>1
+  ?'📋 카탈로그 병합: <b>'+src.length+'개 시트 → '+ST._catalog.length+'개 E2E</b> — '+src.map(s=>esc(s.sheet)+' '+s.added+'행'+(s.filled?'·보강 '+s.filled+'칸':'')).join(' + ')+' <span style="opacity:.7">(충돌 시 선택 시트 우선·빈 칸만 보강)</span>'
+  :'📋 카탈로그 인식: <b>'+ST._catalog.length+'개 E2E</b> ('+ST._catalog.slice(0,8).map(c=>esc(c.code||c.name)).join(' · ')+(ST._catalog.length>8?' …':'')+')';
+ document.getElementById('catinfo').innerHTML='<div class="hint">'+head+'</div>'+profileReport();
  document.getElementById('impmeta').style.display='block';
 }
 
