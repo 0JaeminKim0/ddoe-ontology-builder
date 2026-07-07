@@ -29,9 +29,19 @@ MAP = {
 }
 
 # 단독 주입 (_common.md 미부착) — CQ 심문 에이전트는 FDE 정체성을 몰라야 한다(블라인드 테스트)
+# AGENT_SYS: 운영 에이전트(tool use 대화형) — 생성 파이프라인 규칙(_common)과 무관
 STANDALONE = {
     "CQ_SYS": "cq.md",
+    "AGENT_SYS": "agent.md",
 }
+
+# Agent 대시보드 번들 (agent.html + 공유 코어 + 데모 run)
+AGENT_TEMPLATE = os.path.join(HERE, "src", "agent.template.html")
+AGENT_OUT = os.path.join(HERE, "public", "agent.html")
+CORE_SRC = os.path.join(HERE, "src", "agent_core.js")
+CORE_OUT = os.path.join(HERE, "public", "agent_core.js")
+DEMO_SRC = os.path.join(HERE, "src", "demo_run_P2C.json")
+DEMO_OUT = os.path.join(HERE, "public", "demo", "run_P2C.json")
 
 def load_prompt(fname):
     path = os.path.join(PROMPTS, fname)
@@ -92,7 +102,26 @@ def main():
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     open(OUT, "w", encoding="utf-8").write(html)
-    print(f"\n{'⚠ 경고 있음 — 위 확인' if any_problem else '✓'} 생성: public/index.html ({len(html)//1024}자)")
+
+    # ── Agent 대시보드 — agent.html 조판 + 코어·데모 번들 복사
+    if os.path.exists(AGENT_TEMPLATE):
+        import shutil
+        ahtml = open(AGENT_TEMPLATE, encoding="utf-8").read()
+        abody = load_prompt("agent.md")
+        if "{{AGENT_SYS}}" not in ahtml:
+            print("✗ agent 템플릿에 {{AGENT_SYS}} 없음"); sys.exit(1)
+        ahtml = ahtml.replace("{{AGENT_SYS}}", abody)
+        left = re.findall(r"\{\{\w+_SYS\}\}", ahtml)
+        if left:
+            print("✗ agent.html 치환 안 됨:", left); sys.exit(1)
+        open(AGENT_OUT, "w", encoding="utf-8").write(ahtml)
+        shutil.copyfile(CORE_SRC, CORE_OUT)
+        os.makedirs(os.path.dirname(DEMO_OUT), exist_ok=True)
+        if os.path.exists(DEMO_SRC):
+            shutil.copyfile(DEMO_SRC, DEMO_OUT)
+        print(f"  ✓ public/agent.html ({len(ahtml)//1024}KB) + agent_core.js + demo/run_P2C.json")
+
+    print(f"\n{'⚠ 경고 있음 — 위 확인' if any_problem else '✓'} 생성: public/index.html ({len(html)//1024}KB)")
     print("  → public/ 이 Vercel 정적 출력 디렉터리입니다. 이후 `vercel --prod` 하세요.")
 
 if __name__ == "__main__":

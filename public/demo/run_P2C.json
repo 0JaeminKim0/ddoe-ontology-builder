@@ -1,0 +1,999 @@
+{
+ "meta": {
+  "industry": "조선 (EPC)",
+  "bq": "이 호선을 어떤 가격·납기·계약조건으로 수주해야 목표 수익성과 실행 가능성을 동시에 만족하는가?",
+  "exported": "2026-07-06T00:00:00Z",
+  "demo_note": "데모 번들 — 실사이클 산출 + 전이 2건 보강(인터뷰 확정 가정)"
+ },
+ "registry": {},
+ "capture_log": null,
+ "aim": {
+  "standards_used": [],
+  "who_from_taxonomy": false,
+  "e2e_candidates": [
+   {
+    "code": "P2C",
+    "name": "영업·견적 → 계약",
+    "provenance": "client_adopted",
+    "bq": "이 호선을 어떤 가격·납기·계약조건으로 수주해야 목표 수익성과 실행 가능성을 동시에 만족하는가?",
+    "flow": "Inquiry/Spec 접수 → 선표·도크 가능성 검토 → M-Hour/원가 시뮬레이션 → Dynamic Pricing → Go/No-Go → 계약/호선 등록",
+    "flow_stages": [
+     "Inquiry/Spec 접수",
+     "선표·도크 가능성 검토",
+     "M-Hour/원가 시뮬레이션",
+     "Dynamic Pricing",
+     "Go/No-Go",
+     "계약/호선 등록"
+    ],
+    "flow_unsplit": false,
+    "goal": "수주 후보를 가격·납기·선표·캐파·리스크 관점에서 선별해 목표마진을 지키는 계약으로 전환",
+    "systems": [
+     "SAP 계약/마스터 생성",
+     "Legacy 견적·선표",
+     "Palantir 수주 시뮬레이션·원가/캐파 통합"
+    ],
+    "who_combo": [
+     "영업",
+     "견적",
+     "원가관리",
+     "공정계획"
+    ],
+    "control_points": [
+     "한계마진",
+     "선표 가능성",
+     "캐파 병목",
+     "가격/납기 조건",
+     "리스크 프리미엄"
+    ],
+    "relevance": "rough BQ가 P2C의 Business Question과 동일 — 직접 일치",
+    "decisions": [
+     {
+      "name": "수주 Go/No-Go 및 가격·납기 조건 결정",
+      "level": "operational",
+      "who_operates": [
+       "영업",
+       "견적",
+       "원가관리"
+      ],
+      "who_approves": "",
+      "trigger": "견적·원가 시뮬레이션과 가격 제안이 상정된 시점",
+      "stage": "Go/No-Go",
+      "stage_ref": "SC05"
+     },
+     {
+      "name": "선표·도크 슬롯 배정 가능성 판정",
+      "level": "operational",
+      "who_operates": [
+       "공정계획"
+      ],
+      "who_approves": "",
+      "trigger": "Inquiry 사양으로 요청 납기 구간 검토 착수",
+      "stage": "선표·도크 가능성 검토",
+      "stage_ref": "SC02"
+     },
+     {
+      "name": "리스크 프리미엄 반영 수준 결정",
+      "level": "operational",
+      "who_operates": [
+       "견적",
+       "원가관리"
+      ],
+      "who_approves": "",
+      "trigger": "원가 시뮬레이션 결과로 가격 산정 진입",
+      "stage": "Dynamic Pricing",
+      "stage_ref": "SC04"
+     },
+     {
+      "name": "한계마진 미달 계약 승인",
+      "level": "executive",
+      "who_operates": [
+       "영업"
+      ],
+      "who_approves": "영업총괄",
+      "trigger": "제안 마진이 한계마진 기준 미달",
+      "stage": "Go/No-Go",
+      "stage_ref": "SC05"
+     }
+    ],
+    "kpis": [
+     {
+      "name": "Lead→Opportunity 전환율",
+      "formula": "(Lead→Opportunity 전환율 조건을 만족한 건수 또는 값 ÷ 전체 대상 건수 또는 기준값)×100",
+      "unit": "%",
+      "cycle": "월",
+      "definition": "Lead→Opportunity 전환율을(를) 고객, 선종, 영업담당, 지역 기준으로 측정해 핵심 성과지표로 활용하는 지표",
+      "target": "고객",
+      "role": "핵심 성과지표",
+      "dimensions": [
+       "고객",
+       "선종",
+       "영업담당",
+       "지역"
+      ],
+      "formula_boilerplate": true
+     },
+     {
+      "name": "유효 수주 Pipeline 금액",
+      "formula": "유효 수주 Pipeline 금액 대상의 기간 내 집계값 또는 평균값",
+      "unit": "금액",
+      "cycle": "주",
+      "definition": "유효 수주 Pipeline 금액을(를) 고객, 선종, 영업담당, 지역 기준으로 측정해 과정 통제지표로 활용하는 지표",
+      "target": "고객",
+      "role": "과정 통제지표",
+      "dimensions": [
+       "고객",
+       "선종",
+       "영업담당",
+       "지역"
+      ],
+      "formula_boilerplate": true
+     },
+     {
+      "name": "입찰 참여 대비 수주 성공률",
+      "formula": "(입찰 참여 대비 수주 성공률 조건을 만족한 건수 또는 값 ÷ 전체 대상 건수 또는 기준값)×100",
+      "unit": "%",
+      "cycle": "월",
+      "definition": "입찰 참여 대비 수주 성공률을(를) 고객, 선종, 영업담당, 지역 기준으로 측정해 핵심 성과지표로 활용하는 지표",
+      "target": "고객",
+      "role": "핵심 성과지표",
+      "dimensions": [
+       "고객",
+       "선종",
+       "영업담당",
+       "지역"
+      ],
+      "formula_boilerplate": true
+     },
+     {
+      "name": "CGT당 예상 건조원가",
+      "formula": "CGT당 예상 건조원가 대상의 기간 내 집계값 또는 평균값",
+      "unit": "건",
+      "cycle": "수시",
+      "definition": "CGT당 예상 건조원가을(를) 호선, 선종, 야드 기준으로 측정해 핵심 성과지표로 활용하는 지표",
+      "target": "호선",
+      "role": "핵심 성과지표",
+      "dimensions": [
+       "호선",
+       "선종",
+       "야드"
+      ],
+      "formula_boilerplate": true
+     },
+     {
+      "name": "예상 수주 마진율",
+      "formula": "(예상 수주 마진율 조건을 만족한 건수 또는 값 ÷ 전체 대상 건수 또는 기준값)×100",
+      "unit": "%",
+      "cycle": "수시",
+      "definition": "예상 수주 마진율을(를) 호선, 선종, 고객, 야드 기준으로 측정해 핵심 성과지표로 활용하는 지표",
+      "target": "호선",
+      "role": "핵심 성과지표",
+      "dimensions": [
+       "호선",
+       "선종",
+       "고객",
+       "야드"
+      ],
+      "formula_boilerplate": true
+     },
+     {
+      "name": "프로젝트 예상손익 현재가치",
+      "formula": "프로젝트 예상손익 현재가치 대상의 기간 내 집계값 또는 평균값",
+      "unit": "건",
+      "cycle": "수시",
+      "definition": "프로젝트 예상손익 현재가치을(를) 호선, 선종, 고객 기준으로 측정해 참조지표로 활용하는 지표",
+      "target": "호선",
+      "role": "참조지표",
+      "dimensions": [
+       "호선",
+       "선종",
+       "고객"
+      ],
+      "formula_boilerplate": true
+     },
+     {
+      "name": "한계마진 준수율",
+      "formula": "(한계마진 준수율 조건을 만족한 건수 또는 값 ÷ 전체 대상 건수 또는 기준값)×100",
+      "unit": "%",
+      "cycle": "수시",
+      "definition": "한계마진 준수율을(를) 호선, 고객, 승인단계 기준으로 측정해 핵심 성과지표로 활용하는 지표",
+      "target": "호선",
+      "role": "핵심 성과지표",
+      "dimensions": [
+       "호선",
+       "고객",
+       "승인단계"
+      ],
+      "formula_boilerplate": true
+     },
+     {
+      "name": "건조 가능성 판단 리드타임",
+      "formula": "건조 가능성 판단 리드타임 대상의 기간 내 집계값 또는 평균값",
+      "unit": "시간/일",
+      "cycle": "수시",
+      "definition": "건조 가능성 판단 리드타임을(를) 호선, 도크, 안벽, 야드 기준으로 측정해 과정 통제지표로 활용하는 지표",
+      "target": "호선",
+      "role": "과정 통제지표",
+      "dimensions": [
+       "호선",
+       "도크",
+       "안벽",
+       "야드"
+      ],
+      "formula_boilerplate": true
+     },
+     {
+      "name": "견적 산출 리드타임",
+      "formula": "견적 승인시각 - 견적 요청시각",
+      "unit": "시간/일",
+      "cycle": "수시",
+      "definition": "견적 요청부터 승인 견적 제출까지 걸린 시간",
+      "target": "견적 건",
+      "role": "과정 통제지표",
+      "dimensions": [
+       "호선",
+       "견적유형",
+       "영업담당"
+      ],
+      "formula_boilerplate": false
+     },
+     {
+      "name": "수주 리스크 프리미엄 반영률",
+      "formula": "(리스크 프리미엄 반영 금액 ÷ 산정 리스크 노출액)×100",
+      "unit": "%",
+      "cycle": "수시",
+      "definition": "계약 리스크가 가격 또는 조건에 반영된 비율",
+      "target": "호선/계약",
+      "role": "참조지표",
+      "dimensions": [
+       "호선",
+       "고객",
+       "계약조건"
+      ],
+      "formula_boilerplate": false
+     }
+    ]
+   }
+  ],
+  "recommended": "P2C",
+  "note": "rough BQ가 P2C BQ와 동일 — 단독 채택. KPI 10종·산식·차원 고객 자산 그대로."
+ },
+ "flagship": {
+  "code": "P2C",
+  "name": "영업·견적 → 계약",
+  "provenance": "client_adopted",
+  "bq": "이 호선을 어떤 가격·납기·계약조건으로 수주해야 목표 수익성과 실행 가능성을 동시에 만족하는가?",
+  "flow": "Inquiry/Spec 접수 → 선표·도크 가능성 검토 → M-Hour/원가 시뮬레이션 → Dynamic Pricing → Go/No-Go → 계약/호선 등록",
+  "flow_stages": [
+   "Inquiry/Spec 접수",
+   "선표·도크 가능성 검토",
+   "M-Hour/원가 시뮬레이션",
+   "Dynamic Pricing",
+   "Go/No-Go",
+   "계약/호선 등록"
+  ],
+  "flow_unsplit": false,
+  "goal": "수주 후보를 가격·납기·선표·캐파·리스크 관점에서 선별해 목표마진을 지키는 계약으로 전환",
+  "systems": [
+   "SAP 계약/마스터 생성",
+   "Legacy 견적·선표",
+   "Palantir 수주 시뮬레이션·원가/캐파 통합"
+  ],
+  "who_combo": [
+   "영업",
+   "견적",
+   "원가관리",
+   "공정계획"
+  ],
+  "control_points": [
+   "한계마진",
+   "선표 가능성",
+   "캐파 병목",
+   "가격/납기 조건",
+   "리스크 프리미엄"
+  ],
+  "relevance": "rough BQ가 P2C의 Business Question과 동일 — 직접 일치",
+  "decisions": [
+   {
+    "name": "수주 Go/No-Go 및 가격·납기 조건 결정",
+    "level": "operational",
+    "who_operates": [
+     "영업",
+     "견적",
+     "원가관리"
+    ],
+    "who_approves": "",
+    "trigger": "견적·원가 시뮬레이션과 가격 제안이 상정된 시점",
+    "stage": "Go/No-Go",
+    "stage_ref": "SC05"
+   },
+   {
+    "name": "선표·도크 슬롯 배정 가능성 판정",
+    "level": "operational",
+    "who_operates": [
+     "공정계획"
+    ],
+    "who_approves": "",
+    "trigger": "Inquiry 사양으로 요청 납기 구간 검토 착수",
+    "stage": "선표·도크 가능성 검토",
+    "stage_ref": "SC02"
+   },
+   {
+    "name": "리스크 프리미엄 반영 수준 결정",
+    "level": "operational",
+    "who_operates": [
+     "견적",
+     "원가관리"
+    ],
+    "who_approves": "",
+    "trigger": "원가 시뮬레이션 결과로 가격 산정 진입",
+    "stage": "Dynamic Pricing",
+    "stage_ref": "SC04"
+   },
+   {
+    "name": "한계마진 미달 계약 승인",
+    "level": "executive",
+    "who_operates": [
+     "영업"
+    ],
+    "who_approves": "영업총괄",
+    "trigger": "제안 마진이 한계마진 기준 미달",
+    "stage": "Go/No-Go",
+    "stage_ref": "SC05"
+   }
+  ],
+  "kpis": [
+   {
+    "name": "Lead→Opportunity 전환율",
+    "formula": "(Lead→Opportunity 전환율 조건을 만족한 건수 또는 값 ÷ 전체 대상 건수 또는 기준값)×100",
+    "unit": "%",
+    "cycle": "월",
+    "definition": "Lead→Opportunity 전환율을(를) 고객, 선종, 영업담당, 지역 기준으로 측정해 핵심 성과지표로 활용하는 지표",
+    "target": "고객",
+    "role": "핵심 성과지표",
+    "dimensions": [
+     "고객",
+     "선종",
+     "영업담당",
+     "지역"
+    ],
+    "formula_boilerplate": true
+   },
+   {
+    "name": "유효 수주 Pipeline 금액",
+    "formula": "유효 수주 Pipeline 금액 대상의 기간 내 집계값 또는 평균값",
+    "unit": "금액",
+    "cycle": "주",
+    "definition": "유효 수주 Pipeline 금액을(를) 고객, 선종, 영업담당, 지역 기준으로 측정해 과정 통제지표로 활용하는 지표",
+    "target": "고객",
+    "role": "과정 통제지표",
+    "dimensions": [
+     "고객",
+     "선종",
+     "영업담당",
+     "지역"
+    ],
+    "formula_boilerplate": true
+   },
+   {
+    "name": "입찰 참여 대비 수주 성공률",
+    "formula": "(입찰 참여 대비 수주 성공률 조건을 만족한 건수 또는 값 ÷ 전체 대상 건수 또는 기준값)×100",
+    "unit": "%",
+    "cycle": "월",
+    "definition": "입찰 참여 대비 수주 성공률을(를) 고객, 선종, 영업담당, 지역 기준으로 측정해 핵심 성과지표로 활용하는 지표",
+    "target": "고객",
+    "role": "핵심 성과지표",
+    "dimensions": [
+     "고객",
+     "선종",
+     "영업담당",
+     "지역"
+    ],
+    "formula_boilerplate": true
+   },
+   {
+    "name": "CGT당 예상 건조원가",
+    "formula": "CGT당 예상 건조원가 대상의 기간 내 집계값 또는 평균값",
+    "unit": "건",
+    "cycle": "수시",
+    "definition": "CGT당 예상 건조원가을(를) 호선, 선종, 야드 기준으로 측정해 핵심 성과지표로 활용하는 지표",
+    "target": "호선",
+    "role": "핵심 성과지표",
+    "dimensions": [
+     "호선",
+     "선종",
+     "야드"
+    ],
+    "formula_boilerplate": true
+   },
+   {
+    "name": "예상 수주 마진율",
+    "formula": "(예상 수주 마진율 조건을 만족한 건수 또는 값 ÷ 전체 대상 건수 또는 기준값)×100",
+    "unit": "%",
+    "cycle": "수시",
+    "definition": "예상 수주 마진율을(를) 호선, 선종, 고객, 야드 기준으로 측정해 핵심 성과지표로 활용하는 지표",
+    "target": "호선",
+    "role": "핵심 성과지표",
+    "dimensions": [
+     "호선",
+     "선종",
+     "고객",
+     "야드"
+    ],
+    "formula_boilerplate": true
+   },
+   {
+    "name": "프로젝트 예상손익 현재가치",
+    "formula": "프로젝트 예상손익 현재가치 대상의 기간 내 집계값 또는 평균값",
+    "unit": "건",
+    "cycle": "수시",
+    "definition": "프로젝트 예상손익 현재가치을(를) 호선, 선종, 고객 기준으로 측정해 참조지표로 활용하는 지표",
+    "target": "호선",
+    "role": "참조지표",
+    "dimensions": [
+     "호선",
+     "선종",
+     "고객"
+    ],
+    "formula_boilerplate": true
+   },
+   {
+    "name": "한계마진 준수율",
+    "formula": "(한계마진 준수율 조건을 만족한 건수 또는 값 ÷ 전체 대상 건수 또는 기준값)×100",
+    "unit": "%",
+    "cycle": "수시",
+    "definition": "한계마진 준수율을(를) 호선, 고객, 승인단계 기준으로 측정해 핵심 성과지표로 활용하는 지표",
+    "target": "호선",
+    "role": "핵심 성과지표",
+    "dimensions": [
+     "호선",
+     "고객",
+     "승인단계"
+    ],
+    "formula_boilerplate": true
+   },
+   {
+    "name": "건조 가능성 판단 리드타임",
+    "formula": "건조 가능성 판단 리드타임 대상의 기간 내 집계값 또는 평균값",
+    "unit": "시간/일",
+    "cycle": "수시",
+    "definition": "건조 가능성 판단 리드타임을(를) 호선, 도크, 안벽, 야드 기준으로 측정해 과정 통제지표로 활용하는 지표",
+    "target": "호선",
+    "role": "과정 통제지표",
+    "dimensions": [
+     "호선",
+     "도크",
+     "안벽",
+     "야드"
+    ],
+    "formula_boilerplate": true
+   },
+   {
+    "name": "견적 산출 리드타임",
+    "formula": "견적 승인시각 - 견적 요청시각",
+    "unit": "시간/일",
+    "cycle": "수시",
+    "definition": "견적 요청부터 승인 견적 제출까지 걸린 시간",
+    "target": "견적 건",
+    "role": "과정 통제지표",
+    "dimensions": [
+     "호선",
+     "견적유형",
+     "영업담당"
+    ],
+    "formula_boilerplate": false
+   },
+   {
+    "name": "수주 리스크 프리미엄 반영률",
+    "formula": "(리스크 프리미엄 반영 금액 ÷ 산정 리스크 노출액)×100",
+    "unit": "%",
+    "cycle": "수시",
+    "definition": "계약 리스크가 가격 또는 조건에 반영된 비율",
+    "target": "호선/계약",
+    "role": "참조지표",
+    "dimensions": [
+     "호선",
+     "고객",
+     "계약조건"
+    ],
+    "formula_boilerplate": false
+   }
+  ]
+ },
+ "frame": {
+  "anchor_object": "수주후보 호선",
+  "anchor_lifecycle": [
+   "가망(Inquiry)",
+   "선표·실행성 검토중",
+   "견적 산정중",
+   "가격 협상·상정",
+   "수주(계약 확정)",
+   "실주/중단"
+  ],
+  "flagship_bq": "이 호선을 어떤 가격·납기·계약조건으로 수주해야 목표 수익성과 실행 가능성을 동시에 만족하는가?",
+  "core_decision": {
+   "name": "수주 Go/No-Go 및 가격·납기 조건 결정",
+   "level": "operational",
+   "who_operates": [
+    "영업",
+    "견적",
+    "원가관리"
+   ],
+   "inputs_needed": [
+    "CGT당 예상 건조원가",
+    "예상 수주가(제안가)",
+    "한계마진 기준",
+    "도크/안벽 슬롯 가용 구간",
+    "직종별 M-Hour 부하·가용 캐파",
+    "산정 리스크 노출액"
+   ],
+   "trigger": "견적·원가 시뮬레이션과 가격 제안이 상정된 시점",
+   "stage_ref": "SC05"
+  },
+  "exec_decision": {
+   "name": "한계마진 미달 계약 승인",
+   "level": "executive",
+   "who_approves": "영업총괄",
+   "monitors_kpi": [
+    "한계마진 준수율",
+    "예상 수주 마진율"
+   ],
+   "rolls_up_from": [
+    "수주 Go/No-Go 및 가격·납기 조건 결정"
+   ]
+  },
+  "stop_condition": "수주후보 호선 1건이 견적·선표·원가 실데이터로 Go/No-Go 판정까지 관통되고, 수주 확정 시 계약/호선 마스터 생성 기준과 연결이 확인되는 시점",
+  "driver_map": [
+   {
+    "decision": "수주 Go/No-Go 및 가격·납기 조건 결정",
+    "level": "operational",
+    "drivers": [
+     "EAC 원가 추정 정밀도(실적학습→견적 환류)",
+     "실적-견적 표준 피드백 갱신 주기",
+     "선표·도크 슬롯 가용성"
+    ],
+    "kpis": [
+     "예상 수주 마진율",
+     "CGT당 예상 건조원가",
+     "한계마진 준수율"
+    ],
+    "controllable": true
+   },
+   {
+    "decision": "선표·도크 슬롯 배정 가능성 판정",
+    "level": "operational",
+    "drivers": [
+     "도크/안벽 슬롯 충돌",
+     "직종별 캐파 여유"
+    ],
+    "kpis": [
+     "건조 가능성 판단 리드타임"
+    ],
+    "controllable": true
+   },
+   {
+    "decision": "리스크 프리미엄 반영 수준 결정",
+    "level": "operational",
+    "drivers": [
+     "계약 조건 리스크 산정 범위"
+    ],
+    "kpis": [
+     "수주 리스크 프리미엄 반영률"
+    ],
+    "controllable": true
+   },
+   {
+    "decision": "한계마진 미달 계약 승인",
+    "level": "executive",
+    "drivers": [
+     "한계마진 기준 준수"
+    ],
+    "kpis": [
+     "한계마진 준수율"
+    ],
+    "controllable": true
+   }
+  ]
+ },
+ "core": {
+  "objects": [
+   {
+    "name": "수주후보 호선",
+    "definition": "Inquiry~계약 구간에서 추적하는 호선 딜",
+    "lifecycle": [
+     "가망(Inquiry)",
+     "선표·실행성 검토중",
+     "견적 산정중",
+     "가격 협상·상정",
+     "수주(계약 확정)",
+     "실주/중단"
+    ]
+   },
+   {
+    "name": "고객",
+    "definition": "발주 선주",
+    "lifecycle": []
+   },
+   {
+    "name": "견적",
+    "definition": "버전 관리되는 호선 견적서",
+    "lifecycle": []
+   },
+   {
+    "name": "도크 슬롯",
+    "definition": "도크/안벽의 기간 단위 배정 슬롯",
+    "lifecycle": []
+   },
+   {
+    "name": "계약",
+    "definition": "수주 확정 시 생성되는 계약/호선 마스터",
+    "lifecycle": []
+   }
+  ],
+  "properties": [
+   {
+    "name": "견적 요청시각",
+    "of_object": "견적",
+    "origin": "kpi_formula",
+    "origin_ref": "견적 산출 리드타임 산식",
+    "std_table": "",
+    "std_column": "",
+    "std_confidence": "",
+    "needs_review": false,
+    "review_reason": ""
+   },
+   {
+    "name": "견적 승인시각",
+    "of_object": "견적",
+    "origin": "kpi_formula",
+    "origin_ref": "견적 산출 리드타임 산식",
+    "std_table": "",
+    "std_column": "",
+    "std_confidence": "",
+    "needs_review": false,
+    "review_reason": ""
+   },
+   {
+    "name": "리스크 프리미엄 반영 금액",
+    "of_object": "견적",
+    "origin": "kpi_formula",
+    "origin_ref": "수주 리스크 프리미엄 반영률 산식",
+    "std_table": "",
+    "std_column": "",
+    "std_confidence": "",
+    "needs_review": false,
+    "review_reason": ""
+   },
+   {
+    "name": "산정 리스크 노출액",
+    "of_object": "견적",
+    "origin": "kpi_formula",
+    "origin_ref": "수주 리스크 프리미엄 반영률 산식",
+    "std_table": "",
+    "std_column": "",
+    "std_confidence": "",
+    "needs_review": false,
+    "review_reason": ""
+   },
+   {
+    "name": "예상 건조원가 총액",
+    "of_object": "수주후보 호선",
+    "origin": "inferred",
+    "origin_ref": "CGT당 예상 건조원가 정의",
+    "std_table": "",
+    "std_column": "",
+    "std_confidence": "",
+    "needs_review": true,
+    "review_reason": "산식 미정의·변수 추론"
+   },
+   {
+    "name": "CGT",
+    "of_object": "수주후보 호선",
+    "origin": "inferred",
+    "origin_ref": "CGT당 예상 건조원가 분모",
+    "std_table": "",
+    "std_column": "",
+    "std_confidence": "",
+    "needs_review": true,
+    "review_reason": "산식 미정의·변수 추론"
+   },
+   {
+    "name": "예상 수주가(제안가)",
+    "of_object": "수주후보 호선",
+    "origin": "decision_inputs",
+    "origin_ref": "core_decision.inputs_needed",
+    "std_table": "",
+    "std_column": "",
+    "std_confidence": "",
+    "needs_review": true,
+    "review_reason": "마진율 산식 미정의·분자 추론"
+   },
+   {
+    "name": "한계마진 기준",
+    "of_object": "수주후보 호선",
+    "origin": "decision_inputs",
+    "origin_ref": "한계마진 준수율·승인 기준",
+    "std_table": "",
+    "std_column": "",
+    "std_confidence": "",
+    "needs_review": true,
+    "review_reason": "기준값 원천 미확인(내규)"
+   },
+   {
+    "name": "예상손익 현재가치",
+    "of_object": "수주후보 호선",
+    "origin": "inferred",
+    "origin_ref": "프로젝트 예상손익 현재가치",
+    "std_table": "",
+    "std_column": "",
+    "std_confidence": "",
+    "needs_review": true,
+    "review_reason": "산식 미정의·변수 추론"
+   },
+   {
+    "name": "유효 파이프라인 금액",
+    "of_object": "수주후보 호선",
+    "origin": "inferred",
+    "origin_ref": "유효 수주 Pipeline 금액",
+    "std_table": "",
+    "std_column": "",
+    "std_confidence": "",
+    "needs_review": true,
+    "review_reason": "산식 미정의·변수 추론"
+   },
+   {
+    "name": "입찰 결과",
+    "of_object": "수주후보 호선",
+    "origin": "inferred",
+    "origin_ref": "입찰 참여 대비 수주 성공률",
+    "std_table": "",
+    "std_column": "",
+    "std_confidence": "",
+    "needs_review": true,
+    "review_reason": "산식 미정의·변수 추론"
+   },
+   {
+    "name": "슬롯 가용 구간",
+    "of_object": "도크 슬롯",
+    "origin": "decision_inputs",
+    "origin_ref": "core_decision.inputs_needed",
+    "std_table": "",
+    "std_column": "",
+    "std_confidence": "",
+    "needs_review": false,
+    "review_reason": ""
+   },
+   {
+    "name": "직종별 M-Hour 부하",
+    "of_object": "수주후보 호선",
+    "origin": "kpi_causal",
+    "origin_ref": "제약 전이 엣지 필요 데이터(견적 M/H)",
+    "std_table": "",
+    "std_column": "",
+    "std_confidence": "",
+    "needs_review": true,
+    "review_reason": "원천(Legacy 견적·선표) 확인要"
+   },
+   {
+    "name": "목표원가",
+    "of_object": "견적",
+    "origin": "kpi_causal",
+    "origin_ref": "Baseline 전이 엣지 필요 데이터",
+    "std_table": "",
+    "std_column": "",
+    "std_confidence": "",
+    "needs_review": false,
+    "review_reason": ""
+   },
+   {
+    "name": "선종",
+    "of_object": "수주후보 호선",
+    "origin": "kpi_dimension",
+    "origin_ref": "KPI 분석 차원",
+    "std_table": "",
+    "std_column": "",
+    "std_confidence": "",
+    "needs_review": false,
+    "review_reason": ""
+   },
+   {
+    "name": "야드",
+    "of_object": "수주후보 호선",
+    "origin": "kpi_dimension",
+    "origin_ref": "KPI 분석 차원",
+    "std_table": "",
+    "std_column": "",
+    "std_confidence": "",
+    "needs_review": false,
+    "review_reason": ""
+   },
+   {
+    "name": "영업담당",
+    "of_object": "수주후보 호선",
+    "origin": "kpi_dimension",
+    "origin_ref": "Lead→Opportunity 전환율 차원",
+    "std_table": "",
+    "std_column": "",
+    "std_confidence": "",
+    "needs_review": false,
+    "review_reason": ""
+   },
+   {
+    "name": "지역",
+    "of_object": "고객",
+    "origin": "kpi_dimension",
+    "origin_ref": "KPI 분석 차원",
+    "std_table": "",
+    "std_column": "",
+    "std_confidence": "",
+    "needs_review": false,
+    "review_reason": ""
+   }
+  ],
+  "links": [
+   {
+    "name": "발주된다(belongs_to)",
+    "from": "수주후보 호선",
+    "to": "고객",
+    "needs_review": false,
+    "review_reason": ""
+   },
+   {
+    "name": "산정된다(quoted_by)",
+    "from": "수주후보 호선",
+    "to": "견적",
+    "needs_review": false,
+    "review_reason": ""
+   },
+   {
+    "name": "배정 검토된다(assigned_to)",
+    "from": "수주후보 호선",
+    "to": "도크 슬롯",
+    "needs_review": true,
+    "review_reason": "선표 데이터 원천(Legacy) 확인要"
+   },
+   {
+    "name": "전환된다(converts_to)",
+    "from": "수주후보 호선",
+    "to": "계약",
+    "needs_review": false,
+    "review_reason": ""
+   }
+  ],
+  "actions": [
+   {
+    "name": "수주 확정(계약/호선 마스터 생성)",
+    "on_object": "수주후보 호선",
+    "decision_ref": "수주 Go/No-Go 및 가격·납기 조건 결정",
+    "transition": "LC04 → LC05"
+   },
+   {
+    "name": "수주 포기(실주 처리)",
+    "on_object": "수주후보 호선",
+    "decision_ref": "수주 Go/No-Go 및 가격·납기 조건 결정",
+    "transition": "LC04 → LC06"
+   },
+   {
+    "name": "리스크 프리미엄 반영",
+    "on_object": "견적",
+    "decision_ref": "리스크 프리미엄 반영 수준 결정"
+   },
+   {
+    "name": "한계마진 예외 승인",
+    "on_object": "수주후보 호선",
+    "decision_ref": "한계마진 미달 계약 승인"
+   }
+  ],
+  "rules": [
+   {
+    "kind": "임계 기준",
+    "description": "한계마진 미달 판정",
+    "applies_to": "한계마진 기준, 예상 수주가(제안가)",
+    "decision_ref": "한계마진 미달 계약 승인",
+    "action_ref": "한계마진 예외 승인",
+    "threshold": "미확인 — 인터뷰",
+    "logic": "IF 예상 수주 마진율 < 한계마진 기준 THEN 임원 승인 필요",
+    "owner": "영업총괄"
+   },
+   {
+    "kind": "산정",
+    "description": "리스크 프리미엄 반영률 산정",
+    "applies_to": "산정 리스크 노출액, 리스크 프리미엄 반영 금액",
+    "decision_ref": "리스크 프리미엄 반영 수준 결정",
+    "action_ref": "리스크 프리미엄 반영",
+    "threshold": "",
+    "logic": "반영률 = (리스크 프리미엄 반영 금액 ÷ 산정 리스크 노출액) × 100",
+    "owner": "원가관리"
+   },
+   {
+    "kind": "검증",
+    "description": "도크/안벽 슬롯 충돌 판정",
+    "applies_to": "슬롯 가용 구간",
+    "decision_ref": "선표·도크 슬롯 배정 가능성 판정",
+    "action_ref": "",
+    "threshold": "미확인 — 인터뷰",
+    "logic": "IF 요청 납기 구간과 기배정 슬롯 겹침 THEN 충돌",
+    "owner": "공정계획"
+   }
+  ],
+  "exceptions": [
+   {
+    "description": "실주/중단 사유 미기록",
+    "stage": "Go/No-Go",
+    "condition": "No-Go 판정 또는 고객 이탈 시",
+    "expected": "실주 사유 코드 기록",
+    "impact": "실적-견적 피드백(학습환류) 불가",
+    "rule_ref": ""
+   },
+   {
+    "description": "선표 검토 생략 긴급 견적",
+    "stage": "선표·도크 가능성 검토",
+    "condition": "긴급 Inquiry로 검토 단계 생략",
+    "expected": "사후 슬롯 검증 필수 플래그",
+    "impact": "슬롯 충돌 리스크 미탐지",
+    "rule_ref": "도크/안벽 슬롯 충돌 판정"
+   },
+   {
+    "description": "한계마진 미달 딜 무승인 진행",
+    "stage": "Go/No-Go",
+    "condition": "임원 승인 없이 계약 진행",
+    "expected": "승인 워크플로 강제 차단",
+    "impact": "저마진 수주 누적",
+    "rule_ref": "한계마진 미달 판정"
+   }
+  ]
+ },
+ "kpi_causal": [
+  {
+   "cause_e2e": "P2C",
+   "cause_kpi": "예상 수주 마진율",
+   "effect_e2e": "C2W",
+   "effect_kpi": "계약 원가기준선 확정률",
+   "relation": "Baseline 전이",
+   "direction": "정(+)",
+   "strength": "High",
+   "shared_dimension": "호선, 계약, 원가항목",
+   "verify_logic": "수주마진 가정과 C2W 확정 원가기준선 편차 상관/오차 분석",
+   "needed_data": "계약견적, 목표원가, WBS 예산",
+   "priority": "1"
+  },
+  {
+   "cause_e2e": "P2C",
+   "cause_kpi": "수주 전 M-Hour 부하-캐파 매칭률",
+   "effect_e2e": "P2S",
+   "effect_kpi": "공수 부하-캐파 매칭률",
+   "relation": "제약 전이",
+   "direction": "정(+)",
+   "strength": "High",
+   "shared_dimension": "호선, 직종, 기간",
+   "verify_logic": "수주 전 캐파 검증값과 일정수립 시 캐파 매칭률 비교",
+   "needed_data": "견적 M/H, 직종별 캐파, 선표",
+   "priority": "1"
+  },
+  {
+   "cause_e2e": "C2R",
+   "cause_kpi": "EAC 원가 추정 정밀도",
+   "effect_e2e": "P2C",
+   "effect_kpi": "CGT당 예상 건조원가",
+   "relation": "실적학습→견적",
+   "direction": "정(+)",
+   "strength": "Medium",
+   "shared_dimension": "호선, 선종, 원가항목",
+   "verify_logic": "EAC/실적 오차가 다음 유사선 견적오차에 반영되는지 추적",
+   "needed_data": "EAC, 실적원가, 견적DB",
+   "priority": "2"
+  },
+  {
+   "cause_e2e": "C2F",
+   "cause_kpi": "실적-견적 표준 피드백 갱신 주기",
+   "effect_e2e": "P2C",
+   "effect_kpi": "예상 수주 마진율",
+   "relation": "학습환류→수주",
+   "direction": "정(+)",
+   "strength": "High",
+   "shared_dimension": "선종, 견적항목",
+   "verify_logic": "피드백 갱신 지연과 다음 견적 마진오차 비교",
+   "needed_data": "마감실적, 견적표준, 수주마진",
+   "priority": "1"
+  }
+ ]
+}

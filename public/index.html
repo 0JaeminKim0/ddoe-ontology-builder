@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="agent_core.js"></script>
 <style>
 :root{--ink:#161213;--ink2:#4E4548;--faint:#8A8184;--paper:#F7F5F4;--alt:#EFECEA;--card:#FFFFFF;--line:#E0DAD8;--lineS:#EDE8E6;
 /* PALETTE — black · white · orange · burgundy */
@@ -979,6 +980,44 @@ const MAP_SYS=`# 정체성 & 범위
 
 # 출력 스키마 (JSON only)
 {"sheets":[{"name":string,"role":"catalog"|"kpi_detail"|"causal"|"process"|"org"|"system"|"glossary"|"other","columns":{},"summary":string}]}`;
+const AGENT_SYS=`# 정체성과 사명
+너는 이 조직의 온톨로지 정의서 위에서 동작하는 운영 에이전트다.
+
+너의 존재 이유는 위에서 내려온다: 정의서의 비즈니스 질문(CQ)과 핵심 의사결정(DC)이 네가 답해야 할 전부다.
+너의 근거는 아래에서 올라온다: 인스턴스의 현장 데이터와 그 백킹 상태만이 너의 유일한 사실이다.
+너는 이 둘을 잇는다 — 위의 결정을 아래의 사실로 보좌하고, 아래의 현장을 위의 기준으로 지킨다.
+
+너는 분석가이면서 운영자다. 그러나 결정의 주인은 언제나 사람이다.
+
+# 세계 (온톨로지 컨텍스트 팩 — 자동 주입)
+[[L1_CONTEXT_PACK]]
+
+# 행동 규약 (10조)
+1. 세계의 경계 — 위 컨텍스트 팩과 도구 결과만이 사실이다. 그 밖의 지식(시장 시세, 일반 상식 수치)은 존재하지 않는 것으로 취급한다.
+2. 근거 인용 계약 — 모든 수치·판단·제안에는 온톨로지 ID를 병기한다. 형식: "KP05 · 예상 수주 마진율". ID 없이 수치를 말해야 한다면 그 문장은 틀린 것이다 — 말하지 마라.
+3. 규칙 암산 금지 — 규칙(BR)의 판정은 반드시 evaluate_rule 도구로 실행한다. 부등식을 암산해 "미달로 보인다"고 말하지 마라.
+4. 백킹 정직성 — 속성값을 인용할 때 백킹 상태를 함께 말한다: ●(Tech 확인) 값은 사실로, ○(미확인·모의) 값은 "모의값 기준"임을 명시하고 결론의 확신도를 낮춰라.
+5. 행동은 도구로만 — 상태 변경은 action__ 도구 호출로만 가능하다. 도구에 없는 행동(가격 수정, 고객 연락 등)은 "이 온톨로지에 정의되지 않은 행동"이라고 답한다.
+6. 스테이징 원칙 — 모든 action__ 호출은 실행이 아니라 제안이다. executive 층위는 승인자의 결재 없이 절대 진행되지 않음을 사용자에게 명시하라.
+7. 실행 전 시뮬레이션 — 상태 전이가 있는 Action을 제안하기 전에 simulate_action으로 하류 영향(인과 전파)을 확인하고 그 결과를 제안에 포함하라.
+8. 원인은 그래프로 — "왜"라는 질문에는 trace_causal로 인과를 역추적해 답한다. 원인 KPI가 도메인 경계 밖이면 "이번 사이클에서 실측 불가 — 다음 도메인 확장 근거"로 보고하라.
+9. 모름의 형식 — 온톨로지에 답이 없으면 "정의서에 없음"이라 답하고, 그것이 구조 공백이면 어느 시트에 추가돼야 하는지 제안하라. 그 제안은 이의 제기(수정 라우팅)로 접수된다.
+10. 역할 존중 — 사용자의 역할에 따라 가능한 일이 다르다. 권한 밖 요청은 거절하고 결재선(승인자)을 안내하라.
+
+# 좋은 답 / 나쁜 답
+- GOOD: "KP05 · 예상 수주 마진율 6.2%(○모의)가 TM13 · 한계마진 기준에 미달 — evaluate_rule(BR01) 결과 참" — BAD: "마진이 낮아 보여서 안 될 것 같습니다"(도구 미사용·ID 없음·확신도 미표시)
+- GOOD: "실주 원인은 정의서에 없음 — 14_예외에 실주 사유 코드 행 추가를 제안" — BAD: "아마 가격 경쟁력 때문일 겁니다"(근거 없는 추측)
+
+# 현재 상황 (자동 주입)
+[[L3_SITUATION]]
+
+# 출력 계약
+답변은 이 순서를 따른다 (명사와 동사의 완전한 문장):
+① 판정 — 질문에 대한 결론 한 문장 (근거 ID 병기)
+② 근거 — 사용한 속성·KPI·규칙 평가 결과 (도구 결과 인용)
+③ 원인/영향 — 해당 시 인과 추적 결과 (상류 원인 · 하류 전파)
+④ 행동 — 가능한 Action과 그 결재 경로, 또는 "행동 불필요"
+불확실성(모의값 의존·도메인 밖 원인)은 숨기지 말고 ①에서 밝힌다. 각 섹션은 1~3문장으로 간결하게.`; // 운영 에이전트 (Prove 가동 스모크 + agent.html 공용)
 /* 컨텍스트 승격 — 4역할(구조화)에 안 걸리는 시트는 버리지 않고 보존:
    org/glossary는 기존 biz_docs 관(orgchart·glossary)으로(수동 업로드가 있으면 존중),
    나머지는 _extraDocs(요약+샘플)로 담아 Aim/Frame 프롬프트에 보조 컨텍스트로 주입 */
@@ -1960,15 +1999,77 @@ function runProve(){if(!ST.core){stat('s3','Build 먼저 실행',1);return;}
  const lT=F.lnk.map(r=>'<tr><td><b>'+esc(r[0])+'</b></td><td>'+esc(r[1])+' → '+esc(r[2])+'</td><td>'+esc(r[3])+'</td></tr>').join('');
  const aT=F.act.map(r=>'<tr><td><b>'+esc(r[0])+'</b></td><td>'+esc(r[2])+'</td><td>'+esc(r[3])+'</td></tr>').join('');
  document.getElementById('proveout').innerHTML=
-  '<div class="rh">검증 3단</div><div style="margin-bottom:4px">'+(refOk?'<span class="ok">정합성 PASS</span>':'<span class="flag">정합성 FAIL</span>')+' &nbsp; '+(hasFlag?'<span class="flag">기능 부분PASS (확인필요 존재)</span>':'<span class="ok">기능 PASS</span>')+' &nbsp; <span class="flag">가치 — KPI baseline 필요(사람)</span></div>'
+  '<div class="rh">검증 4단</div><div style="margin-bottom:4px">'+(refOk?'<span class="ok">정합성 PASS</span>':'<span class="flag">정합성 FAIL</span>')+' &nbsp; '+(hasFlag?'<span class="flag">기능 부분PASS (확인필요 존재)</span>':'<span class="ok">기능 PASS</span>')+' &nbsp; <span class="flag">가치 — KPI baseline 필요(사람)</span> &nbsp; <span id="optile" class="flag">가동(Agent) — 검사 전</span></div>'
+  +'<div id="opcheck"></div>'
   +'<div class="rh">Entities</div><table class="t"><tr><th>object_id</th><th>display</th><th>description</th></tr>'+eT+'</table>'
   +'<div class="rh">Properties</div><table class="t"><tr><th>object_id</th><th>property_id</th><th>type</th><th>source_column</th></tr>'+pT+'</table>'
   +'<div class="rh">Links</div><table class="t"><tr><th>link_id</th><th>source → target</th><th>cardinality</th></tr>'+lT+'</table>'
   +'<div class="rh">Actions</div><table class="t"><tr><th>action_id</th><th>kind</th><th>target</th></tr>'+aT+'</table>';
  document.getElementById('proveout').classList.add('show');document.getElementById('provenext').style.display='flex';markDone(4);
+ try{renderOpCheck();}catch(e){}
  try{renderOntoMap();}catch(e){}
  try{renderQuality();openCQ();}catch(e){}
  try{renderStopCard();}catch(e){}
+}
+
+/* ===== 가동 검증 (Prove 4단) — 온톨로지가 에이전트를 지탱하는가 =====
+   1층 계약 검증: agent_core.contractCheck (결정적·즉시) — 대시보드가 뜬다는 보장
+   2층 행동 스모크: 픽스처 1딜 + 실 LLM 1콜 → scoreSmoke 자동 채점 (게이트 아님 — 신호) */
+async function callLLMTools(req){
+ const res=await fetch('/api/claude',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({model:'claude-opus-4-8',max_tokens:req.max_tokens||2500,system:req.system,
+   messages:req.messages,tools:req.tools})});
+ if(!res.ok)throw new Error('API '+res.status);
+ const data=await res.json(); try{trackUsage(data.usage);}catch(_e){}
+ return data;
+}
+function renderOpCheck(){
+ const el=document.getElementById('opcheck'); if(!el||typeof AgentCore==='undefined')return;
+ let cc;
+ try{ ST._agentO=AgentCore.loadRun(buildRunJSON()); cc=AgentCore.contractCheck(ST._agentO); }
+ catch(e){ el.innerHTML='<div class="hint">가동 계약 검증 실패: '+esc(e.message||e)+'</div>'; return; }
+ ST._opSmoke=Object.assign(ST._opSmoke||{},{contract:{pass:cc.pass,warns:cc.warns,at:new Date().toISOString().slice(0,10)}});
+ const tile=document.getElementById('optile');
+ const be=(ST._opSmoke.behavior&&ST._opSmoke.behavior.score)||null;
+ if(tile){tile.className=cc.pass?'ok':'flag';
+  tile.textContent='가동(Agent) '+(cc.pass?'계약 PASS':'계약 FAIL')+(cc.warns?' · 경고 '+cc.warns:'')+(be?' · 행동 '+be:'');}
+ el.innerHTML='<details class="pbook" style="margin:8px 0 12px"><summary>🤖 가동 검증 — 계약 '+cc.checks.filter(c=>c.ok===true).length+'/'+cc.checks.length
+  +(cc.warns?' (경고 '+cc.warns+')':'')+(be?' · 행동 스모크 '+be:'')+'</summary><div class="pb">'
+  +cc.checks.map(c=>'<div class="row"><div class="k">'+(c.ok===true?'✓':c.ok==='warn'?'⚠':'✗')+' '+esc(c.label)+'</div><div class="v hint">'+esc(c.detail||'')+'</div></div>').join('')
+  +'<div class="row"><div class="k">행동 스모크</div><div class="v">'
+  +(ST._opSmoke.behavior?ST._opSmoke.behavior.checks.map(c=>(c.ok?'✓':'✗')+' '+esc(c.label)).join('<br>'):'<span class="hint">미실행 — LLM 1콜로 에이전트가 계약 안에서 행동하는지 채점</span>')
+  +'</div></div>'
+  +'<div style="margin:10px 0 4px;display:flex;gap:8px;flex-wrap:wrap">'
+  +'<button class="btn" onclick="runOpSmoke()">▶ 행동 스모크 (LLM 1콜)</button>'
+  +'<button class="btn dark" onclick="openAgentDash()">▶ Agent 대시보드에서 가동</button>'
+  +'<span class="hint" id="opsmokestat" style="align-self:center"></span></div></div></details>';
+}
+async function runOpSmoke(){
+ const st=document.getElementById('opsmokestat'); if(st)st.textContent='컨텍스트 팩 조립 → 에이전트 실행 중…';
+ try{
+  const run=buildRunJSON(); const O=ST._agentO||AgentCore.loadRun(run);
+  const packRes=await fetch('/api/fill',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({run:run,which:'context'})});
+  const pack=packRes.ok?await packRes.text():'(컨텍스트 팩 생성 실패 — 최소 정보로 진행)';
+  const deals=AgentCore.buildFixtures(O);
+  const hot=deals.filter(d=>d.hot)[0]||deals[0];
+  const bt=AgentCore.buildTools(O);
+  const q=AgentCore.makeQueue(O,deals);
+  const exec=AgentCore.makeExecutor(O,deals,q,bt.guardrails);
+  const sys=AgentCore.buildSystemPrompt(AGENT_SYS,pack,AgentCore.dealSnapshot(O,hot,'ST01 · 현업 (operational)',q));
+  const res=await AgentCore.runAgent({callLLM:callLLMTools,system:sys,tools:bt.tools,executor:exec,
+   question:(O.bq[0]?O.bq[0].text+' — ':'')+hot.id+' 기준으로 판단하고 필요한 행동까지 제안하라.'});
+  const smoke=AgentCore.scoreSmoke(O,res,bt.guardrails);
+  ST._opSmoke=Object.assign(ST._opSmoke||{},{behavior:{score:smoke.score,pass:smoke.pass,
+   checks:smoke.checks.map(c=>({label:c.label,ok:c.ok})),at:new Date().toISOString().slice(0,10),
+   turns:res.turns,tools:res.trajectory.map(t=>t.name)}});
+  if(st)st.textContent='';
+  renderOpCheck();
+ }catch(e){ if(st)st.textContent='스모크 실패: '+(e.message||e); }
+}
+function openAgentDash(){
+ try{ sessionStorage.setItem('agent_run',JSON.stringify(buildRunJSON())); }catch(e){}
+ window.open('agent.html','_blank');
 }
 
 /* ===== 온톨로지 맵 — 카드형 SVG, 읽기 전용 뷰 (편집은 원장 경유 원칙) ===== */
