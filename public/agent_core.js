@@ -340,12 +340,32 @@
         if (side.kpi) deal2.kpis[side.kpi.id] = { name: side.kpi.name, v: v + "%", num: v };
         else if (side.term) deal2.props[side.term.id] = { name: side.term.name, v: v + "%", num: v, backing: "○" };
       }
+      // 값 정합: 규칙이 (영문 속성 등) 용어를 바인딩해도, 그 규칙의 발동 결정에 걸린 동인 KPI(결정-동인맵)를
+      // 같은 값으로 동기화한다 — 게이트가 보는 값과 KPI 타일이 보는 값이 화면에서 어긋나지 않도록.
+      var dmRows = ((O.run.frame || {}).driver_map) || [];
+      function driverKpi(rule) {
+        var row = dmRows.filter(function (m) { return NRM(m.decision) === NRM(rule.decision_ref); })[0];
+        if (!row) return null;
+        // 규칙 주어(예: "예상마진이 한계마진 미달 시…" → "예상마진")와 이름이 가장 겹치는 동인 KPI를 고른다
+        var subj = (String(rule.desc || "").match(/^(.*?)(?:이|가|은|는)\s/) || [])[1] || rule.desc || "";
+        var subjN = NRM(subj);
+        var best = null, bs = -1;
+        (row.kpis || []).forEach(function (n) {
+          var k2 = O.findKpi(n); if (!k2) return;
+          var kn = NRM(k2.name), s = 0;
+          for (var gi = 0; gi + 2 <= kn.length; gi++) if (subjN.indexOf(kn.slice(gi, gi + 2)) >= 0) s++;
+          if (s > bs) { bs = s; best = k2; }
+        });
+        return best;
+      }
+      var dk = p.lhs && p.lhs.kpi ? null : driverKpi(cmpRules[0].r); // lhs가 이미 KPI면 동기화 불필요
       deals.forEach(function (d, di) {
         var isHot = d === hot;
         // lhs < rhs 형태 기준: hot이면 위반(lhs<rhs=true), 아니면 통과
         var lv = isHot ? 6.2 : 9.5 + di, rv = 8.0;
         if (p.op.indexOf(">") >= 0) { lv = isHot ? 9.5 : 6.0; rv = 8.0; }
         setSide(p.lhs, d, lv); if (!p.rhs.lit) setSide(p.rhs, d, rv);
+        if (dk) d.kpis[dk.id] = { name: dk.name, v: lv + (dk.unit === "%" ? "%" : ""), num: lv, ruleRef: cmpRules[0].r.id };
         d.hot = d.hot || isHot;
       });
       hot.lc = O.lifecycle[Math.max(0, O.lifecycle.length - 3)] ? O.lifecycle[Math.max(0, O.lifecycle.length - 3)].id : hot.lc;

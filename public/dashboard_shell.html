@@ -53,6 +53,16 @@ tr.click{cursor:pointer}tr.click:hover td{background:#FAF6F3}
 .qi .grow{flex:1;min-width:200px}
 button{font-family:var(--sans);font-size:11.5px;font-weight:700;border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 11px;cursor:pointer}
 button:hover{border-color:var(--sig);color:var(--sigD)}
+.vd{margin-top:12px;border-radius:12px;padding:13px 16px;border:1px solid var(--line);background:var(--card)}
+.vd.warn{background:#FDF3EC;border-color:#F0C9AE;border-left:5px solid var(--sig)}
+.vd.ok{background:var(--okS);border-color:#BFDECB;border-left:5px solid var(--ok)}
+.vd.hold{border-left:5px solid var(--faint)}
+.vd .vh{font-size:15px;font-weight:800;letter-spacing:-.01em}
+.vd .vr{margin-top:6px;font-size:12.5px;color:var(--ink2)}
+.vd .gap{font-weight:800;color:var(--bad)}
+details.det{margin-top:6px}
+details.det summary{cursor:pointer;font-size:11px;color:var(--faint)}
+.tile.flag{border-color:#EBC5C2;background:var(--badS)}
 .lcs{display:flex;gap:8px;flex-wrap:wrap}
 .lc{border:1px solid var(--line);border-radius:9px;padding:8px 12px;text-align:center;min-width:96px}
 .lc b{font-size:17px}
@@ -76,6 +86,7 @@ footer .uxmap{margin-top:8px;background:var(--card);border:1px solid var(--line)
   <span style="flex:1"></span>
   <span class="hint">내 역할</span><select id="roleSel" onchange="R.role=this.value;render()"></select>
  </div>
+ <div id="hVerdict"></div>
 </header>
 <main id="grid"></main>
 <footer id="foot"></footer>
@@ -101,6 +112,36 @@ function kHasEdges(k){return AgentCore.causalTrace(O,k.id,'upstream').length>0||
 var R={sel:hot.id,target:((O.kpis.filter(kHasEdges)[0]||O.kpis[0])||{}).id,role:(O.approver||O.stakeholders[0]||{}).id};
 function selDeal(){return deals.filter(function(d){return d.id===R.sel;})[0]||deals[0];}
 function kpv(d,id){return (d.kpis[id]||{}).v!=null?d.kpis[id].v:'—';}
+function ruleEvals(){var d=selDeal();return O.rules.map(function(r){return AgentCore.evaluateRule(O,r.id,d);});}
+function firedKpiSet(evs){var s={},fired={};
+ evs.forEach(function(ev){if(ev.evaluable&&ev.verdict===true){fired[ev.rule]=1;
+  Object.keys(ev.bindings||{}).forEach(function(k){var m=k.match(/^KP\d+/);if(m)s[m[0]]=1;});}});
+ var dk=selDeal().kpis; // 규칙 값과 동기화된 동인 KPI(ruleRef)도 발동 표시
+ Object.keys(dk).forEach(function(id){if(dk[id].ruleRef&&fired[dk[id].ruleRef])s[id]=1;});
+ return s;}
+
+/* 판정 헤드라인 — 이 화면이 하고 싶은 말: 선택 인스턴스의 종합 판정 + 이유(값·격차) + 다음 행동 */
+function verdictHtml(){
+ var d=selDeal(),evs=ruleEvals();
+ var fired=evs.filter(function(e){return e.evaluable&&e.verdict===true;});
+ var passed=evs.filter(function(e){return e.evaluable&&e.verdict!==true;});
+ var pending=evs.filter(function(e){return !e.evaluable;});
+ var waits=Q.entries.filter(function(e){return e.deal_id===d.id&&e.status==='pending_approval';});
+ var cls,head;
+ if(fired.length){cls='warn';head='조건부 진행 — 판정 게이트 발동 '+fired.length+'건'+(waits.length?' · 사람 결재 대기 '+waits.length+'건':'');}
+ else if(passed.length){cls='ok';head='게이트 통과 — 발동 규칙 없음';}
+ else{cls='hold';head='판정 보류 — 자동 판정 가능한 기준 없음';}
+ var rows='';
+ fired.forEach(function(ev){
+  var ks=Object.keys(ev.bindings||{});var gap='';
+  if(ks.length>=2){var a=parseFloat(ev.bindings[ks[0]]),b=parseFloat(ev.bindings[ks[1]]);
+   if(isFinite(a)&&isFinite(b))gap=' → <span class="gap">'+(a<b?(b-a).toFixed(1)+' 미달':(a-b).toFixed(1)+' 초과')+'</span>';}
+  rows+='<div class="vr">⚑ <b>'+ev.rule+'</b> '+esc(ev.desc)+' — '+ks.map(function(k){return esc(k)+' <b>'+esc(ev.bindings[k])+'</b>';}).join(' vs ')+gap+'</div>';});
+ waits.forEach(function(e){rows+='<div class="vr">🔏 다음 행동 <b>'+e.acId+' '+esc(e.acName)+'</b> — 승인자 <b>'+esc(e.guardrail.approver||'')+'</b> 결재 대기 (아래 결재 큐에서 승인/반려)</div>';});
+ if(cls==='ok'&&passed.length)rows+='<div class="vr">'+passed.map(function(e){return '✓ '+e.rule;}).join(' · ')+' 통과</div>';
+ if(pending.length)rows+='<div class="vr hint">기준값 확정 대기 '+pending.length+'건 ('+pending.map(function(e){return e.rule;}).join(', ')+') — 인터뷰로 기준을 확정하면 자동 판정에 포함됩니다</div>';
+ return '<div class="vd '+cls+'"><div class="vh">'+esc(d.id)+' · '+esc(d.customer)+' — '+head+'</div>'+rows+'</div>';
+}
 
 /* ═══ 위젯 렌더러 — SPEC.widgets 순서대로 조립 (모르는 type은 건너뜀) ═══ */
 var WIDE={kpi_tiles:1,deal_table:1,action_queue:1,lifecycle:1,note:1};
@@ -109,9 +150,10 @@ var W={
   var ks=(w.bind&&w.bind.length?w.bind.map(function(id){return O.kpis.filter(function(k){return k.id===id;})[0];}).filter(Boolean):O.kpis).slice(0,8);
   var d=selDeal();
   return '<div class="tiles">'+ks.map(function(k){
-   return '<div class="tile'+(R.target===k.id?' on':'')+'" onclick="R.target=\''+k.id+'\';render()">'
+   var fk=R.fk&&R.fk[k.id];
+   return '<div class="tile'+(R.target===k.id?' on':'')+(fk?' flag':'')+'" onclick="R.target=\''+k.id+'\';render()">'
     +'<div class="tid">'+k.id+'</div><div class="tn">'+esc(k.name)+'</div>'
-    +'<div class="tv">'+esc(kpv(d,k.id))+'</div></div>';}).join('')
+    +'<div class="tv">'+esc(kpv(d,k.id))+'</div>'+(fk?'<div class="hint" style="color:var(--bad)">⚑ 판정 기준 발동</div>':'')+'</div>';}).join('')
    +'</div><div class="hint" style="margin-top:7px">기준: '+esc(d.id)+' · 타일 클릭 → 원인-결과 추적 대상 변경</div>';
  },
  decision_gate:function(w){
@@ -124,12 +166,20 @@ var W={
    if(dc.level==='executive')h+='<div class="gate">🔏 사람 결재 게이트 — 승인자: '+esc(O.approver?O.approver.id+' · '+O.approver.name:(dc.approver||'미지정'))+' · Agent는 실행 불가(스테이징만)</div>';
    h+=rules.length?rules.map(function(r){
     var ev=AgentCore.evaluateRule(O,r.id,d);
-    var verdict=ev.evaluable?(ev.verdict?'<span class="chip bad">발동 — 차단/결재要</span>':'<span class="chip ok">통과</span>'):'<span class="chip">평가 불가</span>';
+    if(!ev.evaluable){ // 고객 화면에선 '고장'처럼 읽히지 않게 — 확정 대기로 완곡, 원문은 접기
+     return '<div class="rule"><span class="chip">'+r.id+'</span> '+esc(r.desc)+' <span class="chip">기준 확정 대기</span>'
+      +'<div class="hint" style="margin-top:4px">기준값 인터뷰 확정 후 자동 판정됩니다 — 현재는 담당자 수동 판단 항목</div>'
+      +'<details class="det"><summary>판정 로직 원문 (내부용)</summary>'
+      +(r.logic?'<div class="rl">'+esc(r.logic)+'</div>':'')
+      +Object.keys(ev.bindings||{}).map(function(k){return '<div class="rl">'+esc(k)+' = '+esc(ev.bindings[k])+'</div>';}).join('')
+      +(ev.note?'<div class="hint">'+esc(ev.note)+'</div>':'')+'</details></div>';
+    }
+    var verdict=ev.verdict?'<span class="chip bad">발동 — 차단/결재要</span>':'<span class="chip ok">통과</span>';
     return '<div class="rule"><span class="chip">'+r.id+'</span> '+esc(r.desc)+' '+verdict
      +(r.logic?'<div class="rl">'+esc(r.logic)+'</div>':'')
      +Object.keys(ev.bindings||{}).map(function(k){return '<div class="rl">'+esc(k)+' = '+esc(ev.bindings[k])+'</div>';}).join('')
      +(/모의/.test(ev.threshold_status||'')?'<div class="hint">⚠ 기준값 미확인 — 모의 기준 평가(인터뷰 확정要)</div>':'')
-     +(ev.note?'<div class="hint">'+esc(ev.note)+'</div>':'')+'</div>';}).join('')
+     +'</div>';}).join('')
     :'<div class="hint" style="margin-top:6px">연결된 판정 규칙 없음 — 정의서 13_규칙에서 보강</div>';
    return h;}).join('<div style="height:12px"></div>');
  },
@@ -140,8 +190,11 @@ var W={
   function list(dir,label){
    var rows=AgentCore.causalTrace(O,k.id,dir);
    return '<div style="margin-top:6px"><b style="font-size:12px">'+label+'</b>'
-    +(rows.length?rows.map(function(c){return '<div class="cz'+(c.domain_boundary?' bd':'')+'"><span class="chip">'+c.edge+'</span> '
-      +esc(c.kpi)+' <span class="rel">'+esc(c.rel)+' · '+esc(c.dir)+' · '+esc(c.strength)+'</span>'
+    +(rows.length?rows.map(function(c){
+      var kk=O.findKpi(c.kpi);
+      var cur=(!c.domain_boundary&&kk&&selDeal().kpis[kk.id])?' · 현재 <b>'+esc(kpv(selDeal(),kk.id))+'</b>':'';
+      return '<div class="cz'+(c.domain_boundary?' bd':'')+'"><span class="chip">'+c.edge+'</span> '
+      +esc(c.kpi)+cur+' <span class="rel">'+esc(c.rel)+' · '+esc(c.dir)+' · '+esc(c.strength)+'</span>'
       +(c.note?'<div class="hint">'+esc(c.note)+'</div>':'')+'</div>';}).join('')
      :'<div class="hint" style="margin-top:4px">등록된 인과 없음</div>')+'</div>';
   }
@@ -164,8 +217,10 @@ var W={
   var st={pending_approval:['결재 대기','warn'],blocked:['차단','bad'],executed:['실행됨','ok'],rejected:['반려','']};
   return (Q.entries.length?Q.entries.map(function(e){
    var s=st[e.status]||[e.status,''];
+   var why=(e.gate||[]).filter(function(g){return g.evaluable&&g.verdict===true;}).map(function(g){return g.rule;});
    return '<div class="qi"><span class="chip">'+e.acId+'</span><div class="grow"><b>'+esc(e.acName)+'</b> — '+esc(e.deal_id)
-    +'<div class="hint">근거: '+e.rationale_ids.map(esc).join(', ')+(e.guardrail.transition?' · 전이: '+esc(e.guardrail.transition):'')
+    +'<div class="hint">근거: '+e.rationale_ids.map(esc).join(', ')+(why.length?' · <b style="color:var(--bad)">사유: '+why.join(', ')+' 발동</b>':'')
+    +(e.guardrail.transition?' · 전이: '+esc(e.guardrail.transition):'')
     +(e.created?' · <b>'+esc(e.created)+' 생성</b>':'')+'</div></div>'
     +'<span class="chip '+s[1]+'">'+s[0]+'</span>'
     +(e.status==='pending_approval'?'<span><button onclick="act(\''+e.id+'\',1)">승인</button> <button onclick="act(\''+e.id+'\',0)">반려</button></span>':'')
@@ -196,6 +251,8 @@ function act(qid,ok){
 }
 
 function render(){
+ R.fk=firedKpiSet(ruleEvals());
+ document.getElementById('hVerdict').innerHTML=verdictHtml();
  document.title=SPEC.title||('대시보드 — '+O.code);
  document.getElementById('hTitle').textContent=SPEC.title||(O.code+' 대시보드');
  document.getElementById('hSub').textContent=SPEC.subtitle||'';
