@@ -261,7 +261,7 @@ body.devmode .usagebar.show{display:block}
 <div class="eyb"><span>Stage 00</span><span class="sep"></span><i>Biz 담당 단계</i></div>
 <div class="phead"><h2>Aim · 대표 업무 흐름 선정</h2><span class="pos">선정</span><span class="gate">승인 기준: 대표 업무 흐름 선택</span></div>
 <div class="hint" style="margin-bottom:10px" title="대표 업무 흐름: 이번 사이클에서 끝까지 검증할 하나의 업무 흐름"><b>대표 업무 흐름</b>은 이번 사이클에서 Aim부터 Prove까지 끝까지 검증할 하나의 업무 흐름입니다. 전사 전체를 한 번에 모델링하지 않고, 핵심 비즈니스 질문과 연결된 대표 업무 흐름 하나를 먼저 검증한 뒤 점진적으로 확장합니다.</div>
-<div class="iostrip"><span class="in">입력</span> 산업 + 초기 비즈니스 질문 <span style="opacity:.6">(또는 기존 E2E·KPI 카탈로그 ⬆ — E2E·BQ·KPI 채택)</span> <span style="flex-basis:100%;height:0"></span><span class="ar" style="display:none">→</span> <span class="out">산출</span> 대표 업무 흐름 + 현업 부서 조합 + 의사결정·KPI 후보 <span style="opacity:.6">(전부 가설 · 캡처 워크북 6시트 골격 시드)</span></div>
+<div class="iostrip"><span class="in">입력</span> 산업 + 초기 비즈니스 질문 <span style="opacity:.6">(또는 기존 E2E·KPI 카탈로그·업무 문서 일괄 업로드 ⬆ — PDF·Excel 구분 없이 자동 판별)</span> <span style="flex-basis:100%;height:0"></span><span class="ar" style="display:none">→</span> <span class="out">산출</span> 대표 업무 흐름 + 현업 부서 조합 + 의사결정·KPI 후보 <span style="opacity:.6">(전부 가설 · 캡처 워크북 6시트 골격 시드)</span></div>
 <details class="pbook"><summary>📋 이 단계 실행 가이드 — 진행 방식</summary><div class="pb"><div class="row"><div class="k">이 단계의 목적</div><div class="v">이번 사이클에서 끝까지 검증할 <b>대표 업무 흐름 1개</b>를 선택합니다. 여기서 고른 흐름이 이후 의사결정 정의·온톨로지 생성·데이터 검증의 기준이 됩니다.</div></div><div class="row"><div class="k">시작 조건</div><div class="v">산업 정보와 초기 비즈니스 질문(최소). 기존 E2E 시나리오·KPI 목록·업무분류체계·조직도·용어집이 있으면 함께 업로드합니다.</div></div><div class="row"><div class="k">진행 방식<br>(자료 수준별)</div><div class="v"><span class="br"><span class="y">자료 충분</span> — E2E·KPI·업무분류체계·용어집이 다 있으면 <b>① 불러오기</b>로 그대로 사용합니다. Agent는 새로 만들지 않고 서로 어긋난 부분만 정리합니다</span><span class="br"><span class="y">일부 자료 있음</span> — E2E·KPI만 있으면 제공 자료를 기준으로 빈 항목만 생성합니다</span><span class="br"><span class="y">자료 없음</span> — 산업 표준과 초기 질문으로 <b>② 후보를 생성</b>합니다. 이후 검증 부담이 가장 큽니다</span></div></div><div class="row"><div class="k">필요한 입력 자료<br>(있으면 그대로 사용)</div><div class="v"><span class="br">· <b>E2E 시나리오</b> → 그대로 채택</span><span class="br">· <b>KPI 카탈로그</b>(산식 포함) → 채택. 산식이 Build에서 속성을 뽑는 입력입니다</span><span class="br">· <b>업무분류체계 L1~L5</b> → <b>현업 부서 조합</b>을 문서로 확정하는 근거(경영진 편향 회피)</span><span class="br">· <b>조직도</b> → 부서 구조 확정 · <b>용어집</b> → 객체·속성 후보</span><span class="br"><span class="n">※ T-Code·SAP 테이블·실제 담당자는 여기 없음 — Frame 이후 Tech가 데이터 확인을 시작합니다</span></span></div></div><div class="row"><div class="k">Agent가 생성·제안하는 것</div><div class="v"><span class="ag">고객이 준 자료는 다시 만들지 않고 그대로 사용합니다(출처=고객 제공). 없는 항목만 산업 표준(APQC·PMBOK 등)에서 보완하고 항목마다 출처를 표시합니다(출처=표준 생성)</span></div></div><div class="row"><div class="k">FDE가 검증·승인하는 것</div><div class="v"><span class="fde">대표 업무 흐름이 실제 의사결정과 연결되는지 확인하고, 검증에 참여할 현업 부서 조합이 적절한지 검토합니다(문서 기반이면 신뢰도 높음, 표준 추론이면 확인 필요)</span></div></div><div class="row"><div class="k">다음 단계로 넘어가는 조건</div><div class="v"><span class="gate">대표 업무 흐름 1개 + 현업 부서 조합(가설) 확정</span> → Frame으로 이동</div></div></div></details>
 <div class="modetabs">
 <div class="mtab on" id="mt-imp" onclick="mode('imp')">① 기존 E2E·KPI 불러오기</div>
@@ -281,10 +281,12 @@ body.devmode .usagebar.show{display:block}
 </div>
 
 <div class="card" id="impmode">
-  <div class="lbl">기존 E2E·KPI 카탈로그 업로드 (.xlsx) — 예: <b>E2E 핵심성과물_BQ</b> · E2E·BQ·KPI를 채택</div>
-  <input type="file" id="xlfile" accept=".xlsx,.xls" onchange="loadXlsx(event)" style="font-size:13px">
+  <div class="lbl">자료 일괄 업로드 — 여러 파일을 구분 없이 한 번에 (.xlsx .xls .csv .txt .pdf)</div>
+  <div class="hint" style="margin:2px 0 8px">E2E·KPI 카탈로그(예: <b>E2E 핵심성과물_BQ</b>)·업무분류체계 L1~L5·조직도·용어집·기타 참고 문서를 함께 올리면 <b>파일별 역할을 자동 판별</b>합니다. 엑셀 카탈로그는 E2E·BQ·KPI로 채택되고, 나머지 문서는 부서 조합·용어 도출과 이후 <b>Biz 온톨로지 정의서(템플릿) 채움</b>에 재료로 쓰입니다.</div>
+  <input type="file" id="aimfiles" multiple accept=".xlsx,.xls,.csv,.txt,.pdf" onchange="loadAimFiles(event)" style="font-size:13px">
+  <div id="aimfilelist" style="margin-top:8px"></div>
   <details style="margin-top:12px;border:1px dashed var(--line);border-radius:9px;padding:9px 12px">
-    <summary style="cursor:pointer;font-weight:700;font-size:12px">보조 자료 — 있으면 부서 조합과 용어를 문서 기준으로 도출 (항목별 업로드)</summary>
+    <summary style="cursor:pointer;font-weight:700;font-size:12px">역할 직접 지정 업로드 (선택) — 자동 판별이 어긋날 때</summary>
     <div class="hint" style="margin:7px 0">아래는 <b>Biz 문서</b>. 특히 <b>업무분류체계</b>가 있으면 현업 부서 조합을 표준 추론이 아니라 고객 문서에서 도출해, 경영진 관점으로만 흐르는 편향을 줄입니다. (T-Code·SAP는 여기 없음 — Frame 이후 Tech가 데이터 확인 착수)</div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
       <label class="nbtn up" style="cursor:pointer">⬆ 업무분류체계 L1~L5<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="loadAimDoc('taxonomy',event)" style="display:none"></label><span class="hint" id="aim-taxonomy">미첨부</span>
@@ -996,8 +998,12 @@ function promoteContextSheet(m){
 }
 function extraDocsPayload(full){
  const X=ST._extraDocs||{}; const ks=Object.keys(X); if(!ks.length)return null;
- return ks.slice(0,6).map(n=>({sheet:n,role:X[n].role,summary:X[n].summary,
-  sample:full?(X[n].sample||'').slice(0,1200):undefined}));
+ return ks.slice(0,8).map(n=>({sheet:n,role:X[n].role,summary:X[n].summary,
+  sample:full?(X[n].sample||'').slice(0,2500):undefined}));
+}
+function aimDocsBrief(n){ // taxonomy·orgchart·glossary 발췌 — 다운스트림 프롬프트용 절단본
+ const D=ST._aimDocs||{}; const ks=Object.keys(D); if(!ks.length)return null;
+ const o={}; ks.forEach(k=>{o[k]=(''+D[k]).slice(0,n||900);}); return o;
 }
 async function aiMapSheets(auto){
  if(!WB||!ST._profile)return;
@@ -1038,19 +1044,87 @@ async function aiMapSheets(auto){
   harvestProfile();parseE2E();statClear('s0');
  }catch(e){stat('s0','AI 매핑 '+(auto?'자동 보정 실패 — 휴리스틱 결과로 진행':'실패')+': '+(e.message||e),auto?0:1);}}
 
-function loadXlsx(ev){const f=ev.target.files[0];if(!f)return;const r=new FileReader();
- r.onload=e=>{WB=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
-  ST._profile=profileWorkbook(); harvestProfile(); ST._aiMapped=false;
-  const cats=ST._profile.catalog, best=cats.length?cats[0].name:WB.SheetNames[0];
-  const ss=document.getElementById('sheetsel');ss.innerHTML=WB.SheetNames.map(n=>'<option'+(n===best?' selected':'')+'>'+esc(n)+'</option>').join('');
-  document.getElementById('impstep').style.display='block';
-  document.getElementById('autodet').innerHTML=cats.length?('✓ E2E·BQ 카탈로그 자동 인식: <b>'+esc(best)+'</b>'):'⚠ E2E·BQ 카탈로그 미인식 — AI 매핑을 자동 시도합니다';
-  parseE2E();
-  // 휴리스틱 공백 또는 데이터 표 모양의 미분류 시트(헤더 3칸↑·데이터 있음) → AI 매핑·컨텍스트 승격 자동 1회
-  const dataish=(ST._profile.other||[]).some(o=>(o.hdr||[]).filter(h=>(''+h).trim()).length>=3&&sheetRows(o.name).length>=2);
-  if(profileGaps().length||dataish)aiMapSheets(true);
- };
- r.readAsArrayBuffer(f);}
+function refreshWBUI(){ // WB(누적 병합 워크북) 기준 프로파일·시트 선택 UI 갱신
+ if(!WB)return;
+ ST._profile=profileWorkbook(); harvestProfile(); ST._aiMapped=false;
+ const cats=ST._profile.catalog, best=cats.length?cats[0].name:WB.SheetNames[0];
+ const ss=document.getElementById('sheetsel');ss.innerHTML=WB.SheetNames.map(n=>'<option'+(n===best?' selected':'')+'>'+esc(n)+'</option>').join('');
+ document.getElementById('impstep').style.display='block';
+ document.getElementById('autodet').innerHTML=cats.length?('✓ E2E·BQ 카탈로그 자동 인식: <b>'+esc(best)+'</b>'):'⚠ E2E·BQ 카탈로그 미인식 — AI 매핑을 자동 시도합니다';
+ parseE2E();
+ // 휴리스틱 공백 또는 데이터 표 모양의 미분류 시트(헤더 3칸↑·데이터 있음) → AI 매핑·컨텍스트 승격 자동 1회
+ const dataish=(ST._profile.other||[]).some(o=>(o.hdr||[]).filter(h=>(''+h).trim()).length>=3&&sheetRows(o.name).length>=2);
+ if(profileGaps().length||dataish)aiMapSheets(true);
+}
+/* ===== 통합 자료 업로드 — 여러 파일(xlsx·csv·txt·pdf)을 구분 없이 받아 역할 자동 판별 =====
+   구조형 엑셀(카탈로그·KPI·인과·프로세스 시트 보유) → WB 병합(기존 프로파일 파이프라인).
+   문서형 엑셀(전체 시트)·CSV·TXT·PDF → DOCCLASS로 판별·추출 → _aimDocs(taxonomy·orgchart·glossary) 또는 _extraDocs. */
+const DOCCLASS_SYS=`{{DOCCLASS_SYS}}`;
+const DOCROLE={taxonomy:'업무분류체계',orgchart:'조직도',glossary:'용어집',kpi:'KPI 자료',process:'프로세스',catalog:'E2E 카탈로그',other:'참고 자료'};
+const AIMF={}; // 파일명 → {done,err,role,note} 업로드 상태
+function renderAimFiles(){const el=document.getElementById('aimfilelist');if(!el)return;
+ el.innerHTML=Object.keys(AIMF).map(n=>{const f=AIMF[n];
+  const ic=f.err?'⚠':(f.done?'✓':'<span class="spin"></span>');
+  const col=f.err?'#B42318':(f.done?'#1F6B3A':'inherit');
+  return '<div class="hint" style="margin:2px 0;color:'+col+'">'+ic+' '+esc(n)+(f.role?' — <b>'+esc(f.role)+'</b>':'')+(f.note?' · '+esc(f.note):'')+'</div>';}).join('');}
+function mergeIntoWB(wb2,fname){ // 여러 엑셀을 하나의 가상 워크북으로 누적 (시트명 충돌 시 @파일명 접미)
+ if(!WB){WB={SheetNames:wb2.SheetNames.slice(),Sheets:Object.assign({},wb2.Sheets)};return;}
+ const base=(fname||'').replace(/\.(xlsx|xls)$/i,'').slice(0,10);
+ wb2.SheetNames.forEach(n=>{let nn=n,k=1;
+  while(WB.Sheets[nn]){nn=(n.slice(0,18)+'@'+base).slice(0,28)+(k>1?k:'');k++;}
+  WB.SheetNames.push(nn);WB.Sheets[nn]=wb2.Sheets[n];});
+}
+function wbStructured(wb2){ // 카탈로그·KPI상세·인과·프로세스 중 하나라도 인식되면 '구조형'
+ return wb2.SheetNames.some(n=>{
+  const rows=XLSX.utils.sheet_to_json(wb2.Sheets[n],{header:1,defval:''}).filter(r=>r.some(c=>(''+c).trim()!==''));
+  return rows.length&&classifySheet(rows[0]).role!=='other';});
+}
+function wbAllSheetText(wb2){let t='';
+ wb2.SheetNames.forEach(n=>{t+='['+n+']\n'+XLSX.utils.sheet_to_csv(wb2.Sheets[n]).slice(0,3000)+'\n';});
+ return t.slice(0,15000);}
+function bufToB64(buf){const u=new Uint8Array(buf);let s='';const CH=32768;
+ for(let i=0;i<u.length;i+=CH)s+=String.fromCharCode.apply(null,u.subarray(i,i+CH));
+ return btoa(s);}
+async function classifyAimDoc(fname,content){
+ const d=await callClaude(DOCCLASS_SYS,content,6000);
+ const role=(d&&d.role)||'other';
+ const digest=((d&&(d.digest||d.summary))||'').slice(0,6500);
+ if(!digest)throw new Error('내용 추출 실패 — 파일을 확인하세요');
+ ST._aimDocs=ST._aimDocs||{};
+ if({taxonomy:1,orgchart:1,glossary:1}[role]&&!ST._aimDocs[role]){ // 고정 슬롯이 비어 있으면 채움 (수동 업로드 존중)
+  ST._aimDocs[role]='['+fname+']\n'+digest;
+  const el=document.getElementById('aim-'+role);if(el){el.textContent='✓ '+fname+' (자동 판별)';el.style.color='#8A3103';}
+ }else{
+  ST._extraDocs=ST._extraDocs||{};
+  ST._extraDocs[fname]={role:role,summary:((d&&d.summary)||'').slice(0,120),sample:digest};
+ }
+ AIMF[fname]={done:1,role:DOCROLE[role]||role,note:((d&&d.summary)||'').slice(0,60)};
+}
+async function loadAimFiles(ev){
+ const files=Array.from(ev.target.files||[]); if(!files.length)return;
+ ev.target.value=''; // 같은 파일 재선택 허용
+ let gotXlsx=false;
+ for(const f of files){
+  AIMF[f.name]={}; renderAimFiles();
+  try{
+   if(/\.(xlsx|xls)$/i.test(f.name)){
+    const wb2=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array'});
+    if(wbStructured(wb2)){mergeIntoWB(wb2,f.name); gotXlsx=true;
+     AIMF[f.name]={done:1,role:'E2E·KPI 구조 시트',note:wb2.SheetNames.length+'개 시트 병합'};}
+    else await classifyAimDoc(f.name,'파일명: '+f.name+'\n--- 엑셀 전체 시트 ---\n'+wbAllSheetText(wb2));
+   }else if(/\.pdf$/i.test(f.name)){
+    if(f.size>3000000){AIMF[f.name]={err:1,note:'PDF 3MB 초과 — 분할 후 재업로드 (전송 한도)'};continue;}
+    const b64=bufToB64(await f.arrayBuffer());
+    await classifyAimDoc(f.name,[{type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}},
+     {type:'text',text:'파일명: '+f.name+'\n첨부 PDF 문서를 판별·추출하라.'}]);
+   }else{
+    await classifyAimDoc(f.name,'파일명: '+f.name+'\n--- 문서 내용 ---\n'+(await f.text()).slice(0,15000));
+   }
+  }catch(e){AIMF[f.name]={err:1,note:''+(e.message||e)};}
+  renderAimFiles();
+ }
+ if(gotXlsx)refreshWBUI();
+}
 
 function colIdx(hdr,re){return hdr.findIndex(h=>re.test((''+h).toLowerCase()));}
 // 시트 1장 → 카탈로그 레코드 추출 (COLSYN 매핑, 실패 시 구버전 휴리스틱 폴백)
@@ -1162,7 +1236,8 @@ function primeFrame(){document.getElementById('frameCtx').innerHTML='대표 업�
 async function runFrame(){document.getElementById('runFrame').disabled=true;stat('s1','앵커·BQ·정지조건·의사결정-동인 맵 생성 중…');
  try{const fctx=Object.assign({},ST.flagship,{kpi_causal:relevantCausal()});
   const flows=asisFlows(); if(flows.length)fctx.as_is_flows=flows;
-  const fex=extraDocsPayload(false); if(fex)fctx.biz_context=fex; // 승격 시트 요약만 (프롬프트 비대 방지)
+  const fex=extraDocsPayload(false); if(fex)fctx.biz_context=fex; // 승격 시트·문서 요약만 (프롬프트 비대 방지)
+  const fgd=aimDocsBrief(900); if(fgd)fctx.biz_docs=fgd; // 업무분류체계·조직도·용어집 발췌 — who·용어 근거
   const d=await callClaude(FRAME_SYS,'깃발 E2E:\n'+JSON.stringify(fctx)); ST.frame=d; renderFrame(d); statClear('s1');
   ensureTechSeed().catch(()=>{}); // Tech 착수(T1) 준비 — 분과↔시스템 초벌을 미리 (실패해도 serverFill에서 재시도)
  }catch(e){stat('s1','Frame 실패: '+(e.message||e),1);}finally{document.getElementById('runFrame').disabled=false;}
@@ -1220,7 +1295,10 @@ async function runBuild(){
   ST._ledger={};ST._rounds=[];ST._rows=null;ST.gap=null;ST._signed=false;ST._pendingPatch=null;}
  document.getElementById('runBuild').disabled=true;stat('s2','온톨로지 코어 생성(객체·속성 역산·링크·액션)…');
  try{const opt=ST._opt&&Object.keys(ST._opt).length?ST._opt:null;
-  const ctx={flagship:ST.flagship,frame:ST.frame,kpi_causal:relevantCausal(),optional_docs:opt}; const d=await callClaude(BUILD_SYS,'입력:\n'+JSON.stringify(ctx),8000); ST.core=d; renderBuild(d); statClear('s2');
+  const ctx={flagship:ST.flagship,frame:ST.frame,kpi_causal:relevantCausal(),optional_docs:opt};
+  const bgd=aimDocsBrief(700); if(bgd)ctx.biz_docs=bgd; // 용어집·분류체계 발췌 — 명칭을 고객 용어로
+  const bex=extraDocsPayload(false); if(bex)ctx.biz_context=bex;
+  const d=await callClaude(BUILD_SYS,'입력:\n'+JSON.stringify(ctx),8000); ST.core=d; renderBuild(d); statClear('s2');
  }catch(e){stat('s2','Build 실패: '+(e.message||e),1);}finally{document.getElementById('runBuild').disabled=false;}
 }
 function renderBuild(d){
@@ -2092,7 +2170,9 @@ function buildRunJSON(){
    ledger:ST._ledger||null, rebuild_rounds:ST._rounds||null, metrics:ST._history||null,
    quality:ST._quality||null, cq:ST._cqResults||null, tech_sheetB:ST._techB||null,
    kpi_causal:(rc.length?rc:ST._kpiCausal)||null, optional_docs:ST._opt||null,
-   process_asis:ST._asis||null
+   process_asis:ST._asis||null,
+   biz_docs:(ST._aimDocs&&Object.keys(ST._aimDocs).length)?ST._aimDocs:null, // 통합 업로드 추출본 — 정의서 채움·후속 재료
+   extra_docs:extraDocsPayload(true)
  };
 }
 async function serverFill(which,wv){ // wv: 내려받은 Wave 이름 — 파일명 접미사로 구분

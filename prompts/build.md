@@ -10,6 +10,7 @@
 - 입력 flagship에 bq_required(현업이 BQ 시트에 적은 필요 객체/필요 속성)가 있으면 그 명칭을 우선 채택하라 — 현업 언어가 정본이다. 누락하면 안 되고, 개명이 필요하면 origin_ref에 원래 표현을 남겨라.
 - 데이터 출처가 없어 추론한 요소는 needs_review=true + 사유.
 - 표준 SAP 매핑 초벌(std_table·std_column): 표준 ERP에서 아는 범위만. 조선/제조 예: 작업오더→AFKO(GLTRP·AUFNR), 공정→AFVC(VORNR), 캐파→KAKO, 자재→MARA, WBS→PRPS. 확신 없으면 std_table="" (빈칸=Tech 발굴). Z-Table(사내 특화)은 절대 지어내지 마라 — Tech FDE가 인터뷰로 발굴. std_confidence=high|low.
+- biz_docs(용어집·업무분류체계·조직도 발췌)·biz_context(고객 문서 요약)가 있으면: 객체·속성·링크 명칭을 고객 용어에 맞추고, 개명한 경우 origin_ref에 문서의 원 표현을 남겨라.
 - 옵셔널 정의서(optional_docs): erd·ztable이 제공되면 그 기준으로 std_table·std_column을 확정(std_confidence=high, origin_ref에 근거). 없으면 표준 초벌만. (KPI 산식·용어·현행산출물은 13시트 캡처 워크북에 이미 있으니 신뢰)
 - 링크는 BQ가 묻는 연쇄/비교에 닿는 것 위주. 링크 name은 "국문(영문)" 형식 — 영문은 스네이크케이스 (예: "발주된다(belongs_to)"). 영문 토큰이 Foundry link id가 된다.
 - 규칙(rules): 의사결정·KPI 산식·승인 조건에 **실재 근거가 있는** 판단 기준만 추출한다. executive 결정이 있으면 그 판정 기준(임계 기준)은 반드시 1건 — 결정의 존재 자체가 기준의 증거다. threshold(기준값)를 모르면 "미확인 — 인터뷰" (지어내지 마라). logic은 IF-THEN 의사코드 1줄.

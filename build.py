@@ -35,6 +35,7 @@ STANDALONE = {
     "CQ_SYS": "cq.md",
     "AGENT_SYS": "agent.md",
     "DASHSPEC_SYS": "dashspec.md",   # 고객 공유 대시보드 구성 스펙 (LLM은 구성만 — 조립은 dashboard_shell)
+    "DOCCLASS_SYS": "docclass.md",   # Aim 통합 업로드 문서 판별·추출 (역할 분류 + digest)
     "UXSPEC_SYS": "uxspec.md",       # 고객 UI/UX 기준서 구조화 (agent.html과 공용)
 }
 
