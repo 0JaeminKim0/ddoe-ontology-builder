@@ -283,17 +283,15 @@ body.devmode .usagebar.show{display:block}
 <div class="card" id="impmode">
   <div class="lbl">자료 일괄 업로드 — 여러 파일을 구분 없이 한 번에 (.xlsx .xls .csv .txt .pdf)</div>
   <div class="hint" style="margin:2px 0 8px">E2E·KPI 카탈로그(예: <b>E2E 핵심성과물_BQ</b>)·업무분류체계 L1~L5·조직도·용어집·기타 참고 문서를 함께 올리면 <b>파일별 역할을 자동 판별</b>합니다. 엑셀 카탈로그는 E2E·BQ·KPI로 채택되고, 나머지 문서는 부서 조합·용어 도출과 이후 <b>Biz 온톨로지 정의서(템플릿) 채움</b>에 재료로 쓰입니다.</div>
-  <input type="file" id="aimfiles" multiple accept=".xlsx,.xls,.csv,.txt,.pdf" onchange="loadAimFiles(event)" style="font-size:13px">
+  <div id="aimdrop"
+   style="border:2px dashed var(--line);border-radius:12px;padding:26px 16px;text-align:center;transition:border-color .15s,background .15s"
+   ondragover="event.preventDefault();this.style.borderColor='#8A3103';this.style.background='rgba(138,49,3,.05)'"
+   ondragleave="this.style.borderColor='';this.style.background=''"
+   ondrop="aimDrop(event)">
+    <div style="font-size:13px;opacity:.8;margin-bottom:12px">📂 파일을 이 영역에 끌어다 놓으세요 — 여러 개 한 번에 (xlsx · csv · txt · pdf)</div>
+    <label class="btnp" style="cursor:pointer;display:inline-block">⬆ 파일 직접 업로드<input type="file" id="aimfiles" multiple onchange="loadAimFiles(event)" style="display:none"></label>
+  </div>
   <div id="aimfilelist" style="margin-top:8px"></div>
-  <details style="margin-top:12px;border:1px dashed var(--line);border-radius:9px;padding:9px 12px">
-    <summary style="cursor:pointer;font-weight:700;font-size:12px">역할 직접 지정 업로드 (선택) — 자동 판별이 어긋날 때</summary>
-    <div class="hint" style="margin:7px 0">아래는 <b>Biz 문서</b>. 특히 <b>업무분류체계</b>가 있으면 현업 부서 조합을 표준 추론이 아니라 고객 문서에서 도출해, 경영진 관점으로만 흐르는 편향을 줄입니다. (T-Code·SAP는 여기 없음 — Frame 이후 Tech가 데이터 확인 착수)</div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-      <label class="nbtn up" style="cursor:pointer">⬆ 업무분류체계 L1~L5<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="loadAimDoc('taxonomy',event)" style="display:none"></label><span class="hint" id="aim-taxonomy">미첨부</span>
-      <label class="nbtn up" style="cursor:pointer">⬆ 조직도<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="loadAimDoc('orgchart',event)" style="display:none"></label><span class="hint" id="aim-orgchart">미첨부</span>
-      <label class="nbtn up" style="cursor:pointer">⬆ 용어집<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="loadAimDoc('glossary',event)" style="display:none"></label><span class="hint" id="aim-glossary">미첨부</span>
-    </div>
-  </details>
   <div id="impstep" style="display:none;margin-top:14px">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <span class="lbl" style="margin:0">시트</span><select class="sel" id="sheetsel" onchange="parseE2E()"></select>
@@ -1394,9 +1392,12 @@ async function classifyAimDoc(fname,content){
  }
  AIMF[fname]={done:1,role:DOCROLE[role]||role,note:((d&&d.summary)||'').slice(0,60)};
 }
-async function loadAimFiles(ev){
- const files=Array.from(ev.target.files||[]); if(!files.length)return;
- ev.target.value=''; // 같은 파일 재선택 허용
+function aimDrop(ev){ev.preventDefault();
+ const dz=document.getElementById('aimdrop'); if(dz){dz.style.borderColor='';dz.style.background='';}
+ processAimFiles(ev.dataTransfer&&ev.dataTransfer.files);}
+function loadAimFiles(ev){const fs=Array.from(ev.target.files||[]);ev.target.value='';processAimFiles(fs);} // 같은 파일 재선택 허용
+async function processAimFiles(list){
+ const files=Array.from(list||[]); if(!files.length)return;
  let gotXlsx=false;
  for(const f of files){
   AIMF[f.name]={}; renderAimFiles();
@@ -1411,8 +1412,10 @@ async function loadAimFiles(ev){
     const b64=bufToB64(await f.arrayBuffer());
     await classifyAimDoc(f.name,[{type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}},
      {type:'text',text:'파일명: '+f.name+'\n첨부 PDF 문서를 판별·추출하라.'}]);
-   }else{
+   }else if(/\.(csv|txt|md|json|tsv)$/i.test(f.name)){
     await classifyAimDoc(f.name,'파일명: '+f.name+'\n--- 문서 내용 ---\n'+(await f.text()).slice(0,15000));
+   }else{
+    AIMF[f.name]={err:1,note:'지원 형식 아님 — xlsx·xls·csv·txt·pdf만 처리'};
    }
   }catch(e){AIMF[f.name]={err:1,note:''+(e.message||e)};}
   renderAimFiles();
@@ -1535,10 +1538,6 @@ const IMPORT_SYS=`# 정체성 & 범위
 "recommended":string,"note":string}`;
 
 ST._aimDocs=ST._aimDocs||{};
-function loadAimDoc(key,ev){const f=ev.target.files[0];if(!f)return;const r=new FileReader();
- const done=t=>{ST._aimDocs[key]=(t||'').slice(0,4000);const el=document.getElementById('aim-'+key);if(el){el.textContent='✓ '+f.name;el.style.color='#8A3103';}};
- if(/\.(xlsx|xls)$/i.test(f.name)){r.onload=e=>{try{const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});let t='';wb.SheetNames.forEach(n=>{t+='['+n+']\n'+XLSX.utils.sheet_to_csv(wb.Sheets[n]).slice(0,2500)+'\n';});done(t);}catch(err){done('(파싱 실패)');}};r.readAsArrayBuffer(f);}
- else {r.onload=e=>done(''+e.target.result);r.readAsText(f);}}
 async function filterE2E(){
  const ind=(document.getElementById('impInd').value.trim())||selImpInd, bq=document.getElementById('impBq').value.trim();
  if(!ST._catalog||!ST._catalog.length){stat('s0','엑셀을 먼저 올려 카탈로그를 인식하세요.',1);return;}
