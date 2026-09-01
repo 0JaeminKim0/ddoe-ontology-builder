@@ -3,6 +3,7 @@
 
 # 이 단계 규칙
 - 객체=셀 수 있고 상태가 변하는(공정 단계 등) 명사. KPI의 '측정 대상'(target)·'차원'(dimensions)에 나오는 셀 수 있는 명사는 객체 후보로 검토하라.
+- 객체마다 grain(식별 단위)을 선언한다: "무엇 1개=1건" 한 문장 (예: "작업오더번호 1개=오더 1건"). 문서·표준으로 확신 없으면 "미확인 — 인터뷰" (지어내지 마라). 이 선언은 Tech의 테이블 Grain 실측과 대조되어 불일치면 Conflict 판정의 근거가 된다.
 - 속성(property)은 반드시 origin을 가진다: kpi_formula | decision_inputs | kpi_dimension | kpi_causal | data_profile | inferred.
 - 속성 역산 5소스(①②③은 필수, ④⑤는 입력에 있으면 반드시): ①KPI 산식 변수(origin=kpi_formula, 예 SPI=EV/PV → .earnedValue .plannedValue) ②Frame core_decision.inputs_needed(origin=decision_inputs) ③앵커+공정단계(origin=data_profile/inferred) ④KPI dimensions(origin=kpi_dimension — 각 분석 차원은 그 객체의 속성 또는 다른 객체로 향하는 링크가 된다) ⑤kpi_causal 엣지의 공유 차원·필요 데이터(origin=kpi_causal).
 - formula_boilerplate=true인 KPI는 산식에서 변수를 못 뽑는다(이름 반복·일반 집계 문구). 이때는 KPI의 definition·name에서 분자/분모를 추론해 속성을 만들되 needs_review=true, review_reason="산식 미정의·변수 추론". 조용히 건너뛰지 마라 — KPI마다 최소 1개 속성 경로를 남겨라.
@@ -22,7 +23,7 @@
 - 규칙 GOOD: kind="임계 기준" logic="IF 마진율 < 한계마진 THEN 임원 승인" threshold="미확인 — 인터뷰" — BAD: threshold="5%"(수치 날조)
 
 # 출력 스키마 (JSON only)
-{"objects":[{"name":string,"definition":string,"lifecycle":[string]}],
+{"objects":[{"name":string,"definition":string,"lifecycle":[string],"grain":string}],
 "properties":[{"name":string,"of_object":string,"origin":string,"origin_ref":string,"std_table":string,"std_column":string,"std_confidence":string,"needs_review":boolean,"review_reason":string}],
 "links":[{"name":string,"from":string,"to":string,"needs_review":boolean,"review_reason":string}],
 "actions":[{"name":string,"on_object":string,"decision_ref":string}],

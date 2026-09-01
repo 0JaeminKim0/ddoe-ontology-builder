@@ -83,6 +83,8 @@ def to_linkml(run):
             pid = _ascii_id(p.get("name", ""), "attr", j + 1)
             L.append("      %s:" % pid)
             L.append("        title: %s" % _yq(p.get("name", "")))
+            if p.get("name") and p.get("name") == o.get("pk_property"):
+                L.append("        identifier: true")
             ann = []
             if p.get("origin"):
                 ann.append(("origin", p.get("origin")))

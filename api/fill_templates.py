@@ -297,11 +297,15 @@ def fill_capture(run):
         set_status(ws, r, "Aim시드·단계미분해(인터뷰 분해要)" if (unsplit and len(stages) == 1) else "Aim시드")
 
     # ═══ 03_용어집 ← 등재된 용어 (SoT 열은 (Tech확인) — 비워 둠) ═══
+    #    객체 행은 식별 단위(grain) 시드 — Build 초벌 제안, 현업이 인터뷰에서 확정. Tech Grain과 대조됨.
+    GR = {_nrm(o.get("name", "")): str(o.get("grain", "") or "") for o in (core.get("objects") or [])}
     ws = _sheet(wb, "03_용어집")
     for i, (nm, typ, dfn, anc, note, stt) in enumerate(terms):
         r = 2 + i
         _put(ws, r, r"^용어ID", TMM.get(_nrm(nm), "")); _put(ws, r, r"용어\(국문\)", nm)
         _put(ws, r, r"^유형", typ)
+        if typ == "객체" and GR.get(_nrm(nm)):
+            _put(ws, r, r"식별 단위|1건", GR.get(_nrm(nm)))
         if anc:
             _put(ws, r, r"앵커", "Y")
         if dfn:
@@ -571,6 +575,14 @@ def fill_capture(run):
     ]:
         dv_ref(sk, pat, kind)
 
+    # ── 옵션 시트 제외(주석처리 개념) — 산출본에서만 빼고 템플릿은 그대로. 되살리려면 아래 목록에서 지우면 된다.
+    #    04·05: 파이프라인 미소비(인터뷰 수집 지면) · 09: 인과 데이터가 있으면 유지("있으면 반드시" 계약)
+    _OPT_HIDE = ["04_현행산출물", "05_PainPoint"] + ([] if run.get("kpi_causal") else ["09_KPI인과"])
+    for _nm in _OPT_HIDE:
+        _w = _sheet(wb, _nm)
+        if _w is not None and _w.title in wb.sheetnames and len(wb.sheetnames) > 1:
+            del wb[_w.title]
+
     out = os.path.join(OUT, "capture_workbook_FILLED.xlsx"); wb.save(out); print("  ✓", out)
 
 # ---------- 3) Tech 워크북 (A·B 시드, 서식 보존) ----------
@@ -732,6 +744,13 @@ def fill_tech(run):
             setv(ws, r, 22, el_name); setv(ws, r, 24, "★발굴대상(Gap 합의)")
             setv(ws, r, 25, "Merge 합의: 데이터 보강 · 원천 미확보")
             r += 1
+    # ── 옵션 시트 제외(주석처리 개념) — 산출본에서만 빼고 템플릿은 보존. 되살리려면 아래 목록에서 지우면 된다.
+    #    A: As-Is 분석서가 적재된 경우만 유지(고객 자료 전사본 — 지우면 안 됨) · C: 접근 리스크 대장(기계 미소비)
+    _OPT_HIDE = (["A_업무·화면매핑"] if not asis else []) + ["C_원천·접근"]
+    for _nm in _OPT_HIDE:
+        if _nm in wb.sheetnames and len(wb.sheetnames) > 1:
+            del wb[_nm]
+
     out = os.path.join(OUT, "tech_workbook_FILLED.xlsx"); wb.save(out); print("  ✓", out)
 
 # ---------- 4) Merge 결과 (새 워크북, 자체 서식) ----------
@@ -832,7 +851,10 @@ def fill_foundry(run):
     wb = Workbook()
     E = wb.active; E.title = "Entities"; E.append(["entity_id", "display_name", "description", "primary_key", "backing"])
     for o in core.get("objects", []):
-        E.append([kebab(o.get("name", "")), o.get("name", ""), o.get("definition", ""), "", ""])
+        # pk_property·backing_dataset: Merge 조인이 Tech B의 키 여부(PK) 실측에서 수확해 core에 실은 값
+        E.append([kebab(o.get("name", "")), o.get("name", ""), o.get("definition", ""),
+                  kebab(o.get("pk_property", "")) if o.get("pk_property") else "",
+                  o.get("backing_dataset", "") or ""])
     P = wb.create_sheet("Properties"); P.append(["entity_id", "property_id", "display_name", "type", "source_ref", "backing_column", "flag"])
     for p in core.get("properties", []):
         P.append([kebab(p.get("of_object", "")), kebab(p.get("name", "")), p.get("name", ""), "string",

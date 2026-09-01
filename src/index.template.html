@@ -746,9 +746,10 @@ function renderPicked(fl){
  const sheets=[
   ['00_프로젝트정보','산업·대표 흐름·BQ·표준',1],['01_이해관계자','현업 부서 조합 '+combo.length+'개',combo.length>0],
   ['02_업무단계',(fl.flow_stages&&fl.flow_stages.length>1)?fl.flow_stages.length+'개 단계':(fl.flow_unsplit?'1개(단계 미분해)':'대표 업무 흐름'),1],
-  ['03_용어집',dimN?('차원 '+dimN+'개 시드'):'상시 누적(파킹)',dimN>0],['04_현행산출물','흐름 걷기 중 수집',0],['05_PainPoint','흐름 걷기 중 포착',0],
+  ['03_용어집',dimN?('차원 '+dimN+'개 시드'):'상시 누적(파킹)',dimN>0],
   ['06_의사결정',decs.length+'개',decs.length>0],['07_BQ','초기 비즈니스 질문',fl.bq?1:0],['08_KPI',kpis.length+'개',kpis.length>0],
-  ['09_KPI인과','인과 카탈로그',(ST._kpiCausal||[]).length>0],['10~14 존재 시트','Build 대기',0],['15_성공기준','Frame 대기',0],['99_인터뷰기록','—',0]];
+  ['09_KPI인과',(ST._kpiCausal||[]).length?'인과 카탈로그':'옵션 — 인과 데이터 있을 때만 출력',(ST._kpiCausal||[]).length>0],['10~14 존재 시트','Build 대기',0],['15_성공기준','Frame 대기',0],['99_인터뷰기록','—',0]];
+ // 04_현행산출물·05_PainPoint: 옵션 시트 — 정의서 출력에서 제외(주석처리). 되살리면 위 목록에도 복원.
  const filled=sheets.filter(s=>s[2]).length;
  el.innerHTML=
   '<div class="rh">✓ 선택한 대표 업무 흐름 — '+esc(fl.code)+' · '+esc(fl.name)+'</div>'
@@ -1312,7 +1313,7 @@ async function runBuild(){
  }catch(e){stat('s2','Build 실패: '+(e.message||e),1);}finally{document.getElementById('runBuild').disabled=false;}
 }
 function renderBuild(d){
-  const ob=(d.objects||[]).map(o=>'<tr><td><b>'+esc(o.name)+'</b></td><td>'+esc(o.definition)+'</td><td class="hint">'+(o.lifecycle||[]).map(esc).join(' → ')+'</td></tr>').join('');
+  const ob=(d.objects||[]).map(o=>'<tr><td><b>'+esc(o.name)+'</b></td><td>'+esc(o.definition)+(o.grain?' <span class="hint">· 1건='+esc(o.grain)+'</span>':'')+'</td><td class="hint">'+(o.lifecycle||[]).map(esc).join(' → ')+'</td></tr>').join('');
   const bmap={kpi_formula:'b-kpi',decision_inputs:'b-dec',data_profile:'b-dp',inferred:'b-inf'};
   const pr=(d.properties||[]).map(p=>'<tr><td><b>'+esc(p.name)+'</b></td><td>'+esc(p.of_object)+'</td><td><span class="badge '+(bmap[p.origin]||'b-inf')+'">'+esc(p.origin)+'</span> '+esc(p.origin_ref||'')+'</td><td>'+(p.needs_review?'<span class="flag">확인필요</span> '+esc(p.review_reason||''):'<span class="ok">ok</span>')+'</td></tr>').join('');
   const lk=(d.links||[]).map(l=>'<tr><td><b>'+esc(l.name)+'</b></td><td>'+esc(l.from)+' → '+esc(l.to)+'</td><td>'+(l.needs_review?'<span class="flag">확인필요</span> '+esc(l.review_reason||''):'<span class="ok">ok</span>')+'</td></tr>').join('');
@@ -1371,7 +1372,7 @@ function loadSheetB(ev){const f=ev.target.files[0];if(!f)return;const r=new File
   // 예상(초벌)/확인(실측) 분리 양식 지원 — 구양식(한 칸)은 기입값을 확인으로 간주 (하위호환)
   const ci={prop:ix(/매핑.*property/i),tblE:ix(/예상\s*테이블/),tblC:ix(/확인\s*테이블/),tblL:ix(/테이블/),
     colE:ix(/예상\s*컬럼/),colC:ix(/확인\s*컬럼/),colL:ix(/^컬럼|컬럼$/),grain:ix(/grain/i),
-    nul:ix(/null/i),fit:ix(/정합\s*유형/),rel:ix(/선후/),src:ix(/원천\s*시스템|^원천/i)};
+    nul:ix(/null/i),fit:ix(/정합\s*유형/),rel:ix(/선후/),src:ix(/원천\s*시스템|^원천/i),pk:ix(/키 여부/)};
   const newFmt=ci.tblC>=0;
   const V=(rr,i)=>i>=0?(''+rr[i]).trim():'';
   ST._techB=bestRows.slice(1).filter(rr=>(''+(rr[ci.prop]||'')).trim()!=='').map(rr=>{
@@ -1380,7 +1381,7 @@ function loadSheetB(ev){const f=ev.target.files[0];if(!f)return;const r=new File
     // 매핑 열의 'TMnn · ' 병기(v2)는 벗겨 조인 키로 — 구양식(이름만)은 그대로 (신·구 겸용)
     return {prop:(''+rr[ci.prop]).trim().replace(/^[A-Z]{2}\d{2,}\s*·\s*/,''),table:table,col:col,newFmt:newFmt,
       tconf:newFmt?!!tC:!!V(rr,ci.tblL),grain:V(rr,ci.grain),
-      nullr:V(rr,ci.nul),fit:V(rr,ci.fit),rel:V(rr,ci.rel),src:V(rr,ci.src)};});
+      nullr:V(rr,ci.nul),fit:V(rr,ci.fit),rel:V(rr,ci.rel),src:V(rr,ci.src),pk:V(rr,ci.pk)};});
   // 시트 D(관계맵): 링크의 데이터 백킹 — 있으면 링크는 관계맵으로 판정
   ST._techL=null;
   wb.SheetNames.forEach(n=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}).filter(rr=>rr.some(c=>(''+c).trim()!==''));
@@ -1400,7 +1401,7 @@ function runJoin(){
  if(!ST.core){stat('s3','Build 먼저 실행',1);return;} if(!ST._techB){stat('s3','시트 B를 올려주세요',1);return;}
  const props=ST.core.properties||[], links=ST.core.links||[];
  const tIndex={}; ST._techB.forEach(t=>{tIndex[nrm(t.prop)]=t;});
- const biz=[].concat(props.map(p=>({el:p.of_object+'.'+p.name,raw:p.name,kind:'속성'})),links.map(l=>({el:l.name,raw:l.name,kind:'링크'})));
+ const biz=[].concat(props.map(p=>({el:p.of_object+'.'+p.name,raw:p.name,obj:p.of_object,kind:'속성'})),links.map(l=>({el:l.name,raw:l.name,kind:'링크'})));
  const matched={}; const rows=[];
  const lIndex={},lMatched={};(ST._techL||[]).forEach(l=>{lIndex[nrm(l.name)]=l;});
  biz.forEach(b=>{
@@ -1418,15 +1419,34 @@ function runJoin(){
    let basis=(t.table?t.table+'.'+t.col:'')+(t.grain?' · grain:'+t.grain:'')+(t.nullr?(' · null '+t.nullr):'')+(t.rel&&t.rel!=='-'?' · '+t.rel:'')+srcNote;
    if(t.newFmt&&!t.tconf){ // 확인(실측) 열이 비어 있으면 백킹 미확정 — 서명 근거는 실측만
     type='Gap'; basis=(t.table?'미확인(예상 '+t.table+(t.col?'.'+t.col:'')+') — Tech 확인 필요':'Tech 미기입')+srcNote;}
+   // grain 대조 — Biz 선언(03 식별 단위) vs Tech 실측(테이블 Grain). 토큰 겹침 0일 때만 Conflict(보수적 — 애매하면 사람 몫).
+   if(b.kind==='속성'&&t.grain&&type==='Match'){
+    const co=(ST.core.objects||[]).find(o=>o.name===b.obj);
+    const bg=(co&&co.grain&&!/미확인/.test(co.grain))?co.grain:'';
+    if(bg){const bt=bg.split(/[^A-Za-z0-9가-힣]+/).map(x=>nrm(x)).filter(x=>x.length>=2&&!/^\d/.test(x)); // '1건'·'1개' 등 범용 카운터 제외 — 항상 겹쳐 감지 무력화 방지
+     const tg=nrm(t.grain);
+     if(bt.length&&!bt.some(x=>tg.indexOf(x)>=0)){
+      type='Conflict';basis+=' · grain 불일치: Biz "'+bg+'" vs Tech "'+t.grain+'"';}}}
    rows.push({el:b.el,kind:b.kind,type:type,basis:basis});}
   else rows.push({el:b.el,kind:b.kind,type:'Gap',basis:'Tech 컬럼 없음 — 데이터 미확보'});});
  ST._techB.forEach(t=>{if(!matched[nrm(t.prop)]) rows.push({el:t.prop,kind:'데이터',type:'Surplus',basis:(t.table?t.table+'.'+t.col:'')+(t.src?' · 원천:'+t.src:'')+' (Biz 미사용)'});});
  (ST._techL||[]).forEach(l=>{if(!lMatched[nrm(l.name)]&&l.src&&l.tgt) rows.push({el:l.name,kind:'데이터 관계',type:'Surplus',basis:l.src+' → '+l.tgt+' (Biz 미사용 관계)'});});
+ // PK 수확 — Tech B의 키 여부(PK) 실측에서 객체의 식별 속성·주 백킹 테이블을 core에 확정 (Foundry primary_key 배선)
+ (ST.core.objects||[]).forEach(o=>{
+  const mine=ST._techB.filter(t=>{const seg=String(t.prop).split('.');return seg.length>1&&nrm(seg[0])===nrm(o.name);});
+  if(!mine.length)return;
+  const tcnt={};mine.forEach(t=>{if(t.table)tcnt[t.table]=(tcnt[t.table]||0)+1;});
+  const mainTbl=Object.keys(tcnt).sort((a,b)=>tcnt[b]-tcnt[a])[0]||''; // 매핑 속성 최다 테이블=주 백킹
+  if(mainTbl)o.backing_dataset=mainTbl;
+  const isPk=t=>/^y|pk/i.test(String(t.pk||''));
+  const pkRow=mine.find(t=>isPk(t)&&t.table===mainTbl)||mine.find(isPk);
+  if(pkRow)o.pk_property=String(pkRow.prop).split('.').pop();
+ });
  const tcls=ty=>ty==='Match'?'ok':ty==='Surplus'?'b-dec':'flag';
- const cnt={Match:0,Gap:0,Surplus:0}; rows.forEach(r=>cnt[r.type]=(cnt[r.type]||0)+1);
+ const cnt={Match:0,Gap:0,Surplus:0,Conflict:0}; rows.forEach(r=>cnt[r.type]=(cnt[r.type]||0)+1);
  document.getElementById('mergeout').innerHTML=
   '<div class="rh">조인 결과 — Property 키로 Biz↔Tech 대조</div>'
-  +'<div style="margin-bottom:8px"><span class="ok">Match '+cnt.Match+'</span> &nbsp;<span class="flag">Gap '+cnt.Gap+'</span> &nbsp;<span class="badge b-dec">Surplus '+cnt.Surplus+'</span></div>'
+  +'<div style="margin-bottom:8px"><span class="ok">Match '+cnt.Match+'</span> &nbsp;<span class="flag">Gap '+cnt.Gap+'</span> &nbsp;<span class="badge b-dec">Surplus '+cnt.Surplus+'</span>'+(cnt.Conflict?' &nbsp;<span class="flag">Conflict '+cnt.Conflict+'</span>':'')+'</div>'
   +'<table class="t"><tr><th>요소</th><th>종류</th><th>판정</th><th>근거(Tech)</th></tr>'
   +rows.map(r=>'<tr><td><b>'+esc(r.el)+'</b></td><td>'+esc(r.kind)+'</td><td><span class="badge '+tcls(r.type)+'">'+esc(r.type)+'</span></td><td>'+esc(r.basis)+'</td></tr>').join('')+'</table>';
  document.getElementById('mergeout').classList.add('show');
@@ -1771,7 +1791,7 @@ function linkToken(name){const m=String(name||'').match(/\(([A-Za-z0-9_\- ]+)\)\
  if(m){const t=m[1].trim().toLowerCase().replace(/[^a-z0-9_]+/g,'_').replace(/^_+|_+$/g,'');if(t)return t;}
  return kebab(name);}
 function buildFoundry(){const c=ST.core;
- const ent=(c.objects||[]).map(o=>[kebab(o.name),o.name,o.definition||'','','']); // id,display,desc,pk,backing
+ const ent=(c.objects||[]).map(o=>[kebab(o.name),o.name,o.definition||'',o.pk_property?kebab(o.pk_property):'',o.backing_dataset||'']); // id,display,desc,pk,backing — pk·backing은 Merge 조인이 Tech B 실측에서 수확
  const prop=[];(c.properties||[]).forEach(p=>prop.push([kebab(p.of_object),kebab(p.name),p.name,'string',p.origin_ref||(p.needs_review?'확인필요':''),'',(p.needs_review?'needs_review':'')]));
  const lnk=(c.links||[]).map(l=>[linkToken(l.name),kebab(l.from),kebab(l.to),'MANY_TO_ONE','','']);
  const act=(c.actions||[]).map(a=>[kebab(a.name),a.name,'FUNCTION_BACKED',kebab(a.on_object),a.decision_ref||'']);
@@ -2257,21 +2277,21 @@ function downloadTechFilled(){
  const who=whoStr(cd)||'(현업 조합)';
  const add=(n,a)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),n);
  add('README',[['Tech 워크북 — Agent 시드 (현업·SAP 운영팀이 채움)'],
-   ['시트 A','Frame의 who로 현업 그룹·업무 단위를 시드. T-코드·테이블은 인터뷰로 채움'],
    ['시트 B','Build 속성·링크를 → 매핑 Property에 시드. 테이블·컬럼·프로파일은 ★DB 접근으로 채움'],
+   ['시트 A(옵션)','업무·화면 매핑은 기본 제외 — As-Is 분석서 업로드 시 서버 정식 경로가 자동 적재'],
    ['대표 업무 흐름',(fl.code||'')+' · '+(fl.name||'')],['산업',ST.industry||''],['현업 부서 조합',who]]);
- // 시트 A — Frame who/decisions 시드
+ // 시트 A(옵션 — 기본 제외) — Frame who/decisions 시드. 되살리려면 아래 add 주석 해제.
  const A=[['분과명','사업부','L1','L2','L3','L4','담당PI','담당IT','관련시스템','모듈명','L5','L5 설명','T-코드/화면ID','출처','작성상태']];
  const decs=[]; if(cd.name)decs.push({name:cd.name,desc:cd.trigger||''});
  (f.driver_map||[]).forEach(m=>{if(m.decision&&!decs.some(d=>d.name===m.decision))decs.push({name:m.decision,desc:''});});
  if(!decs.length)decs.push({name:'(의사결정)',desc:''});
  decs.forEach(d=>A.push([who,'','','','','',who,'','','',d.name,d.desc,'','현업','FDE작성중']));
- add('A_업무·화면매핑',A);
+ // add('A_업무·화면매핑',A);
  // 시트 B — Build 속성·링크 → 매핑 Property + ★표준 SAP 초벌(Tech는 확인·발굴·프로파일)
- const B=[['사용 화면(T-코드/화면ID)','테이블명(예상→확인)','원천 시스템(SAP/Legacy/수작업/외부)','구분(표준/Z)','컬럼명(예상→확인)','신뢰도','데이터 타입','NULL 비율','고유값 수준','샘플값(예시)','선후·연관 관계','매핑 대상 Property(Biz)','작성/검증 상태','비고']];
- (c.properties||[]).forEach(p=>B.push(['',p.std_table||'',p.std_table?'SAP(추정)':'',p.std_table?'표준':'',p.std_column||'',p.std_confidence||'','','','','','',p.of_object+'.'+p.name,(p.std_table?'표준제시·확인要':'미작성'),'origin: '+(p.origin||'')+(p.std_table?' · 표준초벌':' · 원천 확인要(Z/Legacy/수작업)')+(p.needs_review?' · 확인필요':'')]));
- (c.links||[]).forEach(l=>B.push(['','','','','','','','','','',l.from+'→'+l.to,l.name,'미작성','관계(링크) · Z 발굴要']));
- if((c.properties||[]).length===0&&(c.links||[]).length===0)B.push(['','','','','','','','','','','','(Build 먼저 실행)','미작성','']);
+ const B=[['사용 화면(T-코드/화면ID)','테이블명(예상→확인)','원천 시스템(SAP/Legacy/수작업/외부)','구분(표준/Z)','테이블 Grain(1행=무엇)','컬럼명(예상→확인)','신뢰도','데이터 타입','키 여부(PK/유니크)','NULL 비율','고유값 수준','샘플값(예시)','선후·연관 관계','매핑 대상 Property(Biz)','작성/검증 상태','비고']];
+ (c.properties||[]).forEach(p=>B.push(['',p.std_table||'',p.std_table?'SAP(추정)':'',p.std_table?'표준':'','',p.std_column||'',p.std_confidence||'','','','','','','',p.of_object+'.'+p.name,(p.std_table?'표준제시·확인要':'미작성'),'origin: '+(p.origin||'')+(p.std_table?' · 표준초벌':' · 원천 확인要(Z/Legacy/수작업)')+(p.needs_review?' · 확인필요':'')]));
+ (c.links||[]).forEach(l=>B.push(['','','','','','','','','','','','',l.from+'→'+l.to,l.name,'미작성','관계(링크) · Z 발굴要']));
+ if((c.properties||[]).length===0&&(c.links||[]).length===0)B.push(['','','','','','','','','','','','','','(Build 먼저 실행)','미작성','']);
  add('B_데이터정합',B);
  XLSX.writeFile(wb,'tech_workbook_seeded_'+(fl.code||'slice')+'.xlsx');
 }
@@ -2332,7 +2352,8 @@ function lintCaptureWB(wb){
  wb.SheetNames.forEach(n=>{const rows=S[n];if(!rows||!rows.length)return;
   (rows[0]||[]).forEach((h,ci)=>{if(!own[String(h).trim()])return;
    rows.slice(1).forEach(r=>{const m=String(r[ci]||'').trim().match(/^([A-Z]{2})(\d+)/);
-    if(m)(ids[m[1]]=ids[m[1]]||{})[m[1]+m[2]]=1;});});});
+    if(m){const did=m[1]+m[2],K=(ids[m[1]]=ids[m[1]]||{});
+     if(K[did])issues.push(n+': '+did+' 중복 발급 — 행 복사 여부 확인');K[did]=1;}});});});
  // ② 참조 열 검사 — 헤더에 ID가 있되 자체 ID 열이 아닌 열: 선두 ID 토큰이 실존 행을 가리키는지
  wb.SheetNames.forEach(n=>{const rows=S[n];if(!rows||rows.length<2||/참조목록|값사전/.test(n))return;
   (rows[0]||[]).forEach((h,ci)=>{const hd=String(h);if(!/ID/.test(hd)||own[hd.trim()])return;
@@ -2429,6 +2450,34 @@ function loadCaptureSheet(ev){const f=ev.target.files[0];if(!f)return;const r=ne
   if(p8){let nc=hdrIdx(p8,/표시명/);if(nc<0)nc=hdrIdx(p8,/KPI명/);const fc=hdrIdx(p8,/산식|정의/),uc=hdrIdx(p8,/단위/);
     const start=p8.findIndex(rr=>rr.some(c=>/KPI명|산식/.test(String(c))))+1;
     if(nc>=0&&start>0){const ks=p8.slice(start).filter(rr=>String(rr[nc]||'').trim()).map(rr=>({name:String(rr[nc]).trim(),formula:fc>=0?String(rr[fc]||''):'',unit:uc>=0?String(rr[uc]||''):''}));if(ks.length)ST.flagship.kpis=ks;}}
+  // ── 03 좁은 재흡수 — 유형=객체 행의 식별 단위(grain)만. 키는 용어ID(레지스트리 발급) 우선,
+  //    이름은 정확 일치 폴백(퍼지 금지). 실패는 조용히 버리지 않고 린트로 보고 — silent drop 방지.
+  ST._grainMiss=null;ST._grainApplied=0;
+  try{
+   if(ST.core&&(ST.core.objects||[]).length){
+    const pt=sheet(/용어집/);
+    if(pt){const hr=pt.findIndex(rr=>rr.some(c2=>/^용어ID$/.test(String(c2).trim())));
+     if(hr>=0){const hd=pt[hr],gx=re=>hd.findIndex(c2=>re.test(String(c2)));
+      const gId=gx(/^용어ID$/),gNm=gx(/용어\(국문\)/),gTy=gx(/^유형$/),gGr=gx(/식별 단위|1건/);
+      if(gGr>=0&&gId>=0){
+       const inv={};const RT=(ST._registry&&ST._registry.TM)||{};
+       Object.keys(RT).forEach(k=>{if(k!=='_n')inv[RT[k]]=k;});
+       const miss=[];
+       pt.slice(hr+1).forEach((rr,ri)=>{
+        const gv=String(rr[gGr]||'').trim();if(!gv)return;
+        if(gTy>=0&&String(rr[gTy]||'').trim()!=='객체')return;
+        const idm=String(rr[gId]||'').trim().match(/^TM\d+/);
+        const nm=gNm>=0?String(rr[gNm]||'').trim():'';
+        let obj=null;
+        if(idm&&inv[idm[0]])obj=(ST.core.objects||[]).find(x=>NRM(x.name)===inv[idm[0]]); // ①ID 우선 — 개명에도 안전
+        if(!obj&&nm)obj=(ST.core.objects||[]).find(x=>NRM(x.name)===NRM(nm));             // ②이름 정확 일치만
+        if(obj){obj.grain=gv;ST._grainApplied++;
+         if(idm&&inv[idm[0]]&&nm&&NRM(nm)!==inv[idm[0]])                                  // 개명 감지 — ID로 붙어 유실 없음
+          (ST._capLog=ST._capLog||[]).push({d:new Date().toISOString().slice(0,10),sheets:'03 용어집',ids:[idm[0]],note:'객체 개명 감지: '+nm});}
+        else miss.push('03_용어집 '+(hr+ri+2)+'행: 식별 단위 미반영 — '+(idm?idm[0]+' 레지스트리 불일치':'용어ID 미발급·이름 불일치'));});
+       if(miss.length)ST._grainMiss=miss;
+      }}}}
+  }catch(_e){}
   // ── diff → 갱신 ID 기록 (다음 서버 채움 시 99_인터뷰기록에 자동 추기)
   try{
    const ids=[],sheets=[];
@@ -2445,10 +2494,11 @@ function loadCaptureSheet(ev){const f=ev.target.files[0];if(!f)return;const r=ne
     sheets:sheets.join('·')||'재업로드',ids:[...new Set(ids.filter(Boolean))],note:'검증본 재업로드 반영'});
   }catch(_e){}
   // ── 참조 무결성 린트 (수행가이드 8종)
-  let lint=[]; try{lint=lintCaptureWB(wb);ST._lastLint=lint;
+  let lint=[]; try{lint=lintCaptureWB(wb);if(ST._grainMiss)lint=lint.concat(ST._grainMiss);ST._lastLint=lint;
    if(lint.length)console.warn('정의서 린트 '+lint.length+'건:\n'+lint.join('\n'));}catch(_e){}
   const el=ev.target.closest('div').querySelector('span.hint');
   if(el){el.textContent='✓ 검증한 Biz 정의서 반영됨 — 의사결정 '+(ST.flagship.decisions||[]).length+' · KPI '+(ST.flagship.kpis||[]).length+' · who '+((ST.flagship.who_combo||[]).length)
+    +(ST._grainApplied?' · 식별단위 '+ST._grainApplied+'건':'')
     +(lint.length?' · ⚠ 린트 '+lint.length+'건(hover)':' · 린트 통과');
    el.style.color=lint.length?'#B3261E':'#8A3103';
    el.title=lint.length?lint.slice(0,20).join('\n'):'참조 무결성 검사 통과';}
@@ -2459,7 +2509,7 @@ function loadCaptureSheet(ev){const f=ev.target.files[0];if(!f)return;const r=ne
 const V2H={
  st:['이해관계자ID','역할','이름/직책','부서/조직','보유 지식/데이터','우선순위','비고','출처','신뢰도','작성상태'],
  sc:['단계ID','단계명','선행 단계ID','참여자ID','트리거(시작 조건)','하는 일(동사문)','봐야 하는 것(용어ID·2차 정규화)','판단 기준(연계 규칙ID·2차)','참조 산출물ID(2차)','산출/기대 결과','빈도','우선순위','비고','출처','신뢰도','작성상태'],
- tm:['용어ID','용어(국문)','용어(영문)','유형','앵커 여부','정의','원천 시스템(SoT·Tech확인)','별칭','금지 동의어','우선순위','비고','출처','신뢰도','작성상태'],
+ tm:['용어ID','용어(국문)','용어(영문)','유형','앵커 여부','정의','원천 시스템(SoT·Tech확인)','별칭','금지 동의어','우선순위','비고','출처','신뢰도','작성상태','식별 단위(1건=무엇)'],
  dl:['산출물ID','산출물명','소유자ID','관련 단계ID','도구','갱신 빈도','위치/링크','본 프로젝트로 대체?','우선순위','비고','출처','신뢰도','작성상태'],
  pp:['통증점ID','설명','겪는 사람ID','발생 단계ID','심각도','임시방편','근본원인 추정','연결 질문ID(2차)','우선순위','비고','출처','신뢰도','작성상태'],
  dc:['의사결정ID','의사결정명','발생 단계ID','층위','참여자ID','승인자ID','필요 입력(용어ID)','참조 지표(KPI_ID)(2차)','선택지','오류 시 영향','데이터 충분도','우선순위','비고','출처','신뢰도','작성상태'],
@@ -2532,10 +2582,13 @@ function buildCaptureV2(layered){
    (layered&&cd.stage_ref===sid?nz(cd.trigger):''),'','','','','','','','',PROV,CONF,
    (fl.flow_unsplit&&stages.length<2)?SEED+'·단계미분해(인터뷰 분해要)':SEED]);});
  add('02_업무단계',scR);
- const tmR=[V2H.tm]; terms.forEach(t=>tmR.push([TMm[NRM(t[0])],t[0],'',t[1],t[3],t[2],'','','','',t[4],PROV,'추론',t[5]]));
+ // 객체 행 grain(식별 단위) 시드 — Build 초벌, 현업 확정 → 재업로드 시 ID-우선 재흡수
+ const grMap={}; (c.objects||[]).forEach(o=>{if(o&&o.name&&o.grain)grMap[NRM(o.name)]=o.grain;});
+ const tmR=[V2H.tm]; terms.forEach(t=>tmR.push([TMm[NRM(t[0])],t[0],'',t[1],t[3],t[2],'','','','',t[4],PROV,'추론',t[5],t[1]==='객체'?(grMap[NRM(t[0])]||''):'']));
  add('03_용어집',tmR);
- add('04_현행산출물',[V2H.dl]);
- add('05_PainPoint',[V2H.pp]);
+ // 옵션 시트 제외(주석처리) — 04·05는 파이프라인 미소비(인터뷰 수집 지면). 되살리려면 주석 해제.
+ // add('04_현행산출물',[V2H.dl]);
+ // add('05_PainPoint',[V2H.pp]);
  const dcR=[V2H.dc];
  decs.forEach((d,i)=>{const isCore=layered&&d.name===cd.name;
   let inputs=[];
@@ -2562,7 +2615,7 @@ function buildCaptureV2(layered){
   kcR.push(['KC'+pad(i+1),kpRef(e2.cause_kpi||''),kpRef(e2.effect_kpi||''),e2.relation||'',e2.direction||'',e2.strength||'',
    String(e2.shared_dimension||'').split(',').map(x=>tmRef(x.trim())).filter(Boolean).join(', '),
    e2.verify_logic||'',e2.needed_data||'','','','client_adopted','문서기반',SEED]);});
- add('09_KPI인과',kcR);
+ if(kcR.length>1)add('09_KPI인과',kcR); // 옵션 시트 — 인과 데이터 있을 때만("있으면 반드시"). 항상 내보내려면 조건 제거.
  const rlR=[V2H.rl]; (c.links||[]).slice(0,20).forEach((l,i)=>rlR.push(['RL'+pad(i+1),tmRef(l.from||''),l.name||'',tmRef(l.to||''),'','','','','standard_generated','추론','Build반영']));
  add('10_객체관계',rlR);
  const lcR=[V2H.lc]; ((layered&&f.anchor_lifecycle)||[]).slice(0,12).forEach((s2,i)=>lcR.push(['LC'+pad(i+1),tmRef(f.anchor_object||''),s2,String(i+1),'','','','','','standard_generated','추론','Frame반영']));
