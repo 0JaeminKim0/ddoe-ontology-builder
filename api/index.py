@@ -175,3 +175,32 @@ def projects():
 @app.route("/api/health", methods=["GET"])
 def health():
     return _cors(Response(json.dumps({"ok": True}), mimetype="application/json"))
+
+
+# ── Vercel 런타임 경로 호환 캐치올 ──────────────────────────────────────
+# 재배포 후 런타임에 따라 Flask에 원 경로(/api/health) 대신 rewrite 목적지(/api/index.py) 등이
+# 전달될 수 있다. 위의 명시 라우트가 못 받은 요청을 ①경로 접미사 ②rewrite 캡처 헤더로 복원해
+# 올바른 핸들러로 넘긴다. 그래도 모르면 도착 경로를 담은 진단 404를 반환(다음 조사를 위해).
+_HANDLERS = {"claude": claude, "fill": fill, "projects": projects, "health": health}
+
+
+@app.route("/", defaults={"_rest": ""}, methods=["GET", "POST", "OPTIONS"])
+@app.route("/<path:_rest>", methods=["GET", "POST", "OPTIONS"])
+def _dispatch(_rest=""):
+    candidates = ["/" + _rest]
+    m = request.headers.get("x-now-route-matches") or request.headers.get("x-vercel-route-matches") or ""
+    if m:
+        try:
+            from urllib.parse import parse_qs
+            for vals in parse_qs(m).values():
+                candidates.extend("/" + v for v in vals if v)
+        except Exception:
+            pass
+    for cand in candidates:
+        tail = cand.rstrip("/").rsplit("/", 1)[-1]
+        fn = _HANDLERS.get(tail)
+        if fn:
+            return fn()
+    return _cors(Response(json.dumps({"error": "not found", "seen_path": "/" + _rest,
+                                      "route_matches": m}),
+                          mimetype="application/json", status=404))
