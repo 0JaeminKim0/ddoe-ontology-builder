@@ -188,6 +188,9 @@ _HANDLERS = {"claude": claude, "fill": fill, "projects": projects, "health": hea
 @app.route("/<path:_rest>", methods=["GET", "POST", "OPTIONS"])
 def _dispatch(_rest=""):
     candidates = ["/" + _rest]
+    qp = request.args.get("path") or ""   # vercel.json rewrite가 원 경로를 ?path= 로 전달
+    if qp:
+        candidates.append("/" + qp)
     m = request.headers.get("x-now-route-matches") or request.headers.get("x-vercel-route-matches") or ""
     if m:
         try:
