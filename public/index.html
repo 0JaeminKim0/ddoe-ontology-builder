@@ -1405,9 +1405,29 @@ async function classifyAimDoc(fname,content){
 function dzOver(ev){ev.preventDefault();ev.currentTarget.style.borderColor='#8A3103';ev.currentTarget.style.background='rgba(138,49,3,.05)';}
 function dzLeave(ev){ev.currentTarget.style.borderColor='';ev.currentTarget.style.background='';}
 function dzDrop(ev,fn){ev.preventDefault();dzLeave(ev);
- const fs=ev.dataTransfer&&ev.dataTransfer.files; if(fs&&fs.length)fn({target:{files:fs}});}
+ const fs=ev.dataTransfer&&ev.dataTransfer.files; if(fs&&fs.length)fn({target:{files:fs},currentTarget:ev.currentTarget});}
 function aimDrop(ev){dzDrop(ev,e=>processAimFiles(e.target.files));}
 function loadAimFiles(ev){const fs=Array.from(ev.target.files||[]);ev.target.value='';processAimFiles(fs);} // 같은 파일 재선택 허용
+/* 작성된 Biz 정의서를 Aim에 올린 경우 — 정의서 자체가 대표 흐름 확정본이므로 카드 선택(pick)과 같은 완료 처리.
+   흐름명은 00_프로젝트정보(프로젝트명/대표 업무 흐름), 코드는 'CODE · 명칭' 병기가 없으면 도메인 코드에서 */
+function adoptCaptureInAim(wb,fname){
+ ST.flagship={code:'',name:'',bq:'',decisions:[],kpis:[],who_combo:[]};
+ const lint=applyCaptureWB(wb), fl=ST.flagship;
+ const pn=wb.SheetNames.find(x=>/프로젝트정보/.test(x));
+ const kv={};XLSX.utils.sheet_to_json(wb.Sheets[pn],{header:1,defval:''}).forEach(r=>{if(r[0])kv[String(r[0]).trim()]=String(r[1]||'').trim();});
+ if(!fl.code)fl.code=(kv['도메인 코드']||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase().slice(0,6)||'CAP';
+ if(!fl.name)fl.name=kv['프로젝트명']||fname.replace(/\.(xlsx|xls)$/i,'');
+ if(!ST.industry){const ind=Object.keys(kv).find(k=>/^산업/.test(k));if(ind&&kv[ind])ST.industry=kv[ind];}
+ ST._aim={e2e_candidates:[fl],standards_used:[],who_from_taxonomy:true};
+ ensureStages(fl);
+ document.getElementById('cards').innerHTML='';
+ document.getElementById('toFrame').disabled=false;
+ document.getElementById('picked').textContent='대표 업무 흐름: '+fl.code+' · '+fl.name+' (정의서 채택)';
+ renderPicked(fl);
+ document.getElementById('aimnext').style.display='flex';
+ markDone(0);
+ return lint;
+}
 async function processAimFiles(list){
  const files=Array.from(list||[]); if(!files.length)return;
  let gotXlsx=false;
@@ -1416,7 +1436,9 @@ async function processAimFiles(list){
   try{
    if(/\.(xlsx|xls)$/i.test(f.name)){
     const wb2=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array'});
-    if(wbStructured(wb2)){mergeIntoWB(wb2,f.name); gotXlsx=true;
+    if(isCaptureWB(wb2)){const lint=adoptCaptureInAim(wb2,f.name); // 작성된 Biz 정의서 → 후보 탐색 없이 대표 흐름 확정
+     AIMF[f.name]={done:1,role:'Biz 온톨로지 정의서',note:captureSummary(lint).replace(/^✓ /,'')};}
+    else if(wbStructured(wb2)){mergeIntoWB(wb2,f.name); gotXlsx=true;
      AIMF[f.name]={done:1,role:'E2E·KPI 구조 시트',note:wb2.SheetNames.length+'개 시트 병합'};}
     else await classifyAimDoc(f.name,'파일명: '+f.name+'\n--- 엑셀 전체 시트 ---\n'+wbAllSheetText(wb2));
    }else if(/\.pdf$/i.test(f.name)){
@@ -2980,9 +3002,25 @@ function lintCaptureWB(wb){
    if(!(ids['LC']&&ids['LC'][id]))issues.push(acn+' '+(ri+2)+'행: 상태 전이 '+id+' — 11_상태생애주기에 없음');});});}
  return issues;
 }
-function loadCaptureSheet(ev){const f=ev.target.files[0];if(!f)return;const r=new FileReader();
+function loadCaptureSheet(ev){const f=ev.target.files[0];if(!f)return;
+ // 상태 표시 칸 — input은 드롭존 div 안, 드롭은 dzDrop이 넘긴 currentTarget(드롭존)
+ const box=ev.target.closest?ev.target.closest('div'):ev.currentTarget, el=box&&box.querySelector('[id^="capin"]');
+ const r=new FileReader();
  r.onload=e=>{try{
   const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+  const lint=applyCaptureWB(wb);
+  if(el){el.textContent=captureSummary(lint);el.style.color=lint.length?'#B3261E':'#8A3103';
+   el.title=lint.length?lint.slice(0,20).join('\n'):'참조 무결성 검사 통과';}
+ }catch(err){alert('정의서 파싱 실패: '+(err.message||err));}};
+ r.readAsArrayBuffer(f);}
+function captureSummary(lint){
+ return '✓ 검증한 Biz 정의서 반영됨 — 의사결정 '+(ST.flagship.decisions||[]).length+' · KPI '+(ST.flagship.kpis||[]).length+' · who '+((ST.flagship.who_combo||[]).length)
+  +(ST._grainApplied?' · 식별단위 '+ST._grainApplied+'건':'')
+  +(lint.length?' · ⚠ 린트 '+lint.length+'건(hover)':' · 린트 통과');}
+// Biz 온톨로지 정의서(v1·v2) 판별 — 프로젝트정보 + 의사결정 시트 보유 (E2E 카탈로그와 구분)
+function isCaptureWB(wb){const ns=wb.SheetNames||[];return ns.some(n=>/프로젝트정보/.test(n))&&ns.some(n=>/의사결정/.test(n));}
+/* 검증한 Biz 정의서 → ST.flagship 반영, 참조 무결성 린트 반환 (Frame·Build 업로드와 Aim 통합 업로드 공용) */
+function applyCaptureWB(wb){
   // diff 스냅샷 — 재업로드가 무엇을 바꿨는지 ID로 기록 (99_인터뷰기록 자동 추기의 원천)
   const _fl0=ST.flagship||{};
   const prev={st:JSON.stringify(_fl0.flow_stages||[]),de:JSON.parse(JSON.stringify(_fl0.decisions||[])),
@@ -3085,14 +3123,8 @@ function loadCaptureSheet(ev){const f=ev.target.files[0];if(!f)return;const r=ne
   // ── 참조 무결성 린트 (수행가이드 8종)
   let lint=[]; try{lint=lintCaptureWB(wb);if(ST._grainMiss)lint=lint.concat(ST._grainMiss);ST._lastLint=lint;
    if(lint.length)console.warn('정의서 린트 '+lint.length+'건:\n'+lint.join('\n'));}catch(_e){}
-  const el=ev.target.closest('div').querySelector('span.hint');
-  if(el){el.textContent='✓ 검증한 Biz 정의서 반영됨 — 의사결정 '+(ST.flagship.decisions||[]).length+' · KPI '+(ST.flagship.kpis||[]).length+' · who '+((ST.flagship.who_combo||[]).length)
-    +(ST._grainApplied?' · 식별단위 '+ST._grainApplied+'건':'')
-    +(lint.length?' · ⚠ 린트 '+lint.length+'건(hover)':' · 린트 통과');
-   el.style.color=lint.length?'#B3261E':'#8A3103';
-   el.title=lint.length?lint.slice(0,20).join('\n'):'참조 무결성 검사 통과';}
- }catch(err){alert('정의서 파싱 실패: '+(err.message||err));}};
- r.readAsArrayBuffer(f);}
+  return lint;
+}
 /* ===== Biz 온톨로지 정의서 v2 — 클라이언트 생성 공용 빌더 (서버 fill_capture와 동일 계약) =====
    참조 셀 'ID · 명칭' 병기 · (2차)=도구 역채움 · (Tech확인)=Tech 실측 · 시트 순서=업무 수행 순서 */
 const V2H={
