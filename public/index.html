@@ -566,7 +566,7 @@ async function callClaude(system,userText,maxtok){
   const res=await fetch("/api/claude",{method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({model:"claude-opus-4-8",max_tokens:maxtok||4000,system:system,messages:[{role:"user",content:userText}]})});
   if(res.status===429||res.status===529){lastErr=new Error("API "+res.status+" (혼잡 — 재시도 중)");continue;}
-  if(!res.ok) throw new Error("API "+res.status);
+  if(!res.ok){let b='';try{b=(await res.text()).slice(0,200);}catch(_e){} throw new Error("API "+res.status+(b?" — "+b:""));} // 본문 포함 — 404 출처(라우팅/모델) 판별용
   const data=await res.json();
   trackUsage(data.usage);
   let t=(data.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("\n").trim();
